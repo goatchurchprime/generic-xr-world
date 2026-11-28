@@ -189,10 +189,7 @@ func PF_spawninfo_receivedfromserver(spawn_data: Dictionary, player_connection: 
 	await tween.finished
 
 
-static func PF_changethinnedframedatafordoppelganger(
-		frame: Dictionary,
-		offset: float,
-) -> void:
+static func PF_changethinnedframedatafordoppelganger(frame: Dictionary, offset: float) -> void:
 	if frame.has(NCONSTANTS.CFI_TIMESTAMP):
 		frame[NCONSTANTS.CFI_TIMESTAMP] += offset
 	if frame.has(NCONSTANTS.CFI_TIMESTAMPPREV):

@@ -90,10 +90,7 @@ func _process(_delta):
 	$HeadCam/AudioStreamPlayer/MouthSign.get_surface_override_material(0).albedo_color.a = v
 
 
-static func PF_changethinnedframedatafordoppelganger(
-		frame: Dictionary,
-		offset: float,
-) -> void:
+static func PF_changethinnedframedatafordoppelganger(frame: Dictionary, offset: float) -> void:
 	if frame.has(NCONSTANTS.CFI_TIMESTAMP):
 		frame[NCONSTANTS.CFI_TIMESTAMP] += offset
 	if frame.has(NCONSTANTS.CFI_TIMESTAMPPREV):
