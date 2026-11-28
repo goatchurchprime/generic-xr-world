@@ -1,3 +1,4 @@
+@tool
 extends XRToolsMovementProvider
 
 ## XR-system flight mapping: left stick moves on the world-horizontal plane,
