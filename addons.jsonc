@@ -16,7 +16,7 @@
       "subfolder": "addons/xr-simulator"
     },
     "steam_spatial": {
-      "url": "https://github.com/goatchurchprime/SteamAudioEffects3D/releases/download/v0.1.1/steam-audio-effects-3d-v0.1.1.zip",
+      "url": "https://github.com/goatchurchprime/SteamAudioEffects3D/releases/download/v0.1.2/steam-audio-effects-3d-v0.1.2.zip",
       "source": "zip",
       "subfolder": "addons/steam_spatial"
     },

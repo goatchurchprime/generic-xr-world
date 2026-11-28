@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" uid="uid://clujaf3u776a3" path="res://addons/godot-xr-tools/objects/viewport_2d_in_3d.tscn" id="14_g8siw"]
 [ext_resource type="Script" uid="uid://cjfu28jmrajlo" path="res://addons/godot-xr-tools/overrides/ground_physics_settings.gd" id="15_edwbp"]
 [ext_resource type="Script" uid="uid://njfuolbcljbr" path="res://addons/xr-system/viewport_ui_panels.gd" id="15_evpfr"]
+[ext_resource type="PackedScene" path="res://addons/xr-system/base_xr_panel.tscn" id="16_base_panel"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fculv"]
 albedo_color = Color(1, 1, 0.13725491, 1)
@@ -92,6 +93,8 @@ enabled = false
 
 [node name="PlayerBody" parent="XROrigin3D" unique_id=1839333816 instance=ExtResource("13_pjlgi")]
 physics = SubResource("Resource_2ardm")
+
+[node name="BaseXRPanel" parent="." instance=ExtResource("16_base_panel")]
 
 [node name="ViewportUIPanels" parent="." unique_id=1047696829 instance=ExtResource("14_g8siw")]
 visible = false

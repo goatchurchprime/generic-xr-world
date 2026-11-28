@@ -12,3 +12,9 @@ the networking implementation that consumes them lives in `xr-networking`.
 Optional UI-producing components expose `SubViewport` nodes through the
 `xr_hand_panels` group. The controller-mounted presenter discovers that group,
 so this addon does not need to know which optional components are installed.
+
+The XR system publishes its own base panel through the same mechanism. It
+shows live FPS and frame time and provides project-default, performance,
+balanced, and quality rendering modes. These modes adjust only the root
+viewport's 3D render scale and MSAA; selecting project default restores the
+world application's authored settings.
