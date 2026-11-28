@@ -83,7 +83,7 @@ show_target = true
 target_radius = 0.005
 
 [node name="MovementJump" parent="XROrigin3D/XRController3D_right" unique_id=949936823 instance=ExtResource("11_l5flf")]
-jump_button_action = "by_button"
+jump_button_action = "ax_button"
 
 [node name="FunctionPickup" parent="XROrigin3D/XRController3D_right" unique_id=181393875 instance=ExtResource("8_edwbp")]
 
