@@ -76,6 +76,16 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
+selected = 0
+item_count = 4
+popup/item_0/text = "Project default"
+popup/item_0/id = 0
+popup/item_1/text = "Performance (70%, no MSAA)"
+popup/item_1/id = 1
+popup/item_2/text = "Balanced (85%, 2x MSAA)"
+popup/item_2/id = 2
+popup/item_3/text = "Quality (100%, 4x MSAA)"
+popup/item_3/id = 3
 
 [node name="RenderStateValue" type="Label" parent="Background/Margin/Rows"]
 unique_name_in_owner = true
@@ -94,6 +104,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
+selected = 0
+item_count = 2
+popup/item_0/text = "Walking"
+popup/item_0/id = 0
+popup/item_1/text = "Fly"
+popup/item_1/id = 1
 
 [node name="LocomotionHint" type="Label" parent="Background/Margin/Rows"]
 unique_name_in_owner = true

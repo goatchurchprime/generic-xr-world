@@ -22,3 +22,11 @@ world application's authored settings.
 The panel also selects walking or fly locomotion. Walking uses XR Tools ground
 movement and gravity. Fly mode keeps left-stick motion horizontal relative to
 the player's view and maps right-stick forward/back directly to world up/down.
+
+The panel controls are the authoritative settings. A world composition can
+author its initial state by overriding the existing controls below the
+`XRSystem/BaseXRPanel/Background/Margin/Rows` scene path. In particular,
+`LocomotionOption.selected` is `0` for walking and `1` for flying, while
+`QualityOption.selected` chooses the rendering preset. Runtime changes to
+those selected values are applied by the panel without a separate settings
+object to synchronize.

@@ -16,10 +16,6 @@ func _on_start_xr_xr_failed_to_initialize():
 
 @onready var cruise_flight_speed: float = movement_fly.get("speed_scale")
 var flight_boost_active := false
-func force_flying(p_speed_scale: float) -> void:
-	cruise_flight_speed = p_speed_scale
-	movement_fly.set("speed_scale", p_speed_scale)
-	_set_fly_mode(true)
 
 func _set_fly_mode(flying: bool) -> void:
 	movement_flight.set_flying(false)
