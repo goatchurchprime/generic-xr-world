@@ -8,7 +8,7 @@
 [ext_resource type="PackedScene" uid="uid://b4kad2kuba1yn" path="res://addons/godot-xr-tools/hands/scenes/lowpoly/left_hand_low.tscn" id="6_edwbp"]
 [ext_resource type="PackedScene" uid="uid://bl2nuu3qhlb5k" path="res://addons/godot-xr-tools/functions/movement_direct.tscn" id="7_vokqx"]
 [ext_resource type="PackedScene" uid="uid://b4ysuy43poobf" path="res://addons/godot-xr-tools/functions/function_pickup.tscn" id="8_edwbp"]
-[ext_resource type="PackedScene" uid="uid://dup2vp8v5rpi5" path="res://addons/godot-xr-tools/hands/scenes/highpoly/right_tac_glove.tscn" id="8_meu5u"]
+[ext_resource type="PackedScene" uid="uid://l2n30mpbkdyw" path="res://addons/godot-xr-tools/hands/scenes/lowpoly/right_hand_low.tscn" id="9_edwbp"]
 [ext_resource type="PackedScene" uid="uid://b6bk2pj8vbj28" path="res://addons/godot-xr-tools/functions/movement_turn.tscn" id="9_lammh"]
 [ext_resource type="PackedScene" uid="uid://cqhw276realc" path="res://addons/godot-xr-tools/functions/function_pointer.tscn" id="10_ihrsn"]
 [ext_resource type="PackedScene" uid="uid://c2q5phg8w08o" path="res://addons/godot-xr-tools/functions/movement_jump.tscn" id="11_l5flf"]
@@ -27,11 +27,11 @@ flags = 1
 move_drag = 100.0
 metadata/_custom_type_script = "uid://cjfu28jmrajlo"
 
-[sub_resource type="QuadMesh" id="QuadMesh_edwbp"]
+[sub_resource type="QuadMesh" id="QuadMesh_2ardm"]
 resource_local_to_scene = true
 size = Vector2(3, 2)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_2ardm"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_fculv"]
 resource_local_to_scene = true
 size = Vector3(3, 2, 0.02)
 
@@ -73,7 +73,7 @@ strafe = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.20470023, 1.0419132, -0.43321365)
 tracker = &"right_hand"
 
-[node name="RightHand" parent="XROrigin3D/XRController3D_right" unique_id=940980738 instance=ExtResource("8_meu5u")]
+[node name="RightHand" parent="XROrigin3D/XRController3D_right" unique_id=1917335889 instance=ExtResource("9_edwbp")]
 
 [node name="MovementTurn" parent="XROrigin3D/XRController3D_right" unique_id=1607688452 instance=ExtResource("9_lammh")]
 
@@ -103,10 +103,10 @@ panel_width_metres = 0.52
 hand_offset = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, -0.3)
 
 [node name="Screen" parent="ViewportUIPanels" index="1"]
-mesh = SubResource("QuadMesh_edwbp")
+mesh = SubResource("QuadMesh_2ardm")
 
 [node name="CollisionShape3D" parent="ViewportUIPanels/StaticBody3D" index="0"]
-shape = SubResource("BoxShape3D_2ardm")
+shape = SubResource("BoxShape3D_fculv")
 
 [connection signal="xr_failed_to_initialize" from="XROrigin3D/StartXR" to="." method="_on_start_xr_xr_failed_to_initialize"]
 

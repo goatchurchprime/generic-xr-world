@@ -33,7 +33,7 @@ var projectedhands = false
 func _ready():
 	chandl = LeftHandController.get_node("LeftHand").get_child(0)
 	chandlskel = chandl.find_child("Skeleton3D")
-	chandr = RightHandController.get_node("RightHand/Hand_Glove_R")
+	chandr = RightHandController.get_node("RightHand").get_child(0)
 	chandrskel = chandr.find_child("Skeleton3D")
 
 	
