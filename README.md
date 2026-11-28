@@ -64,3 +64,10 @@ The project defaults to `MainSolo.tscn`. Install the dependencies before
 opening the editor or exporting. Steam Frame exports are Linux ARM64; Meta Quest
 exports are Android ARM64. Device addresses, signing material, SDK locations,
 and SSH keys are local deployment configuration and are not stored here.
+
+## License
+
+Generic XR World's own source is available under the [MIT License](LICENSE).
+Dependencies installed by GodotEnv remain under their respective licenses and
+are not relicensed by this project. Binary releases must preserve the notices
+required by those dependencies.
