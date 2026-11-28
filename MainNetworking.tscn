@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://cm44tlbfkj3hy"]
+
+[ext_resource type="PackedScene" uid="uid://spcaqvje838e" path="res://addons/xr-system/xr_system.tscn" id="1_xr"]
+[ext_resource type="PackedScene" uid="uid://d354utuwhx0bo" path="res://addons/xr-networking/xr_multiplayer_system.tscn" id="2_network"]
+[ext_resource type="PackedScene" path="res://addons/xr-system/xr_player_avatars.tscn" id="2_players"]
+[ext_resource type="PackedScene" path="res://World/WorldFrame.tscn" id="3_world"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_iswro"]
+resource_local_to_scene = true
+size = Vector2(3, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_blu4r"]
+resource_local_to_scene = true
+size = Vector3(3, 2, 0.02)
+
+[node name="Main" type="Node3D" unique_id=1122408268]
+
+[node name="XRSystem" parent="." unique_id=117410729 instance=ExtResource("1_xr")]
+
+[node name="Screen" parent="XRSystem/ViewportUIPanels" parent_id_path=PackedInt32Array(117410729, 1047696829) index="1"]
+mesh = SubResource("QuadMesh_iswro")
+
+[node name="CollisionShape3D" parent="XRSystem/ViewportUIPanels/StaticBody3D" index="0"]
+shape = SubResource("BoxShape3D_blu4r")
+
+[node name="PlayerAvatars" parent="." unique_id=1370377565 instance=ExtResource("2_players")]
+
+[node name="XRMultiplayerSystem" parent="." unique_id=1915959476 instance=ExtResource("2_network")]
+
+[node name="WorldFrame" parent="." unique_id=1938975535 instance=ExtResource("3_world")]
+
+[editable path="XRSystem"]
+[editable path="XRSystem/XROrigin3D/PlayerBody"]
+[editable path="XRSystem/ViewportUIPanels"]

@@ -1,0 +1,74 @@
+[gd_scene load_steps=3 format=3 uid="uid://d354utuwhx0bo"]
+
+[ext_resource type="Script" uid="uid://bee1p0jtt3pu7" path="res://addons/xr-networking/xr_multiplayer_system.gd" id="1_34mke"]
+[ext_resource type="PackedScene" uid="uid://cfmoahalri06d" path="res://addons/player-networking/NetworkGateway.tscn" id="1_m0t3x"]
+[ext_resource type="PackedScene" uid="uid://b7vcml01kp36x" path="res://addons/xr-networking/clientinfoui.tscn" id="4_esyie"]
+
+[node name="XRMultiplayerSystem" type="Node3D" unique_id=873523670]
+script = ExtResource("1_34mke")
+
+[node name="Viewport" type="SubViewport" parent="." unique_id=1080310069 groups=["xr_hand_panels"]]
+size = Vector2i(650, 400)
+
+[node name="NetworkGateway" parent="Viewport" unique_id=407170005 instance=ExtResource("1_m0t3x")]
+offset_right = 692.0
+offset_bottom = 414.0
+playersnodepath = NodePath("../../../PlayerAvatars")
+localplayerscene = ""
+
+[node name="TabContainer" parent="Viewport/NetworkGateway/VBox" parent_id_path=PackedInt32Array(407170005, 1128632699) index="1" unique_id=727115474]
+current_tab = 0
+
+[node name="VBox" parent="Viewport/NetworkGateway/VBox/TabContainer" index="1" unique_id=96912667]
+visible = true
+
+[node name="MQTTsignalling" parent="Viewport/NetworkGateway/VBox/TabContainer" index="2" unique_id=1521043750]
+visible = false
+
+[node name="roomname" parent="Viewport/NetworkGateway/VBox/TabContainer/MQTTsignalling/VBox/HBoxM/HSplitContainer/Msettings/HBox" parent_id_path=PackedInt32Array(407170005, 804249689) index="1" unique_id=113252904]
+text = "lime"
+
+[node name="GoodUI" type="SubViewport" parent="." unique_id=1095379968 groups=["xr_hand_panels"]]
+
+[node name="Control" type="Control" parent="GoodUI" unique_id=1005651814]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="VBoxTop" type="VBoxContainer" parent="GoodUI/Control" unique_id=1444278834]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="HBox" type="HBoxContainer" parent="GoodUI/Control/VBoxTop" unique_id=536221849]
+layout_mode = 2
+
+[node name="WebRTCConnect" type="Button" parent="GoodUI/Control/VBoxTop/HBox" unique_id=1844146457]
+layout_mode = 2
+toggle_mode = true
+text = "WebRTCConnect"
+
+[node name="Label" type="Label" parent="GoodUI/Control/VBoxTop/HBox" unique_id=812135162]
+layout_mode = 2
+text = "Roomname: 
+"
+
+[node name="RoomName" type="LineEdit" parent="GoodUI/Control/VBoxTop/HBox" unique_id=1313979808]
+layout_mode = 2
+text = "tunnelxr"
+
+[node name="YourName" type="Label" parent="GoodUI/Control/VBoxTop/HBox" unique_id=793731898]
+layout_mode = 2
+
+[node name="VBoxClients" type="VBoxContainer" parent="GoodUI/Control/VBoxTop" unique_id=1178644094]
+layout_mode = 2
+
+[node name="HBoxClient" parent="GoodUI/Control/VBoxTop/VBoxClients" unique_id=914910441 instance=ExtResource("4_esyie")]
+layout_mode = 2
+
+[connection signal="xclientstatusesupdate" from="Viewport/NetworkGateway" to="." method="_on_network_gateway_xclientstatusesupdate"]
+[connection signal="toggled" from="GoodUI/Control/VBoxTop/HBox/WebRTCConnect" to="." method="_on_web_rtc_connect_toggled"]
+
+[editable path="Viewport/NetworkGateway"]
+[editable path="GoodUI/Control/VBoxTop/VBoxClients/HBoxClient"]

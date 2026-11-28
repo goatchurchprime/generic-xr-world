@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://bfb0i6rif4hr7"]
+
+[sub_resource type="BoxMesh" id="Mesh_floor"]
+size = Vector3(12, 0.2, 12)
+
+[sub_resource type="BoxShape3D" id="Shape_floor"]
+size = Vector3(12, 0.2, 12)
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_2n5j4"]
+
+[sub_resource type="Sky" id="Sky_hklf8"]
+sky_material = SubResource("ProceduralSkyMaterial_2n5j4")
+
+[sub_resource type="Environment" id="Environment_m1hyp"]
+background_mode = 2
+sky = SubResource("Sky_hklf8")
+
+[node name="WorldFrame" type="Node3D" unique_id=1704996659]
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=1246203091]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=1826692479]
+mesh = SubResource("Mesh_floor")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=1778240146]
+shape = SubResource("Shape_floor")
+
+[node name="Label3D" type="Label3D" parent="." unique_id=468425520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -3)
+text = "Generic XR World"
+font_size = 48
+outline_size = 10
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1126442312]
+environment = SubResource("Environment_m1hyp")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="WorldEnvironment" unique_id=1079230565]
+transform = Transform3D(1, 0, 0, 0, 0.7538066, 0.6570963, 0, -0.6570963, 0.7538066, 0, 3.6961265, 0)

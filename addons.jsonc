@@ -1,0 +1,46 @@
+{
+  "$schema": "https://chickensoft.games/schemas/addons.schema.json",
+  "path": "addons",
+  "cache": ".addons",
+  "addons": {
+    "godot-xr-tools": {
+      "url": "https://github.com/goatchurchprime/godot-xr-tools.git",
+      "source": "remote",
+      "checkout": "01a4bc1c5a80e5fe0de30a9f09d0c82768c3d057",
+      "subfolder": "addons/godot-xr-tools"
+    },
+    "xr-simulator": {
+      "url": "https://github.com/goatchurchprime/godot-vr-simulator.git",
+      "source": "remote",
+      "checkout": "3b669da81f66f2667052dbb7f57d6986c40fb36c",
+      "subfolder": "addons/xr-simulator"
+    },
+    "steam_spatial": {
+      "url": "https://github.com/goatchurchprime/SteamAudioEffects3D/releases/download/v0.1.0/steam-audio-effects-3d-v0.1.0.zip",
+      "source": "zip",
+      "subfolder": "addons/steam_spatial"
+    },
+    "mqtt": {
+      "url": "https://github.com/goatchurchprime/godot-mqtt/releases/download/V1.5/godot-mqtt.zip",
+      "source": "zip",
+      "subfolder": "addons/mqtt"
+    },
+    "twovoip": {
+      "url": "https://github.com/goatchurchprime/two-voip-godot-4/releases/download/v7.0.2/TwoVoIP.zip",
+      "source": "zip",
+      "subfolder": "project/addons/twovoip"
+    },
+    "webrtc": {
+      "url": "https://github.com/goatchurchprime/godot-webrtc-addon.git",
+      "source": "remote",
+      "checkout": "8876c71e929ac2b193a2f4840fd81caf5fc0c1f7",
+      "subfolder": "addons/webrtc"
+    },
+    "player-networking": {
+      "url": "https://github.com/goatchurchprime/godot_multiplayer_networking_workbench.git",
+      "source": "remote",
+      "checkout": "5cdda53715f3e5d84c3568edd03c6c38239aa95a",
+      "subfolder": "addons/player-networking"
+    }
+  }
+}

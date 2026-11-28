@@ -1,0 +1,12 @@
+.godot/
+.addons/
+export_presets.cfg
+
+# Recreated from the pinned sources in addons.jsonc.
+/addons/*
+!/addons/xr-system/
+!/addons/xr-system/**
+!/addons/xr-networking/
+!/addons/xr-networking/**
+
+exports/

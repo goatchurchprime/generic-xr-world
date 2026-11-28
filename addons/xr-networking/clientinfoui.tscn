@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://b7vcml01kp36x"]
+
+[node name="HBoxClient" type="HBoxContainer" unique_id=914910441]
+
+[node name="ClientID" type="Label" parent="." unique_id=1730187648]
+layout_mode = 2
+
+[node name="ClientStatus" type="Label" parent="." unique_id=280011769]
+layout_mode = 2
+text = "Blank"
+
+[node name="PlayerName" type="Label" parent="." unique_id=102324797]
+layout_mode = 2
+
+[node name="JumpTo" type="Button" parent="." unique_id=869863628]
+layout_mode = 2
+text = "Jump to"
