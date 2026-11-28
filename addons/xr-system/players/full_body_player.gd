@@ -39,6 +39,8 @@ const HUMANOID_TO_CANONICAL := {
 const NON_BODY_BONES := ["LeftEye", "RightEye", "Jaw"]
 const TRACK_LIBRARY := &"playeral"
 const TRACK_TEMPLATE := &"trackstemplate"
+const _PLAYER_ROOT_POSITION_TRACK := 0
+const _PLAYER_ROOT_ROTATION_TRACK := 1
 
 @export_node_path("Node") var solver_path: NodePath
 @export var pull_solver_state := true
@@ -185,6 +187,22 @@ func PF_spawninfo_receivedfromserver(spawn_data: Dictionary, player_connection: 
 	if player_connection != null and player_connection.has_method("spawninfoforclientprocessed"):
 		player_connection.call("spawninfoforclientprocessed")
 	await tween.finished
+
+
+static func PF_changethinnedframedatafordoppelganger(
+		frame: Dictionary,
+		offset: float,
+) -> void:
+	if frame.has(NCONSTANTS.CFI_TIMESTAMP):
+		frame[NCONSTANTS.CFI_TIMESTAMP] += offset
+	if frame.has(NCONSTANTS.CFI_TIMESTAMPPREV):
+		frame[NCONSTANTS.CFI_TIMESTAMPPREV] += offset
+	var position_key: int = NCONSTANTS.CFI_ANIMTRACKS + _PLAYER_ROOT_POSITION_TRACK
+	var rotation_key: int = NCONSTANTS.CFI_ANIMTRACKS + _PLAYER_ROOT_ROTATION_TRACK
+	if frame.has(position_key):
+		frame[position_key].z -= 1.0
+	if frame.has(rotation_key):
+		frame[rotation_key] *= Quaternion(Vector3.UP, deg_to_rad(180.0))
 
 
 func PF_getvoicestream() -> AudioStream:
