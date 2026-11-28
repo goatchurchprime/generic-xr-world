@@ -49,7 +49,7 @@ enabled = false
 flight_button = ""
 pitch = 0
 bearing = 0
-speed_scale = 35.0
+speed_scale = 20.0
 speed_traction = 33.0
 drag = 0.5
 

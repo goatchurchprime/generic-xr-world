@@ -6,7 +6,7 @@ extends XRToolsMovementProvider
 ## not derive altitude from the player's gaze or controller orientation.
 
 var order := 30
-var speed_scale := 35.0
+var speed_scale := 20.0
 var speed_traction := 33.0
 var drag := 0.5
 
