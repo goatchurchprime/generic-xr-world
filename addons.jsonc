@@ -6,7 +6,7 @@
     "godot-xr-tools": {
       "url": "https://github.com/goatchurchprime/godot-xr-tools.git",
       "source": "remote",
-      "checkout": "01a4bc1c5a80e5fe0de30a9f09d0c82768c3d057",
+      "checkout": "2e2f0aa552a7699f03acee1dedb71791c6b6a382",
       "subfolder": "addons/godot-xr-tools"
     },
     "xr-simulator": {
