@@ -24,7 +24,7 @@ func _run() -> void:
 	root.add_child(player)
 	await process_frame
 
-	var private_player := player.get_node_or_null("AudioStreamPlayer") as AudioStreamPlayer
+	var private_player = player.get_node_or_null("AudioStreamPlayer")
 	if private_player == null or AudioServer.get_bus_index(private_player.bus) < 0:
 		push_error("AudioStreamQPlayer3D did not create its Steam Audio bus")
 		quit(1)

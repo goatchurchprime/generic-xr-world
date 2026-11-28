@@ -63,7 +63,7 @@ var _is_local_player := false
 @onready var _head_mesh: MeshInstance3D = $LollipopHead
 @onready var _animation_player: AnimationPlayer = $PlayerAnimation
 @onready var _nameplate: Label3D = $NameplateLabel3D
-@onready var _voice: AudioStreamPlayer3D = $AudioStreamPlayer
+@onready var _voice = $AudioStreamPlayer
 
 
 func _ready() -> void:
