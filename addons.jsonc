@@ -16,7 +16,7 @@
       "subfolder": "addons/xr-simulator"
     },
     "steam_spatial": {
-      "url": "https://github.com/goatchurchprime/SteamAudioEffects3D/releases/download/v0.1.0/steam-audio-effects-3d-v0.1.0.zip",
+      "url": "https://github.com/goatchurchprime/SteamAudioEffects3D/releases/download/v0.1.1/steam-audio-effects-3d-v0.1.1.zip",
       "source": "zip",
       "subfolder": "addons/steam_spatial"
     },
@@ -39,7 +39,7 @@
     "player-networking": {
       "url": "https://github.com/goatchurchprime/godot_multiplayer_networking_workbench.git",
       "source": "remote",
-      "checkout": "5cdda53715f3e5d84c3568edd03c6c38239aa95a",
+      "checkout": "1ce8a2004fafacb34a21a1435747afd836825ea6",
       "subfolder": "addons/player-networking"
     }
   }

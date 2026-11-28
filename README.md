@@ -12,12 +12,49 @@ player implementation as tracked source:
 
 Runtime dependencies are declared in `addons.jsonc` and installed with
 [GodotEnv](https://github.com/chickensoft-games/GodotEnv). The repository pins
-the GodotEnv version and every addon release or commit. From a fresh clone:
+the GodotEnv version and every addon release or commit.
+
+## Desktop clone and run
+
+Install Godot 4.7.2, the .NET 8 SDK, Git, and an unzip utility. From a fresh
+clone:
+
+```sh
+git clone https://github.com/goatchurchprime/generic-xr-world.git
+cd generic-xr-world
+dotnet tool restore
+dotnet tool run godotenv addons install
+godot4 --editor --path .
+```
+
+The Godot executable may have a versioned filename on systems where `godot4`
+is not installed as a command. With no working OpenXR runtime, `StartXR` falls
+back to XRSimulator so the same `MainSolo.tscn` can be exercised with keyboard
+and mouse in a desktop window.
+
+For automated validation, first let Godot perform the same initial import that
+an editor launch performs. The native Steam Audio dependency can then be
+checked without an XR runtime or physical audio device:
+
+```sh
+godot4 --headless --editor --path . --import
+godot4 --headless --xr-mode off --audio-driver Dummy --path . \
+  --script res://tests/steam_audio_dependency_smoke.gd
+godot4 --headless --xr-mode off --audio-driver Dummy --path . \
+  --script res://tests/desktop_fallback_smoke.gd
+```
+
+The generic world deliberately contains no demonstration sounds. To audition
+Steam Audio in a world, instantiate
+`res://addons/steam_spatial/audio_stream_q_player_3d.tscn` beneath that
+world's `WorldFrame`, assign its stream, and run `MainSolo.tscn`. The active
+desktop camera or XR camera supplies the listener transform normally.
+
+On NixOS the prerequisites and commands may instead be entered through a
+temporary shell:
 
 ```sh
 nix shell nixpkgs#dotnet-sdk_8 nixpkgs#unzip
-dotnet tool restore
-dotnet tool run godotenv addons install
 ```
 
 GodotEnv installs XR Tools, XR Simulator, Steam Audio, MQTT, TwoVoIP, WebRTC,
