@@ -13,7 +13,9 @@ func _run() -> void:
 
 	assert(panel.is_in_group(&"xr_hand_panels"))
 	var quality_option := panel.get_node("Background/Margin/Rows/QualityOption") as OptionButton
+	var locomotion_option := panel.get_node("Background/Margin/Rows/LocomotionOption") as OptionButton
 	assert(quality_option.item_count == 4)
+	assert(locomotion_option.item_count == 2)
 	quality_option.item_selected.emit(1)
 	assert(is_equal_approx(root.scaling_3d_scale, 0.70))
 	assert(root.msaa_3d == Viewport.MSAA_DISABLED)

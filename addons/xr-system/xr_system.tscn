@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://spcaqvje838e"]
+[gd_scene load_steps=24 format=3 uid="uid://spcaqvje838e"]
 
 [ext_resource type="Script" uid="uid://b86wxmfntv6oo" path="res://addons/xr-system/xr_system.gd" id="1_uaemv"]
 [ext_resource type="PackedScene" uid="uid://clc5dre31iskm" path="res://addons/godot-xr-tools/xr/start_xr.tscn" id="2_nfj3q"]
@@ -18,6 +18,7 @@
 [ext_resource type="Script" uid="uid://cjfu28jmrajlo" path="res://addons/godot-xr-tools/overrides/ground_physics_settings.gd" id="15_edwbp"]
 [ext_resource type="Script" uid="uid://njfuolbcljbr" path="res://addons/xr-system/viewport_ui_panels.gd" id="15_evpfr"]
 [ext_resource type="PackedScene" path="res://addons/xr-system/base_xr_panel.tscn" id="16_base_panel"]
+[ext_resource type="Script" path="res://addons/xr-system/movement_fly.gd" id="17_movement_fly"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fculv"]
 albedo_color = Color(1, 1, 0.13725491, 1)
@@ -44,12 +45,16 @@ script = ExtResource("1_uaemv")
 [node name="StartXR" parent="XROrigin3D" unique_id=250557281 instance=ExtResource("2_nfj3q")]
 
 [node name="MovementFlight" parent="XROrigin3D" unique_id=1889012555 instance=ExtResource("3_edwbp")]
+enabled = false
 flight_button = ""
 pitch = 0
 bearing = 0
 speed_scale = 35.0
 speed_traction = 33.0
 drag = 0.5
+
+[node name="MovementFly" type="Node3D" parent="XROrigin3D" groups=["movement_providers"]]
+script = ExtResource("17_movement_fly")
 
 [node name="XRCamera3D" type="XRCamera3D" parent="XROrigin3D" unique_id=1620617625]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1355605, 0)

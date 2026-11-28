@@ -18,3 +18,7 @@ shows live FPS and frame time and provides project-default, performance,
 balanced, and quality rendering modes. These modes adjust only the root
 viewport's 3D render scale and MSAA; selecting project default restores the
 world application's authored settings.
+
+The panel also selects walking or fly locomotion. Walking uses XR Tools ground
+movement and gravity. Fly mode keeps left-stick motion horizontal relative to
+the player's view and maps right-stick forward/back directly to world up/down.

@@ -5,13 +5,13 @@
 [node name="BaseXRPanel" type="SubViewport" groups=["xr_hand_panels"]]
 disable_3d = true
 transparent_bg = true
-size = Vector2i(720, 480)
+size = Vector2i(720, 620)
 render_target_update_mode = 4
 script = ExtResource("1_panel")
 
 [node name="Background" type="ColorRect" parent="."]
 offset_right = 720.0
-offset_bottom = 480.0
+offset_bottom = 620.0
 color = Color(0.025, 0.035, 0.05, 0.96)
 
 [node name="Margin" type="MarginContainer" parent="Background"]
@@ -83,6 +83,24 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.82, 0.95, 1)
 theme_override_font_sizes/font_size = 20
 text = "100% render scale, MSAA off"
+
+[node name="LocomotionLabel" type="Label" parent="Background/Margin/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Locomotion"
+
+[node name="LocomotionOption" type="OptionButton" parent="Background/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="LocomotionHint" type="Label" parent="Background/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.82, 0.95, 1)
+theme_override_font_sizes/font_size = 18
+text = "Ground movement and gravity are active."
 
 [node name="Hint" type="Label" parent="Background/Margin/Rows"]
 layout_mode = 2
