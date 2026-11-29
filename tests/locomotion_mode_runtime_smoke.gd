@@ -8,7 +8,6 @@ func _ready() -> void:
 	var option := panel.get_node("Background/Margin/Rows/LocomotionOption") as OptionButton
 	option.select(1)
 	add_child(xr_system)
-	await get_tree().process_frame
 
 	var old_flight := xr_system.get_node("XROrigin3D/MovementFlight") as XRToolsMovementFlight
 	var fly := xr_system.get_node("XROrigin3D/MovementFly") as XRToolsMovementProvider
@@ -22,8 +21,15 @@ func _ready() -> void:
 	assert(not old_flight.is_active)
 	assert(not direct.enabled)
 	assert(not jump.enabled)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	var fly_start_height: float = xr_system.origin.global_position.y
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert(is_equal_approx(xr_system.origin.global_position.y, fly_start_height))
 	player_body.velocity = Vector3(1.0, -10.0, 1.0)
 	option.select(0)
+	await get_tree().process_frame
 	await get_tree().process_frame
 	assert(not fly.enabled)
 	assert(not fly.is_active)
@@ -31,6 +37,7 @@ func _ready() -> void:
 	assert(jump.enabled)
 	player_body.velocity = Vector3(1.0, -10.0, 1.0)
 	option.select(1)
+	await get_tree().process_frame
 	await get_tree().process_frame
 	assert(fly.enabled)
 	assert(fly.is_active)

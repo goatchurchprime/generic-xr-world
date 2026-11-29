@@ -28,7 +28,15 @@ func physics_movement(delta: float, player_body: XRToolsPlayerBody, disabled: bo
 	var up := player_body.up_player.normalized()
 	var head_forward := -camera.global_basis.z.normalized()
 	var head_right := camera.global_basis.x.normalized()
-	var direction := head_forward * left_stick.y + head_right * left_stick.x + up * right_stick.y
+	var boosting := left_stick.y > 0.5 and right_stick.y > 0.5
+	var vertical_input := right_stick.y
+	if absf(vertical_input) < 0.35:
+		vertical_input = 0.0
+	else:
+		vertical_input = signf(vertical_input) * inverse_lerp(0.35, 1.0, absf(vertical_input))
+	if boosting:
+		vertical_input = 0.0
+	var direction := head_forward * left_stick.y + head_right * left_stick.x + up * vertical_input
 	if direction.length_squared() > 1.0:
 		direction = direction.normalized()
 

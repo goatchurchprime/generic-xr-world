@@ -10,10 +10,17 @@ extends Node3D
 @onready var movement_direct: XRToolsMovementDirect = left_controller.get_node("MovementDirect") as XRToolsMovementDirect
 @onready var movement_jump: XRToolsMovementJump = right_controller.get_node("MovementJump") as XRToolsMovementJump
 @onready var player_body: XRToolsPlayerBody = origin.get_node("PlayerBody") as XRToolsPlayerBody
+@onready var locomotion_option: OptionButton = $BaseXRPanel/Background/Margin/Rows/LocomotionOption
 @onready var cruise_flight_speed: float = movement_fly.get("speed_scale")
 @onready var walk_speed: float = movement_direct.max_speed
 
 var locomotion_boost_active := false
+
+
+func _ready() -> void:
+	# Apply the authored UI selection before the first physics frame. The panel's
+	# deferred pass remains responsible for subsequent UI changes.
+	_set_fly_mode(locomotion_option.selected == 1)
 
 # this gets called before ready
 func _on_start_xr_xr_failed_to_initialize():
@@ -29,6 +36,7 @@ func _set_fly_mode(flying: bool) -> void:
 	movement_fly.is_active = flying
 	if player_body != null:
 		player_body.velocity = Vector3.ZERO
+	print("XR locomotion mode: ", "Fly" if flying else "Walking")
 
 var fadetween = null
 func Dset_fade(p_value : float):

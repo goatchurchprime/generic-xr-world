@@ -86,7 +86,10 @@ The shared locomotion layer uses a Resonite-style two-sticks-forward boost. It
 temporarily boosts either active mode: fast flight in Fly or running in
 Walking. In Fly, the left stick follows the complete head-camera direction,
 including pitch, while right-stick forward/back independently adds world-up or
-world-down motion. The jump action remains the normal Walking jump control.
+world-down motion after an axis-specific dead zone that prevents vertical drift
+while turning. During the both-forward boost chord, right-forward becomes the
+boost modifier and does not add an upward component. The jump action remains
+the normal Walking jump control.
 
 ## Composition contract
 

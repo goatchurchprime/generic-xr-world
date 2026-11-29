@@ -12,7 +12,6 @@ func _run() -> void:
 	var option := panel.get_node("Background/Margin/Rows/LocomotionOption") as OptionButton
 	option.select(1)
 	root.add_child(xr_system)
-	await process_frame
 
 	var old_flight := xr_system.get_node("XROrigin3D/MovementFlight") as XRToolsMovementFlight
 	var fly := xr_system.get_node("XROrigin3D/MovementFly") as XRToolsMovementProvider
@@ -26,6 +25,7 @@ func _run() -> void:
 	assert(not old_flight.is_active)
 	assert(not direct.enabled)
 	assert(not jump.enabled)
+	await process_frame
 	player_body.velocity = Vector3(1.0, -10.0, 1.0)
 	option.select(0)
 	await process_frame
