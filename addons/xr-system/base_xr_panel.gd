@@ -4,8 +4,11 @@ const STATS_UPDATE_SECONDS := 0.25
 
 @onready var fps_value: Label = %FPSValue
 @onready var frame_time_value: Label = %FrameTimeValue
+@onready var cpu_value: Label = %CPUValue
 @onready var render_state_value: Label = %RenderStateValue
 @onready var quality_option: OptionButton = %QualityOption
+@onready var foveation_option: OptionButton = %FoveationOption
+@onready var foveation_state_value: Label = %FoveationStateValue
 @onready var locomotion_option: OptionButton = %LocomotionOption
 @onready var locomotion_hint: Label = %LocomotionHint
 
@@ -13,6 +16,7 @@ var _stats_elapsed := 0.0
 var _default_render_scale := 1.0
 var _default_msaa := Viewport.MSAA_DISABLED
 var _applied_quality_index := -1
+var _applied_foveation_index := -1
 var _applied_locomotion_index := -1
 
 
@@ -22,6 +26,7 @@ func _ready() -> void:
 	_default_msaa = world_viewport.msaa_3d
 
 	quality_option.item_selected.connect(_on_quality_selected)
+	foveation_option.item_selected.connect(_on_foveation_selected)
 	locomotion_option.item_selected.connect(_on_locomotion_selected)
 	_apply_control_state.call_deferred()
 	_update_stats()
@@ -62,9 +67,39 @@ func _on_locomotion_selected(index: int) -> void:
 	_update_locomotion_hint(index == 1)
 
 
+func _on_foveation_selected(index: int) -> void:
+	_applied_foveation_index = index
+	var world_viewport := get_tree().root
+	var openxr := XRServer.find_interface(&"OpenXR") as OpenXRInterface
+	var level := clampi(index, 0, 3)
+
+	# The XR Tools startup scene enables VRS_XR for Vulkan unconditionally.
+	# Turning the level off must therefore disable the viewport VRS map as well
+	# as the OpenXR runtime's foveation extension.
+	world_viewport.vrs_mode = Viewport.VRS_DISABLED if level == 0 else Viewport.VRS_XR
+	if openxr != null:
+		openxr.foveation_dynamic = false
+		openxr.foveation_level = level
+		match level:
+			1:
+				openxr.vrs_strength = 0.35
+			2:
+				openxr.vrs_strength = 0.65
+			3:
+				openxr.vrs_strength = 1.0
+
+	foveation_state_value.text = (
+		"Off: full-rate shading in both eyes."
+		if level == 0
+		else "Fixed level %d; no eye tracking or dynamic adjustment." % level
+	)
+
+
 func _apply_control_state() -> void:
 	if quality_option.selected != _applied_quality_index:
 		_on_quality_selected(quality_option.selected)
+	if foveation_option.selected != _applied_foveation_index:
+		_on_foveation_selected(foveation_option.selected)
 	if locomotion_option.selected != _applied_locomotion_index:
 		_on_locomotion_selected(locomotion_option.selected)
 
@@ -80,9 +115,24 @@ func _update_locomotion_hint(flying: bool) -> void:
 func _update_stats() -> void:
 	var fps := Engine.get_frames_per_second()
 	var frame_time_ms := 1000.0 / maxf(float(fps), 1.0)
+	var cpu_frame_ms := 1000.0 * (
+		Performance.get_monitor(Performance.TIME_PROCESS)
+		+ Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+	)
+	var refresh_rate := float(fps)
+	var openxr := XRServer.find_interface(&"OpenXR") as OpenXRInterface
+	if openxr != null and openxr.is_initialized() and openxr.display_refresh_rate > 0.0:
+		refresh_rate = openxr.display_refresh_rate
+	var frame_budget_ms := 1000.0 / maxf(refresh_rate, 1.0)
+	var cpu_budget_percent := 100.0 * cpu_frame_ms / frame_budget_ms
 	var world_viewport := get_tree().root
 	fps_value.text = "%d" % fps
 	frame_time_value.text = "%.1f ms" % frame_time_ms
+	cpu_value.text = "%.1f ms / %.1f ms (%.0f%%)" % [
+		cpu_frame_ms,
+		frame_budget_ms,
+		cpu_budget_percent,
+	]
 	render_state_value.text = "%d%% render scale, %s" % [
 		roundi(world_viewport.scaling_3d_scale * 100.0),
 		_msaa_name(world_viewport.msaa_3d),
