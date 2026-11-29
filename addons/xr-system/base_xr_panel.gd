@@ -78,6 +78,10 @@ func _on_foveation_selected(index: int) -> void:
 	# as the OpenXR runtime's foveation extension.
 	world_viewport.vrs_mode = Viewport.VRS_DISABLED if level == 0 else Viewport.VRS_XR
 	if openxr != null:
+		# Subsampled Vulkan images can visibly warp on current standalone XR
+		# runtimes when their density map and viewport VRS state disagree.
+		# Keep them disabled for every user-selectable fixed level.
+		openxr.foveation_with_subsampled_images = false
 		openxr.foveation_dynamic = false
 		openxr.foveation_level = level
 		match level:
