@@ -16,6 +16,7 @@ func _run() -> void:
 	var locomotion_option := panel.get_node("Background/Margin/Rows/LocomotionOption") as OptionButton
 	assert(quality_option.item_count == 4)
 	assert(locomotion_option.item_count == 2)
+	assert(locomotion_option.selected == 1)
 	quality_option.item_selected.emit(1)
 	assert(is_equal_approx(root.scaling_3d_scale, 0.70))
 	assert(root.msaa_3d == Viewport.MSAA_DISABLED)

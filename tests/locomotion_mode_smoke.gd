@@ -10,7 +10,7 @@ func _run() -> void:
 	var xr_system := packed.instantiate()
 	var panel := xr_system.get_node("BaseXRPanel")
 	var option := panel.get_node("Background/Margin/Rows/LocomotionOption") as OptionButton
-	option.select(1)
+	assert(option.selected == 1)
 	root.add_child(xr_system)
 
 	var old_flight := xr_system.get_node("XROrigin3D/MovementFlight") as XRToolsMovementFlight
