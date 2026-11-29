@@ -1,0 +1,42 @@
+extends Node
+
+
+func _ready() -> void:
+	var packed := load("res://addons/xr-system/xr_system.tscn") as PackedScene
+	var xr_system := packed.instantiate()
+	var panel := xr_system.get_node("BaseXRPanel")
+	var option := panel.get_node("Background/Margin/Rows/LocomotionOption") as OptionButton
+	option.select(1)
+	add_child(xr_system)
+	await get_tree().process_frame
+
+	var old_flight := xr_system.get_node("XROrigin3D/MovementFlight") as XRToolsMovementFlight
+	var fly := xr_system.get_node("XROrigin3D/MovementFly") as XRToolsMovementProvider
+	var direct := xr_system.get_node("XROrigin3D/XRController3D_left/MovementDirect") as XRToolsMovementDirect
+	var jump := xr_system.get_node("XROrigin3D/XRController3D_right/MovementJump") as XRToolsMovementJump
+	var player_body := xr_system.get_node("XROrigin3D/PlayerBody") as XRToolsPlayerBody
+
+	assert(not old_flight.enabled)
+	assert(fly.enabled)
+	assert(fly.is_active)
+	assert(not old_flight.is_active)
+	assert(not direct.enabled)
+	assert(not jump.enabled)
+	player_body.velocity = Vector3(1.0, -10.0, 1.0)
+	option.select(0)
+	await get_tree().process_frame
+	assert(not fly.enabled)
+	assert(not fly.is_active)
+	assert(direct.enabled)
+	assert(jump.enabled)
+	player_body.velocity = Vector3(1.0, -10.0, 1.0)
+	option.select(1)
+	await get_tree().process_frame
+	assert(fly.enabled)
+	assert(fly.is_active)
+	assert(not direct.enabled)
+	assert(not jump.enabled)
+	assert(player_body.velocity.is_zero_approx())
+
+	print("Locomotion mode runtime smoke passed")
+	get_tree().quit()

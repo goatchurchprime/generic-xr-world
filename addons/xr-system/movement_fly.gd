@@ -1,9 +1,8 @@
 @tool
 extends XRToolsMovementProvider
 
-## XR-system flight mapping: left stick moves on the world-horizontal plane,
-## while right-stick forward/back moves along world up. This deliberately does
-## not derive altitude from the player's gaze or controller orientation.
+## XR-system flight mapping: the left stick follows the complete head-camera
+## basis, including pitch, while right-stick forward/back adds world-up motion.
 
 var order := 30
 var speed_scale := 20.0
@@ -27,9 +26,9 @@ func physics_movement(delta: float, player_body: XRToolsPlayerBody, disabled: bo
 	var left_stick := XRToolsUserSettings.get_adjusted_vector2(left_controller, &"primary")
 	var right_stick := XRToolsUserSettings.get_adjusted_vector2(right_controller, &"primary")
 	var up := player_body.up_player.normalized()
-	var forward := -camera.global_basis.z.slide(up).normalized()
-	var sideways := camera.global_basis.x.slide(up).normalized()
-	var direction := forward * left_stick.y + sideways * left_stick.x + up * right_stick.y
+	var head_forward := -camera.global_basis.z.normalized()
+	var head_right := camera.global_basis.x.normalized()
+	var direction := head_forward * left_stick.y + head_right * left_stick.x + up * right_stick.y
 	if direction.length_squared() > 1.0:
 		direction = direction.normalized()
 

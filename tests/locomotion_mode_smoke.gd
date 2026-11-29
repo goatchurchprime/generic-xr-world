@@ -16,13 +16,31 @@ func _run() -> void:
 
 	var old_flight := xr_system.get_node("XROrigin3D/MovementFlight") as XRToolsMovementFlight
 	var fly := xr_system.get_node("XROrigin3D/MovementFly") as XRToolsMovementProvider
+	var direct := xr_system.get_node("XROrigin3D/XRController3D_left/MovementDirect") as XRToolsMovementDirect
+	var jump := xr_system.get_node("XROrigin3D/XRController3D_right/MovementJump") as XRToolsMovementJump
+	var player_body := xr_system.get_node("XROrigin3D/PlayerBody") as XRToolsPlayerBody
 
 	assert(not old_flight.enabled)
+	assert(fly.enabled)
 	assert(fly.is_active)
 	assert(not old_flight.is_active)
+	assert(not direct.enabled)
+	assert(not jump.enabled)
+	player_body.velocity = Vector3(1.0, -10.0, 1.0)
 	option.select(0)
 	await process_frame
+	assert(not fly.enabled)
 	assert(not fly.is_active)
+	assert(direct.enabled)
+	assert(jump.enabled)
+	player_body.velocity = Vector3(1.0, -10.0, 1.0)
+	option.select(1)
+	await process_frame
+	assert(fly.enabled)
+	assert(fly.is_active)
+	assert(not direct.enabled)
+	assert(not jump.enabled)
+	assert(player_body.velocity.is_zero_approx())
 
 	xr_system.queue_free()
 	await process_frame

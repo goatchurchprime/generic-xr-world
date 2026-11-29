@@ -71,9 +71,9 @@ func _apply_control_state() -> void:
 
 func _update_locomotion_hint(flying: bool) -> void:
 	locomotion_hint.text = (
-		"Left stick moves; right stick forward/back moves up/down."
+		"Left follows head; right moves up/down; both forward boost."
 		if flying
-		else "Ground movement and gravity are active."
+		else "Ground movement; push both sticks forward to run."
 	)
 
 

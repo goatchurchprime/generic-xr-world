@@ -7,34 +7,44 @@ extends Node3D
 
 @onready var movement_flight: XRToolsMovementFlight = origin.get_node("MovementFlight") as XRToolsMovementFlight
 @onready var movement_fly: XRToolsMovementProvider = origin.get_node("MovementFly") as XRToolsMovementProvider
+@onready var movement_direct: XRToolsMovementDirect = left_controller.get_node("MovementDirect") as XRToolsMovementDirect
+@onready var movement_jump: XRToolsMovementJump = right_controller.get_node("MovementJump") as XRToolsMovementJump
 @onready var player_body: XRToolsPlayerBody = origin.get_node("PlayerBody") as XRToolsPlayerBody
+@onready var cruise_flight_speed: float = movement_fly.get("speed_scale")
+@onready var walk_speed: float = movement_direct.max_speed
+
+var locomotion_boost_active := false
 
 # this gets called before ready
 func _on_start_xr_xr_failed_to_initialize():
 	$XROrigin3D/XRSimulator.enabled = true
 	#Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-@onready var cruise_flight_speed: float = movement_fly.get("speed_scale")
-var flight_boost_active := false
-
 func _set_fly_mode(flying: bool) -> void:
 	movement_flight.set_flying(false)
 	movement_flight.enabled = false
+	movement_direct.enabled = not flying
+	movement_jump.enabled = not flying
+	movement_fly.enabled = flying
 	movement_fly.is_active = flying
-	if not flying and player_body != null:
+	if player_body != null:
 		player_body.velocity = Vector3.ZERO
 
 var fadetween = null
 func Dset_fade(p_value : float):
 	XRToolsFade.set_fade("spawnpoint", Color(0.3, 0, 0, p_value))
 
-func _process(delta):
-	if movement_fly.is_active:
-		var boosting := Input.is_key_pressed(KEY_SHIFT) or right_controller.is_button_pressed(&"by_button")
-		if boosting != flight_boost_active:
-			flight_boost_active = boosting
-			movement_fly.set("speed_scale", cruise_flight_speed * (5.0 if boosting else 1.0))
-	else:
+func _process(_delta):
+	var left_stick := XRToolsUserSettings.get_adjusted_vector2(left_controller, &"primary")
+	var right_stick := XRToolsUserSettings.get_adjusted_vector2(right_controller, &"primary")
+	var boosting := left_stick.y > 0.5 and right_stick.y > 0.5
+	if boosting != locomotion_boost_active:
+		locomotion_boost_active = boosting
+		var speed_multiplier := 5.0 if boosting else 1.0
+		movement_fly.set("speed_scale", cruise_flight_speed * speed_multiplier)
+		movement_direct.max_speed = walk_speed * speed_multiplier
+
+	if not movement_fly.is_active:
 		if origin.position.y < -50 and not fadetween:
 			fadetween = get_tree().create_tween()
 			fadetween.tween_method(Dset_fade, 0.0, 1.0, 0.34)

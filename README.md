@@ -82,6 +82,12 @@ resolve through the same `res://addons/...` paths.
 owner; application worlds should consume this copy rather than carrying a
 Tunnel-specific duplicate.
 
+The shared locomotion layer uses a Resonite-style two-sticks-forward boost. It
+temporarily boosts either active mode: fast flight in Fly or running in
+Walking. In Fly, the left stick follows the complete head-camera direction,
+including pitch, while right-stick forward/back independently adds world-up or
+world-down motion. The jump action remains the normal Walking jump control.
+
 ## Composition contract
 
 The generic world deliberately keeps its own `World/WorldFrame.tscn` visually
