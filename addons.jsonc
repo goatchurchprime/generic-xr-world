@@ -31,15 +31,14 @@
       "subfolder": "project/addons/twovoip"
     },
     "webrtc": {
-      "url": "https://github.com/goatchurchprime/godot-webrtc-addon.git",
-      "source": "remote",
-      "checkout": "8876c71e929ac2b193a2f4840fd81caf5fc0c1f7",
-      "subfolder": "addons/webrtc"
+      "url": "https://github.com/godotengine/webrtc-native/releases/download/1.2.2-stable/godot-extension-webrtc_native.zip",
+      "source": "zip",
+      "subfolder": "addons/webrtc_native"
     },
     "player-networking": {
       "url": "https://github.com/goatchurchprime/godot_multiplayer_networking_workbench.git",
       "source": "remote",
-      "checkout": "1ce8a2004fafacb34a21a1435747afd836825ea6",
+      "checkout": "0250b519fe188ad896ea21d8f351e5cc288f0f02",
       "subfolder": "addons/player-networking"
     }
   }
