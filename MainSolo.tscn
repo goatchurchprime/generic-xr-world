@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://dbjjy3xloy5nn"]
 
 [ext_resource type="PackedScene" uid="uid://spcaqvje838e" path="res://addons/xr-system/xr_system.tscn" id="1_xr"]
-[ext_resource type="PackedScene" path="res://addons/xr-system/xr_player_avatars.tscn" id="2_players"]
-[ext_resource type="PackedScene" path="res://World/WorldFrame.tscn" id="2_world"]
+[ext_resource type="PackedScene" path="res://addons/xr-system/players/xr_player_avatars.tscn" id="2_players"]
+[ext_resource type="PackedScene" uid="uid://bfb0i6rif4hr7" path="res://World/WorldFrame.tscn" id="2_world"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_duxrk"]
 resource_local_to_scene = true
@@ -15,6 +15,9 @@ size = Vector3(3, 2, 0.02)
 [node name="Main" type="Node3D" unique_id=1912857606]
 
 [node name="XRSystem" parent="." unique_id=1953731950 instance=ExtResource("1_xr")]
+
+[node name="XROrigin3D" parent="XRSystem" index="0" unique_id=1098194859]
+visible = false
 
 [node name="Screen" parent="XRSystem/ViewportUIPanels" parent_id_path=PackedInt32Array(1953731950, 1047696829) index="1"]
 mesh = SubResource("QuadMesh_duxrk")

@@ -403,8 +403,10 @@ mesh = SubResource("BoxMesh_c7mpy")
 surface_material_override/0 = SubResource("StandardMaterial3D_qiaoq")
 
 [node name="hand_l" parent="." unique_id=452319383 instance=ExtResource("7_s2tnc")]
+visible = false
 
 [node name="hand_r" parent="." unique_id=628636793 instance=ExtResource("9_v8raj")]
+visible = false
 
 [node name="PlayerAnimation" type="AnimationPlayer" parent="." unique_id=470521]
 libraries/playeral = SubResource("AnimationLibrary_qatlg")

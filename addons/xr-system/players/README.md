@@ -4,8 +4,13 @@ These scenes are physical-player structures with stable animation tracks. They
 are deliberately not retargeted cosmetic avatars and do not own a recorder,
 transport, voice capture, or session implementation.
 
-- `three_point_player.tscn` copies the XR origin, head and controller/hand data
-  directly. It is the minimal three-point representation and fallback.
+- `xr_player_avatars.tscn` is the networking-facing player assembly. It
+  subscribes to `XRSystem/BodyPipeline` and pushes each local observation into
+  its first player representation.
+- `three_point_player.tscn` is the minimal representation and fallback. Its
+  `PF_setlocalbodyobservation()` method immediately copies valid head and hand
+  transforms from an incomplete or completed `XRBodyTracker` into its
+  animatable nodes. It never samples XR camera or controller nodes.
 - `full_body_player.tscn` is the maximal physical-player representation. It is
   an animation-ready `Skeleton3D` built from Godot's
   `SkeletonProfileHumanoid`. It copies the completed pose supplied by a sibling
@@ -19,10 +24,18 @@ transport, voice capture, or session implementation.
   discontinuities visible without becoming a second kinematic model or an
   artistic avatar.
 
-`FullBodySolver` owns observation ingestion, canonical joints, physical-human
-inference, constraints, contacts, uncertainty and provenance. `FullBodyPlayer`
-maps the completed result onto stable standard humanoid bone tracks. Remote
-players replay those tracks and do not rerun the local solver.
+XR-human owns physical-human inference, constraints, contacts, uncertainty and
+provenance. The current `FullBodyPlayer` dictionary adapter predates the
+`XRBodyTracker` boundary and is deliberately not wired into the new pipeline
+yet. A full-body or Quaternius representation will consume the completed
+tracker while remote players continue replaying transmitted player tracks and
+do not rerun the local solver.
+
+`PF_processlocalavatarposition()` remains a no-op compatibility hook on the
+migrated three-point player. The observation setter has already changed the
+nodes before `PlayerFrameLocal` samples them. In solo mode the assembly retains
+the compatibility call for older, pull-based player scenes; in networking mode
+`PlayerFrameLocal` remains the sole owner of that pre-snapshot call.
 
 Compression modes and retargeting onto cosmetic avatars are intentionally out
 of scope until the complete canonical track path works for recording, replay

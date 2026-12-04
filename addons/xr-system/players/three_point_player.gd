@@ -1,13 +1,10 @@
 extends Node3D
 
-## Minimal physical-player representation sourced directly from the XR origin,
-## camera and controllers. This is deliberately distinct from the future
-## FullBodyPlayer, whose tracks will be copied from FullBodySolver output.
+## Minimal networking player representation driven by an incomplete or
+## completed XRBodyTracker. It deliberately has no camera/controller sampling
+## responsibility; the XR system pushes local observations into it.
 
 @onready var arvrorigin = XRHelpers.get_xr_origin(get_node("/root/Main/XRSystem/XROrigin3D"))
-
-@onready var LeftHandController = XRHelpers.get_left_controller(arvrorigin)
-@onready var RightHandController = XRHelpers.get_right_controller(arvrorigin)
 
 var nextframeisfirst = false
 
@@ -20,23 +17,12 @@ const _PLAYER_ROOT_ROTATION_TRACK := 1
 var shrinkavatartransform = Transform3D()
 
 @onready var handl = $hand_l
-@onready var handlskel = handl.find_child("Skeleton3D")
-@onready var chandl
-@onready var chandlskel
 @onready var handr = $hand_r
-@onready var handrskel = handr.find_child("Skeleton3D")
-@onready var chandr;
-@onready var chandrskel;
 
 var projectedhands = false
+var local_body_observation: XRBodyTracker
+var local_body_auxiliary: Dictionary = {}
 
-func _ready():
-	chandl = LeftHandController.get_node("LeftHand").get_child(0)
-	chandlskel = chandl.find_child("Skeleton3D")
-	chandr = RightHandController.get_node("RightHand").get_child(0)
-	chandrskel = chandr.find_child("Skeleton3D")
-
-	
 var possibleusernames = ["Alice", "Beth", "Cath", "Dan", "Earl", "Fred", "George", "Harry", "Ivan", "John", "Kevin", "Larry", "Martin", "Oliver", "Peter", "Quentin", "Robert", "Samuel", "Thomas", "Ulrik", "Victor", "Wayne", "Xavier", "Youngs", "Zephir"]
 func PF_initlocalplayer():
 	randomize()
@@ -64,24 +50,41 @@ func PF_spawninfo_receivedfromserver(sfd, PlayerConnection):
 		PlayerConnection.spawninfoforclientprocessed()
 	await tween.finished
 
-func skelbonescopy(skela, skelb):
-	for i in range(skela.get_bone_count()):
-		skela.set_bone_pose_rotation(i, skelb.get_bone_pose_rotation(i))
-
-func PF_processlocalavatarposition(delta):
-	transform = shrinkavatartransform*arvrorigin.transform
-	$HeadCam.transform = arvrorigin.get_node("XRCamera3D").transform
-
-	handl.transform = arvrorigin.global_transform.inverse()*chandl.global_transform
-	skelbonescopy(handlskel, chandlskel)
-	handr.transform = arvrorigin.global_transform.inverse()*chandr.global_transform
-	skelbonescopy(handrskel, chandrskel)
-
+func PF_setlocalbodyobservation(body: XRBodyTracker, root_transform: Transform3D, auxiliary: Dictionary) -> void:
+	local_body_observation = body
+	local_body_auxiliary = auxiliary
+	transform = shrinkavatartransform * root_transform
+	_apply_joint_transform($HeadCam, XRBodyTracker.JOINT_HEAD)
+	_apply_first_valid_joint(handl, [XRBodyTracker.JOINT_LEFT_HAND,
+		XRBodyTracker.JOINT_LEFT_PALM, XRBodyTracker.JOINT_LEFT_WRIST])
+	_apply_first_valid_joint(handr, [XRBodyTracker.JOINT_RIGHT_HAND,
+		XRBodyTracker.JOINT_RIGHT_PALM, XRBodyTracker.JOINT_RIGHT_WRIST])
 	if projectedhands:
 		var headface = Vector3($HeadCam.transform.basis.z.x, 0, $HeadCam.transform.basis.z.z).normalized()
-		var headup = Vector3(headface.x, 0.8, headface.z)*0.25
-		handl.transform.origin += Vector3(headface.x*0.2, 0.2, headface.z*0.2)
-		handr.transform.origin += Vector3(headface.x*0.2, 0.2, headface.z*0.2)
+		handl.transform.origin += Vector3(headface.x * 0.2, 0.2, headface.z * 0.2)
+		handr.transform.origin += Vector3(headface.x * 0.2, 0.2, headface.z * 0.2)
+
+
+func PF_processlocalavatarposition(_delta: float) -> void:
+	# Compatibility hook for PlayerFrameLocal. Body observations are pushed and
+	# applied before the networking recorder samples the animation tracks.
+	pass
+
+
+func _apply_first_valid_joint(target: Node3D, joints: Array) -> void:
+	for joint: int in joints:
+		if _apply_joint_transform(target, joint):
+			return
+
+
+func _apply_joint_transform(target: Node3D, joint: int) -> bool:
+	if local_body_observation == null:
+		return false
+	var flags := int(local_body_observation.get_joint_flags(joint))
+	if not flags & XRBodyTracker.JOINT_FLAG_POSITION_VALID:
+		return false
+	target.transform = local_body_observation.get_joint_transform(joint)
+	return true
 
 func _process(_delta):
 		# since we cannot animate fading of the mouth sign

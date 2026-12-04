@@ -1,13 +1,33 @@
 # XR system
 
 The base XR composition owns the XR origin, locomotion, controller/device
-presentation, reusable player representations, and the local XR-to-player
-bridge. It can run in `MainSolo.tscn` with XR Tools and XRSimulator only.
+presentation, and conversion of runtime observations into an incomplete
+`XRBodyTracker`. It can run in `MainSolo.tscn` with XR Tools and XRSimulator
+only.
 
 It deliberately has no dependency on NetworkGateway, MQTT, WebRTC, TwoVoIP,
-participant sessions, or a transport. The historical `PF_*` methods on player
-representations are a narrow sampling/serialization compatibility surface;
-the networking implementation that consumes them lives in `xr-networking`.
+participant sessions, or a transport. Player representations are siblings of
+`XRSystem`, not children of its XR origin. `BodyPipeline` publishes
+`body_observation_ready` after each runtime observation update. `PlayerAvatars`
+applies that observation immediately to its local representation, before an
+optional `PlayerFrameLocal` snapshots the representation's animation tracks.
+The historical `PF_*` methods remain the narrow networking compatibility
+surface.
+
+`tracking/openxr_body_input.gd` copies a native body tracker, detailed hand
+trackers, head pose, and controller fallback poses into one partial body. It
+does not infer missing anatomy. In XRSimulator it copies the wrist and finger
+poses from the visible XR Tools hand models and marks them valid but inferred;
+the models' non-anatomical palm helpers are deliberately omitted. If those
+models are unavailable, the controller grip becomes one valid-but-inferred
+generic hand pose instead. Grip attachment information remains in the
+auxiliary observation dictionary. Native hand trackers can provide tracked
+palm, wrist, and complete finger joint sets.
+`tracking/xr_body_stick_view.tscn` renders only valid joints as oriented cubes
+and explicitly connected valid endpoints. XRSimulator moves scene nodes without
+continuously republishing its XRServer poses, so this adapter reads the
+simulator camera and controller nodes while simulator mode is active; native
+OpenXR observations continue to come from XRServer.
 
 Optional UI-producing components expose `SubViewport` nodes through the
 `xr_hand_panels` group. The controller-mounted presenter discovers that group,

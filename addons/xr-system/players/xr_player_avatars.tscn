@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://addons/xr-system/xr_player_avatars.gd" id="1_driver"]
+[ext_resource type="Script" uid="uid://bvkn81yxtobr" path="res://addons/xr-system/players/xr_player_avatars.gd" id="1_driver"]
 [ext_resource type="PackedScene" path="res://addons/xr-system/players/three_point_player.tscn" id="2_player"]
 
 [node name="PlayerAvatars" type="Node3D"]

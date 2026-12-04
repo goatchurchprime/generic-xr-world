@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3 uid="uid://spcaqvje838e"]
+[gd_scene format=3 uid="uid://spcaqvje838e"]
 
 [ext_resource type="Script" uid="uid://b86wxmfntv6oo" path="res://addons/xr-system/xr_system.gd" id="1_uaemv"]
 [ext_resource type="PackedScene" uid="uid://clc5dre31iskm" path="res://addons/godot-xr-tools/xr/start_xr.tscn" id="2_nfj3q"]
@@ -18,7 +18,9 @@
 [ext_resource type="Script" uid="uid://cjfu28jmrajlo" path="res://addons/godot-xr-tools/overrides/ground_physics_settings.gd" id="15_edwbp"]
 [ext_resource type="Script" uid="uid://njfuolbcljbr" path="res://addons/xr-system/viewport_ui_panels.gd" id="15_evpfr"]
 [ext_resource type="PackedScene" path="res://addons/xr-system/base_xr_panel.tscn" id="16_base_panel"]
-[ext_resource type="Script" path="res://addons/xr-system/movement_fly.gd" id="17_movement_fly"]
+[ext_resource type="Script" uid="uid://rkruy0fi5ixh" path="res://addons/xr-system/movement_fly.gd" id="17_movement_fly"]
+[ext_resource type="Script" uid="uid://b11ahu5abv6nx" path="res://addons/xr-system/tracking/xr_body_pipeline.gd" id="18_body_pipeline"]
+[ext_resource type="PackedScene" path="res://addons/xr-system/tracking/xr_body_stick_view.tscn" id="19_body_view"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fculv"]
 albedo_color = Color(1, 1, 0.13725491, 1)
@@ -29,11 +31,11 @@ flags = 1
 move_drag = 100.0
 metadata/_custom_type_script = "uid://cjfu28jmrajlo"
 
-[sub_resource type="QuadMesh" id="QuadMesh_2ardm"]
+[sub_resource type="QuadMesh" id="QuadMesh_vokqx"]
 resource_local_to_scene = true
 size = Vector2(3, 2)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_fculv"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_meu5u"]
 resource_local_to_scene = true
 size = Vector3(3, 2, 0.02)
 
@@ -45,15 +47,15 @@ script = ExtResource("1_uaemv")
 [node name="StartXR" parent="XROrigin3D" unique_id=250557281 instance=ExtResource("2_nfj3q")]
 
 [node name="MovementFlight" parent="XROrigin3D" unique_id=1889012555 instance=ExtResource("3_edwbp")]
-enabled = false
 flight_button = ""
 pitch = 0
 bearing = 0
 speed_scale = 20.0
 speed_traction = 33.0
 drag = 0.5
+enabled = false
 
-[node name="MovementFly" type="Node3D" parent="XROrigin3D" groups=["movement_providers"]]
+[node name="MovementFly" type="Node3D" parent="XROrigin3D" unique_id=1772741372 groups=["movement_providers"]]
 script = ExtResource("17_movement_fly")
 
 [node name="XRCamera3D" type="XRCamera3D" parent="XROrigin3D" unique_id=1620617625]
@@ -65,6 +67,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1355605, 0)
 
 [node name="XRController3D_left" type="XRController3D" parent="XROrigin3D" unique_id=361588131]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1938979, 1.0335946, -0.44095612)
+visible = false
 tracker = &"left_hand"
 
 [node name="LeftHand" parent="XROrigin3D/XRController3D_left" unique_id=555736176 instance=ExtResource("6_edwbp")]
@@ -99,7 +102,15 @@ enabled = false
 [node name="PlayerBody" parent="XROrigin3D" unique_id=1839333816 instance=ExtResource("13_pjlgi")]
 physics = SubResource("Resource_2ardm")
 
-[node name="BaseXRPanel" parent="." instance=ExtResource("16_base_panel")]
+[node name="BodyDebugViews" type="Node3D" parent="XROrigin3D" unique_id=1322410751]
+
+[node name="ObservedBody" parent="XROrigin3D/BodyDebugViews" unique_id=394401726 instance=ExtResource("19_body_view")]
+
+[node name="BodyPipeline" type="Node" parent="." unique_id=548972387]
+script = ExtResource("18_body_pipeline")
+observed_view_path = NodePath("../XROrigin3D/BodyDebugViews/ObservedBody")
+
+[node name="BaseXRPanel" parent="." unique_id=1895973982 instance=ExtResource("16_base_panel")]
 
 [node name="ViewportUIPanels" parent="." unique_id=1047696829 instance=ExtResource("14_g8siw")]
 visible = false
@@ -111,10 +122,10 @@ panel_width_metres = 0.52
 hand_offset = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, -0.3)
 
 [node name="Screen" parent="ViewportUIPanels" index="1"]
-mesh = SubResource("QuadMesh_2ardm")
+mesh = SubResource("QuadMesh_vokqx")
 
 [node name="CollisionShape3D" parent="ViewportUIPanels/StaticBody3D" index="0"]
-shape = SubResource("BoxShape3D_fculv")
+shape = SubResource("BoxShape3D_meu5u")
 
 [connection signal="xr_failed_to_initialize" from="XROrigin3D/StartXR" to="." method="_on_start_xr_xr_failed_to_initialize"]
 

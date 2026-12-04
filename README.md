@@ -91,6 +91,16 @@ while turning. During the both-forward boost chord, right-forward becomes the
 boost modifier and does not add an upward component. The jump action remains
 the normal Walking jump control.
 
+## Deferred dependency work
+
+- Improve the XR Simulator in its owning repository so simulated head and
+  controller poses are continuously published as XRServer trackers. Controller
+  buttons and axes already use `XRControllerTracker.set_input()`, but simulated
+  pose motion currently manipulates `XRCamera3D` and `XRController3D` scene
+  nodes directly after initial tracker setup. Once fixed and pinned here,
+  XR-human should be able to consume the same XRServer observation path for
+  simulator, OpenXR hardware, and other tracking providers.
+
 ## Composition contract
 
 The generic world deliberately keeps its own `World/WorldFrame.tscn` visually

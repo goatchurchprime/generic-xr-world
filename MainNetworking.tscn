@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://spcaqvje838e" path="res://addons/xr-system/xr_system.tscn" id="1_xr"]
 [ext_resource type="PackedScene" uid="uid://d354utuwhx0bo" path="res://addons/xr-networking/xr_multiplayer_system.tscn" id="2_network"]
-[ext_resource type="PackedScene" path="res://addons/xr-system/xr_player_avatars.tscn" id="2_players"]
+[ext_resource type="PackedScene" path="res://addons/xr-system/players/xr_player_avatars.tscn" id="2_players"]
 [ext_resource type="PackedScene" path="res://World/WorldFrame.tscn" id="3_world"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_iswro"]

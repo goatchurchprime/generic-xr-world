@@ -41,4 +41,6 @@ renderer/rendering_method.steam_frame="mobile"
 [xr]
 
 openxr/enabled=true
+openxr/extensions/hand_tracking=true
+openxr/extensions/hand_tracking_controller_data_source=true
 shaders/enabled=true
