@@ -54,10 +54,30 @@ func _run() -> void:
 		return
 
 	var local_player := main.get_node("PlayerAvatars/ThreePointPlayer")
-	if local_player.get("local_body_observation") != body:
-		push_error("PlayerAvatars did not receive the pushed XR body observation")
+	var human_body: XRBodyTracker = pipeline.get("human_body")
+	if not local_player.get_node("HeadCam").transform.is_equal_approx(
+			human_body.get_joint_transform(XRBodyTracker.JOINT_HEAD)):
+		push_error("PlayerAvatars did not apply the pushed XR Human head")
+		quit(1)
+		return
+	var avatar_hand := local_player.get_node("hand_l") as Node3D
+	var avatar_skeleton := avatar_hand.get_node("Armature/Skeleton3D") as Skeleton3D
+	var avatar_wrist := avatar_skeleton.find_bone("Wrist_L")
+	var avatar_wrist_transform: Transform3D = (
+		local_player.global_transform.affine_inverse()
+		* avatar_skeleton.global_transform
+		* avatar_skeleton.get_bone_global_pose(avatar_wrist)
+	)
+	if not avatar_wrist_transform.is_equal_approx(
+			human_body.get_joint_transform(XRBodyTracker.JOINT_LEFT_WRIST)):
+		push_error("PlayerAvatars did not align the hand to the pushed XR Human wrist")
+		quit(1)
+		return
+	if not int(human_body.get_joint_flags(XRBodyTracker.JOINT_HIPS)) \
+			& XRBodyTracker.JOINT_FLAG_POSITION_VALID:
+		push_error("XR Human body did not complete the simulator observation")
 		quit(1)
 		return
 
-	print("Desktop XRSimulator body-observation fallback smoke passed")
+	print("Desktop XRSimulator observation and XR Human completion smoke passed")
 	quit(0)

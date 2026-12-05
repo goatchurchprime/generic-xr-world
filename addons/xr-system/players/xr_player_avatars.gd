@@ -14,8 +14,8 @@ func _ready() -> void:
 	process_priority = -50
 	if local_player and local_player.has_method("PF_initlocalplayer"):
 		local_player.PF_initlocalplayer()
-	if body_pipeline != null and body_pipeline.has_signal("body_observation_ready"):
-		body_pipeline.body_observation_ready.connect(_on_body_observation_ready)
+	if body_pipeline != null and body_pipeline.has_signal("human_body_ready"):
+		body_pipeline.human_body_ready.connect(_on_human_body_ready)
 
 
 func _process(delta: float) -> void:
@@ -26,6 +26,6 @@ func _process(delta: float) -> void:
 		local_player.PF_processlocalavatarposition(delta)
 
 
-func _on_body_observation_ready(body: XRBodyTracker, root_transform: Transform3D, auxiliary: Dictionary) -> void:
+func _on_human_body_ready(body: XRBodyTracker, root_transform: Transform3D, auxiliary: Dictionary) -> void:
 	if local_player and local_player.has_method("PF_setlocalbodyobservation"):
 		local_player.PF_setlocalbodyobservation(body, root_transform, auxiliary)

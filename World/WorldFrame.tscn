@@ -1,10 +1,17 @@
 [gd_scene format=3 uid="uid://bfb0i6rif4hr7"]
 
-[sub_resource type="BoxMesh" id="Mesh_floor"]
-size = Vector3(12, 0.2, 12)
+[ext_resource type="Texture2D" uid="uid://cc0jhqyoju2xr" path="res://World/3DLABbg_UV_Map_Checker_04_512x512.jpg" id="1_1qodp"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_ljvlq"]
+size = Vector2(50, 50)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_erl3s"]
+albedo_color = Color(0.904891, 0.9943629, 0.9496269, 1)
+albedo_texture = ExtResource("1_1qodp")
+uv1_scale = Vector3(5, 5, 5)
 
 [sub_resource type="BoxShape3D" id="Shape_floor"]
-size = Vector3(12, 0.2, 12)
+size = Vector3(50, 1, 50)
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_2n5j4"]
 
@@ -21,9 +28,12 @@ sky = SubResource("Sky_hklf8")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=1826692479]
-mesh = SubResource("Mesh_floor")
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, 0)
+mesh = SubResource("QuadMesh_ljvlq")
+surface_material_override/0 = SubResource("StandardMaterial3D_erl3s")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=1778240146]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("Shape_floor")
 
 [node name="Label3D" type="Label3D" parent="." unique_id=468425520]

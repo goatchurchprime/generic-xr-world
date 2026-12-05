@@ -3,6 +3,7 @@ extends SceneTree
 const OpenXRBodyInput = preload("res://addons/xr-system/tracking/openxr_body_input.gd")
 const LEFT_HAND_SCENE := preload("res://addons/godot-xr-tools/hands/model/Hand_Nails_low_L.gltf")
 const RIGHT_HAND_SCENE := preload("res://addons/godot-xr-tools/hands/model/Hand_Nails_low_R.gltf")
+const THREE_POINT_PLAYER := preload("res://addons/xr-system/players/three_point_player.tscn")
 
 
 func _initialize() -> void:
@@ -10,7 +11,12 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var main := Node3D.new()
+	main.name = "Main"
+	var xr_system := Node3D.new()
+	xr_system.name = "XRSystem"
 	var origin := XROrigin3D.new()
+	origin.name = "XROrigin3D"
 	var camera := XRCamera3D.new()
 	var left_controller := XRController3D.new()
 	var right_controller := XRController3D.new()
@@ -21,7 +27,10 @@ func _run() -> void:
 	origin.add_child(right_controller)
 	left_controller.add_child(LEFT_HAND_SCENE.instantiate())
 	right_controller.add_child(RIGHT_HAND_SCENE.instantiate())
-	root.add_child(origin)
+	xr_system.add_child(origin)
+	main.add_child(xr_system)
+	root.add_child(main)
+	await process_frame
 
 	var input := OpenXRBodyInput.new(
 		camera, left_controller, right_controller, func() -> bool: return true
@@ -51,8 +60,33 @@ func _run() -> void:
 	if int(body.get_joint_flags(XRBodyTracker.JOINT_RIGHT_PALM)) != 0:
 		_fail("right XR Tools helper palm was published as an observation")
 		return
+
+	var player := THREE_POINT_PLAYER.instantiate()
+	main.add_child(player)
+	await process_frame
+	player.PF_setlocalbodyobservation(body, Transform3D.IDENTITY, auxiliary)
+	var source_skeleton := left_controller.get_child(0).get_node("Armature/Skeleton3D") as Skeleton3D
+	var player_hand := player.get_node("hand_l") as Node3D
+	var player_skeleton := player_hand.get_node("Armature/Skeleton3D") as Skeleton3D
+	var source_index := source_skeleton.find_bone("Index_Proximal_L")
+	var player_index := player_skeleton.find_bone("Index_Proximal_L")
+	var source_rotation := source_skeleton.get_bone_pose_rotation(source_index)
+	var player_rotation := player_skeleton.get_bone_pose_rotation(player_index)
+	if absf(source_rotation.dot(player_rotation)) < 0.9999:
+		_fail("three-point player did not copy the body finger orientation")
+		return
+	var player_wrist := player_skeleton.find_bone("Wrist_L")
+	var player_wrist_transform: Transform3D = (
+		player.global_transform.affine_inverse()
+		* player_skeleton.global_transform
+		* player_skeleton.get_bone_global_pose(player_wrist)
+	)
+	var body_wrist := body.get_joint_transform(XRBodyTracker.JOINT_LEFT_WRIST)
+	if not player_wrist_transform.is_equal_approx(body_wrist):
+		_fail("three-point player wrist was not aligned to the body wrist")
+		return
 	print("XR simulator hand smoke passed: %d inferred joints" % valid_hand_joints)
-	origin.free()
+	main.free()
 	quit(0)
 
 

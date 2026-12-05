@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dohkntr3ve3ts"]
+
+[ext_resource type="Texture2D" path="res://addons/xr-system/players/assets/test_kun/Tex/Eyelines.png" id="1_jyw45"]
+
+[resource]
+transparency = 1
+albedo_color = Color(1, 1, 1, 0)
+albedo_texture = ExtResource("1_jyw45")

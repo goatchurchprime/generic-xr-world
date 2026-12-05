@@ -1,16 +1,19 @@
 extends Node
 
 ## Owns the manually clocked conversion from runtime observations to an
-## incomplete human body. XR-human completion will be inserted after this
-## observed-body stage without changing its consumers.
+## incomplete body, followed by XR Human's completed physical-human body.
 
 signal body_observation_ready(body: XRBodyTracker, root_transform: Transform3D, auxiliary: Dictionary)
+signal human_body_ready(body: XRBodyTracker, root_transform: Transform3D, auxiliary: Dictionary)
 
 const OpenXRBodyInput = preload("res://addons/xr-system/tracking/openxr_body_input.gd")
+const XRHumanBodyAdapter = preload("res://addons/xr-system/tracking/xr_human_body_adapter.gd")
 
 @export var observed_view_path: NodePath
+@export var human_view_path: NodePath
 
 var observed_body := XRBodyTracker.new()
+var human_body := XRBodyTracker.new()
 var auxiliary_observations: Dictionary = {}
 var observation_timestamp_usec := 0
 
@@ -20,8 +23,10 @@ var observation_timestamp_usec := 0
 @onready var _right_controller: XRController3D = _origin.get_node("XRController3D_right")
 @onready var _simulator: Node = _origin.get_node("XRSimulator")
 @onready var _observed_view: Node = get_node_or_null(observed_view_path)
+@onready var _human_view: Node = get_node_or_null(human_view_path)
 
 var _input: RefCounted
+var _human: RefCounted
 var _last_steam_frame_summary := ""
 
 
@@ -33,6 +38,11 @@ func _ready() -> void:
 	)
 	if _observed_view != null and _observed_view.has_method("set_body_tracker"):
 		_observed_view.call("set_body_tracker", observed_body)
+	_human = XRHumanBodyAdapter.new()
+	if not _human.initialize(self):
+		push_error(_human.get_last_error())
+	if _human_view != null and _human_view.has_method("set_body_tracker"):
+		_human_view.call("set_body_tracker", human_body)
 
 
 func _process(_delta: float) -> void:
@@ -40,6 +50,12 @@ func _process(_delta: float) -> void:
 	auxiliary_observations = _input.capture_into(observed_body, observation_timestamp_usec)
 	_report_steam_frame_observation_changes()
 	body_observation_ready.emit(observed_body, _origin.transform, auxiliary_observations)
+	human_body = _human.update(
+		observed_body, observation_timestamp_usec, auxiliary_observations
+	)
+	if _human_view != null and _human_view.has_method("set_body_tracker"):
+		_human_view.call("set_body_tracker", human_body)
+	human_body_ready.emit(human_body, _origin.transform, auxiliary_observations)
 
 
 func _report_steam_frame_observation_changes() -> void:

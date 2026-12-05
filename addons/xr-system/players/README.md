@@ -23,6 +23,16 @@ transport, voice capture, or session implementation.
   eye-bone origins, plus a jaw. This makes bends, orientations and solver
   discontinuities visible without becoming a second kinematic model or an
   artistic avatar.
+- `assets/test_kun/test_kun_avatar.tscn` is the public-domain, known-working
+  Godot OpenXR body-tracking reference avatar. It retains the official
+  `SkeletonProfileHumanoid` mapping, while
+  exposing `Body`, `Head`, `LeftHand` and `RightHand` as separate skinned mesh
+  nodes. The minimal player now contains this avatar and pushes the completed
+  body into its private rotation-only retargeter through the existing
+  `PF_setlocalbodyobservation()` call. This avoids registering every local and
+  remote player as a process-global `XRServer` tracker. Test-Kun keeps its
+  authored bone lengths and only its hips receive positional motion;
+  proportion calibration and reskinning remain a separate embodiment stage.
 
 XR-human owns physical-human inference, constraints, contacts, uncertainty and
 provenance. The current `FullBodyPlayer` dictionary adapter predates the

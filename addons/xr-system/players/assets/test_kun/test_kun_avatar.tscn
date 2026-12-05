@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" uid="uid://nfwykslyj38p" path="res://addons/xr-system/players/assets/test_kun/Test-Kun-Avatar.fbx" id="1_avatar"]
+[ext_resource type="Script" path="res://addons/xr-system/players/assets/test_kun/test_kun_body_retargeter.gd" id="2_retargeter"]
+
+[node name="TestKunAvatar" instance=ExtResource("1_avatar")]
+script = ExtResource("2_retargeter")
+
+[editable path="Armature/GeneralSkeleton"]

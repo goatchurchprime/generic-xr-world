@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://xheqgvyibr6g"]
+
+[ext_resource type="Texture2D" path="res://addons/xr-system/players/assets/test_kun/Tex/EyeIris.png" id="1_mhn25"]
+
+[resource]
+transparency = 1
+albedo_texture = ExtResource("1_mhn25")

@@ -378,7 +378,6 @@ albedo_color = Color(1, 0.64705884, 0.039215688, 1)
 script = ExtResource("2")
 
 [node name="HeadCam" type="CSGMesh3D" parent="." unique_id=1570621598]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1586704, 0)
 mesh = SubResource("1")
 material = SubResource("2")
 
@@ -403,10 +402,8 @@ mesh = SubResource("BoxMesh_c7mpy")
 surface_material_override/0 = SubResource("StandardMaterial3D_qiaoq")
 
 [node name="hand_l" parent="." unique_id=452319383 instance=ExtResource("7_s2tnc")]
-visible = false
 
 [node name="hand_r" parent="." unique_id=628636793 instance=ExtResource("9_v8raj")]
-visible = false
 
 [node name="PlayerAnimation" type="AnimationPlayer" parent="." unique_id=470521]
 libraries/playeral = SubResource("AnimationLibrary_qatlg")

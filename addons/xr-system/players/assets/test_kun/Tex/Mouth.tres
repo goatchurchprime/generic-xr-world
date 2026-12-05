@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://20rmivnel20m"]
+
+[ext_resource type="Texture2D" path="res://addons/xr-system/players/assets/test_kun/Tex/Mouth.png" id="1_16s3i"]
+
+[resource]
+albedo_texture = ExtResource("1_16s3i")

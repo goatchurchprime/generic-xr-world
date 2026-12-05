@@ -24,8 +24,29 @@ git clone https://github.com/goatchurchprime/generic-xr-world.git
 cd generic-xr-world
 dotnet tool restore
 dotnet tool run godotenv addons install
+nix build --out-link .addons/xrhuman-result \
+  path:../../xr-human#xrhuman-godot
+mkdir -p .addons/xrhuman-runtime/bin
+ln -s ../xrhuman-result/addons/xrhuman/xrhuman.gdextension \
+  .addons/xrhuman-runtime/xrhuman.gdextension
+ln -s ../../xrhuman-result/addons/xrhuman/bin/libxrhuman_godot.so \
+  .addons/xrhuman-runtime/bin/libxrhuman_godot.so
+ln -s ../.addons/xrhuman-runtime addons/xrhuman
 godot4 --editor --path .
 ```
+
+The XR Human commands are the temporary tandem-development arrangement for a
+sibling `xr-human` checkout on Linux. XR Human owns its estimator, native
+extension, tests and release artifacts; GenericXRWorld owns only the adapter
+from its canonical output into the application's `XRBodyTracker` pipeline.
+The narrow `xrhuman-runtime` view deliberately exposes only the extension
+descriptor and native library to Godot. XR Human's Observatory, MuJoCo export,
+articulated-rig experiments and other research tools are not GenericXRWorld
+resources and must not be linked into this project.
+Once XR Human publishes Linux x86_64/ARM64 and Windows artifacts, it should be
+an ordinary pinned `addons.jsonc` dependency and this temporary setup can be
+removed. A clean clone without that package can still parse the XR system, but
+it cannot produce the completed human body.
 
 The Godot executable may have a versioned filename on systems where `godot4`
 is not installed as a command. With no working OpenXR runtime, `StartXR` falls
