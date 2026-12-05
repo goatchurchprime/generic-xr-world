@@ -1,9 +1,46 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://dsj1hi6xkc0k2"]
 
 [ext_resource type="PackedScene" uid="uid://nfwykslyj38p" path="res://addons/xr-system/players/assets/test_kun/Test-Kun-Avatar.fbx" id="1_avatar"]
-[ext_resource type="Script" path="res://addons/xr-system/players/assets/test_kun/test_kun_body_retargeter.gd" id="2_retargeter"]
+[ext_resource type="Script" uid="uid://be7g2s42n6hkf" path="res://addons/xr-system/players/assets/test_kun/test_kun_body_retargeter.gd" id="2_retargeter"]
+[ext_resource type="Script" uid="uid://drpkj22mv8a6h" path="res://addons/steam_spatial/audio_stream_q_player_3d.gd" id="3_cks1b"]
 
-[node name="TestKunAvatar" instance=ExtResource("1_avatar")]
+[sub_resource type="Animation" id="Animation_juwsj"]
+resource_name = "trackstemplate"
+step = 0.0333333
+tracks/0/type = "position_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array()
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array()
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cks1b"]
+_data = {
+&"trackstemplate": SubResource("Animation_juwsj")
+}
+
+[node name="TestKunAvatar" unique_id=826587854 instance=ExtResource("1_avatar")]
 script = ExtResource("2_retargeter")
 
-[editable path="Armature/GeneralSkeleton"]
+[node name="BoneAttachment3D" type="BoneAttachment3D" parent="Armature/GeneralSkeleton" parent_id_path=PackedInt32Array(489082486) index="4" unique_id=2012886753]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5529687e-09, 1.5735265, -0.027173154)
+bone_name = "Head"
+bone_idx = 10
+
+[node name="AudioStreamPlayer" type="Node3D" parent="Armature/GeneralSkeleton/BoneAttachment3D" index="0" unique_id=200795575]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.07098669)
+script = ExtResource("3_cks1b")
+max_polyphony = 1
+spatial_effect_bus = &"Construct Runtime"
+metadata/_custom_type_script = "uid://drpkj22mv8a6h"
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." index="1" unique_id=895776650]
+libraries/playeral = SubResource("AnimationLibrary_cks1b")

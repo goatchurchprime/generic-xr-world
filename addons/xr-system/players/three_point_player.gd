@@ -156,16 +156,3 @@ static func PF_changethinnedframedatafordoppelganger(frame: Dictionary, offset: 
 		frame[position_key].z -= 1.0
 	if frame.has(rotation_key):
 		frame[rotation_key] *= Quaternion(Vector3.UP, deg_to_rad(180.0))
-
-
-func PF_getvoicestream():
-	return $HeadCam/AudioStreamPlayer.stream
-
-func PF_setvoicestream(lstream):
-	$HeadCam/AudioStreamPlayer.stream = lstream
-
-func PF_playvoicestream():
-	$HeadCam/AudioStreamPlayer.play()
-	
-func PF_setvoicespeedup(fac):
-	$HeadCam/AudioStreamPlayer.pitch_scale = fac

@@ -39,7 +39,7 @@ func _ready() -> void:
 	_build_joint_table()
 
 
-func apply_body(body: XRBodyTracker) -> void:
+func PF_setlocalbodyobservation(body: XRBodyTracker, root_transform: Transform3D, _auxiliary: Dictionary) -> void:
 	if _skeleton == null or _joint_bones.is_empty():
 		return
 	var scale_factor := _skeleton.motion_scale
@@ -66,7 +66,6 @@ func apply_body(body: XRBodyTracker) -> void:
 			_skeleton.set_bone_pose_position(bone, relative.origin)
 		_skeleton.set_bone_pose_rotation(bone, relative.basis.get_rotation_quaternion())
 
-
 func _build_joint_table() -> void:
 	var bone_joints: Dictionary = {}
 	for bone_name: StringName in _BONE_JOINTS:
@@ -80,3 +79,38 @@ func _build_joint_table() -> void:
 	for joint: int in _joint_bones:
 		var parent_bone := _skeleton.get_bone_parent(_joint_bones[joint])
 		_joint_parents[joint] = bone_joints.get(parent_bone, XRBodyTracker.JOINT_ROOT)
+
+const _PLAYER_ROOT_POSITION_TRACK := 0
+const _PLAYER_ROOT_ROTATION_TRACK := 1
+
+static func PF_changethinnedframedatafordoppelganger(frame: Dictionary, offset: float) -> void:
+	if frame.has(NCONSTANTS.CFI_TIMESTAMP):
+		frame[NCONSTANTS.CFI_TIMESTAMP] += offset
+	if frame.has(NCONSTANTS.CFI_TIMESTAMPPREV):
+		frame[NCONSTANTS.CFI_TIMESTAMPPREV] += offset
+	var position_key: int = NCONSTANTS.CFI_ANIMTRACKS + _PLAYER_ROOT_POSITION_TRACK
+	var rotation_key: int = NCONSTANTS.CFI_ANIMTRACKS + _PLAYER_ROOT_ROTATION_TRACK
+	if frame.has(position_key):
+		frame[position_key].z -= 1.0
+	if frame.has(rotation_key):
+		frame[rotation_key] *= Quaternion(Vector3.UP, deg_to_rad(180.0))
+
+func PF_spawninfo_fornewplayer():
+	var spawnpos = transform.origin + Vector3(1,0,-1.5)
+	var spawnrot = transform.basis.get_rotation_quaternion()*Quaternion(Vector3(0,1,0), deg_to_rad(45))
+	return { "spawnpointtransform":Transform3D(spawnrot, spawnpos) }
+
+func set_fade(p_value : float):
+	XRToolsFade.set_fade("spawnpoint", Color(0, 0, 0, p_value))
+@onready var arvrorigin = XRHelpers.get_xr_origin(get_node("/root/Main/XRSystem/XROrigin3D"))
+
+func PF_spawninfo_receivedfromserver(sfd, PlayerConnection):
+	var tween = get_tree().create_tween()
+	tween.tween_method(set_fade, 0.0, 1.0, 0.34)
+	await tween.finished
+	arvrorigin.transform = sfd["spawnpointtransform"]
+	tween = get_tree().create_tween()
+	tween.tween_method(set_fade, 1.0, 0.0, 0.34)
+	if PlayerConnection != null:
+		PlayerConnection.spawninfoforclientprocessed()
+	await tween.finished
