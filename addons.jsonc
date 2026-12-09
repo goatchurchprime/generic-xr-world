@@ -12,7 +12,7 @@
     "xr-simulator": {
       "url": "https://github.com/goatchurchprime/godot-vr-simulator.git",
       "source": "remote",
-      "checkout": "3b669da81f66f2667052dbb7f57d6986c40fb36c",
+      "checkout": "660718deaefb5baef155b1c4ac1ddef3375c3061",
       "subfolder": "addons/xr-simulator"
     },
     "steam_spatial": {
