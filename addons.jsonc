@@ -3,6 +3,12 @@
   "path": "addons",
   "cache": ".addons",
   "addons": {
+    "renik": {
+      "url": "https://github.com/goatchurchprime/renik-workbench.git",
+      "source": "remote",
+      "checkout": "3c9fbd0fab479dfdb186230a4ca4cba4a1259392",
+      "subfolder": "addons/renik"
+    },
     "godot-xr-tools": {
       "url": "https://github.com/goatchurchprime/godot-xr-tools.git",
       "source": "remote",
