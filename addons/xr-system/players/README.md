@@ -10,7 +10,5 @@ that call to `PlayerFrameLocal` immediately before recording animation tracks.
   is split between the player root and the hips. Finger offsets are sent
   through the existing avatar configuration.
 - `three_point_player.tscn` follows the observed head and hands directly.
-- `full_body_player.tscn` is a standalone diagnostic player used by
-  `tests/full_body_player_spatial_smoke.gd`.
 
 Remote avatars replay tracks without initializing a local solver.
