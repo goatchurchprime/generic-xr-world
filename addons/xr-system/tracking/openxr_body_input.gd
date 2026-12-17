@@ -5,15 +5,24 @@ extends RefCounted
 ## missing anatomy or apply world/locomotion transforms.
 
 const _BODY_JOINT_FLAGS_MASK := 0x0f
-const _VALID_TRACKED_FLAGS := (
-	XRBodyTracker.JOINT_FLAG_ORIENTATION_VALID
-	| XRBodyTracker.JOINT_FLAG_ORIENTATION_TRACKED
-	| XRBodyTracker.JOINT_FLAG_POSITION_VALID
-	| XRBodyTracker.JOINT_FLAG_POSITION_TRACKED
-)
 const _VALID_INFERRED_FLAGS := (
 	XRBodyTracker.JOINT_FLAG_ORIENTATION_VALID
 	| XRBodyTracker.JOINT_FLAG_POSITION_VALID
+)
+const _OPENXR_LEFT_HAND_TO_BODY := Quaternion(0.5, -0.5, -0.5, -0.5)
+const _OPENXR_RIGHT_HAND_TO_BODY := Quaternion(0.5, 0.5, -0.5, 0.5)
+# Rotate each XR Tools palm into the anatomical hand basis.
+const _XR_TOOLS_LEFT_HAND_TO_BODY := Quaternion(Vector3.UP, PI * 0.5)
+const _XR_TOOLS_RIGHT_HAND_TO_BODY := Quaternion(Vector3.UP, -PI * 0.5)
+# The runtime head pose is XR_REFERENCE_SPACE_TYPE_VIEW: the stereo eye
+# centroid with camera axes.  It is not an anatomical XRBody head joint.
+const _VIEW_TO_XRBODY_HEAD := Transform3D(
+	Basis(Quaternion(0.000203, 0.999999, -0.001117, 0.000167)),
+	Vector3(-0.000864, -0.091684, 0.070848)
+)
+const _VIEW_TO_XRBODY_NECK := Transform3D(
+	Basis(Quaternion(0.000223, 0.991428, -0.130651, 0.000139)),
+	Vector3(-0.000897, -0.159028, 0.088910)
 )
 const _LEFT_HAND_BONES := [
 	"Palm_L",
@@ -78,7 +87,8 @@ var _right_controller: XRController3D
 var _allow_scene_node_fallback: Callable
 
 
-func _init(camera: XRCamera3D, left_controller: XRController3D, right_controller: XRController3D, allow_scene_node_fallback: Callable) -> void:
+func _init(camera: XRCamera3D, left_controller: XRController3D,
+		right_controller: XRController3D, allow_scene_node_fallback: Callable) -> void:
 	_camera = camera
 	_left_controller = left_controller
 	_right_controller = right_controller
@@ -94,8 +104,7 @@ func capture_into(body: XRBodyTracker, timestamp_usec: int) -> Dictionary:
 		"left_controller": {},
 		"right_controller": {},
 	}
-	_copy_runtime_body(body)
-	_copy_head(body)
+	_copy_head_and_neck(body)
 	_copy_hand(body, true, auxiliary)
 	_copy_hand(body, false, auxiliary)
 	body.set_has_tracking_data(_has_valid_position(body))
@@ -109,29 +118,19 @@ func _clear(body: XRBodyTracker) -> void:
 		body.set_joint_flags(joint, 0)
 
 
-func _copy_runtime_body(destination: XRBodyTracker) -> void:
-	var source := XRServer.get_tracker(&"/user/body_tracker") as XRBodyTracker
-	if source == null or source == destination or not source.get_has_tracking_data():
-		return
-	destination.set_body_flags(source.get_body_flags())
-	for joint in range(XRBodyTracker.JOINT_MAX):
-		var flags := int(source.get_joint_flags(joint))
-		if flags == 0:
-			continue
-		destination.set_joint_flags(joint, flags)
-		destination.set_joint_transform(joint, source.get_joint_transform(joint))
-
-
-func _copy_head(body: XRBodyTracker) -> void:
+func _copy_head_and_neck(body: XRBodyTracker) -> void:
 	var head := XRServer.get_tracker(&"head") as XRPositionalTracker
-	var transform_value: Variant = null
+	var view_transform: Variant = null
 	if _scene_node_fallback_enabled() and _camera != null:
-		transform_value = _camera.transform
+		view_transform = _camera.transform
 	else:
-		transform_value = _tracker_pose(head, [&"default"])
-	if transform_value is Transform3D:
-		body.set_joint_transform(XRBodyTracker.JOINT_HEAD, transform_value)
-		body.set_joint_flags(XRBodyTracker.JOINT_HEAD, _VALID_TRACKED_FLAGS)
+		view_transform = _tracker_pose(head, [&"default"])
+	if not view_transform is Transform3D:
+		return
+	body.set_joint_transform(XRBodyTracker.JOINT_HEAD, view_transform * _VIEW_TO_XRBODY_HEAD)
+	body.set_joint_flags(XRBodyTracker.JOINT_HEAD, _VALID_INFERRED_FLAGS)
+	body.set_joint_transform(XRBodyTracker.JOINT_NECK, view_transform * _VIEW_TO_XRBODY_NECK)
+	body.set_joint_flags(XRBodyTracker.JOINT_NECK, _VALID_INFERRED_FLAGS)
 
 
 func _copy_hand(body: XRBodyTracker, left: bool, auxiliary: Dictionary) -> void:
@@ -152,9 +151,16 @@ func _copy_hand(body: XRBodyTracker, left: bool, auxiliary: Dictionary) -> void:
 				continue
 			var body_joint := first_body_joint + hand_joint
 			body.set_joint_flags(body_joint, flags)
-			body.set_joint_transform(body_joint, hand.get_hand_joint_transform(hand_joint))
+			var transform_value := hand.get_hand_joint_transform(hand_joint)
+			var axes_conversion := (
+				_OPENXR_LEFT_HAND_TO_BODY if left else _OPENXR_RIGHT_HAND_TO_BODY
+			)
+			transform_value.basis = (
+				transform_value.basis * Basis(axes_conversion)
+			).orthonormalized()
+			body.set_joint_transform(body_joint, transform_value)
 			copied_hand = true
-	if not copied_hand and _scene_node_fallback_enabled():
+	if not copied_hand and (_scene_node_fallback_enabled() or (controller != null and controller.get_is_active())):
 		copied_hand = _copy_scene_hand_skeleton(body, controller, left)
 		if copied_hand:
 			auxiliary[source_key] = XRHandTracker.HAND_TRACKING_SOURCE_CONTROLLER
@@ -173,15 +179,9 @@ func _copy_hand(body: XRBodyTracker, left: bool, auxiliary: Dictionary) -> void:
 			"transform": controller_transform,
 			"attachment": "controller_grip_proxy",
 		}
-		if not copied_hand:
-			# A controller grip is useful as the generic humanoid hand pose, but it
-			# is not an anatomical palm, wrist, or finger observation. Keep HAND
-			# VALID but deliberately not TRACKED.
-			var hand_joint := (
-				XRBodyTracker.JOINT_LEFT_HAND if left else XRBodyTracker.JOINT_RIGHT_HAND
-			)
-			body.set_joint_transform(hand_joint, controller_transform)
-			body.set_joint_flags(hand_joint, _VALID_INFERRED_FLAGS)
+		# The grip is an external object pose, not an anatomical XRBody joint.
+		# A controller-specific hand model may infer a wrist and fingers around
+		# it upstream; never write the grip transform into XRBody itself.
 
 
 func _copy_scene_hand_skeleton(body: XRBodyTracker, controller: XRController3D, left: bool) -> bool:
@@ -197,7 +197,10 @@ func _copy_scene_hand_skeleton(body: XRBodyTracker, controller: XRController3D, 
 	)
 	var tracking_space_inverse := tracking_space.global_transform.affine_inverse()
 	var copied := false
-	for hand_joint in range(mini(bone_names.size(), XRHandTracker.HAND_JOINT_MAX)):
+	# XR Tools' controller-mounted mesh starts at Wrist and supplies finger
+	# bones. It has no measured Palm joint; leave PALM invalid rather than
+	# manufacturing one from a mesh helper or controller transform.
+	for hand_joint in range(1, mini(bone_names.size(), XRHandTracker.HAND_JOINT_MAX)):
 		# Palm_L/R is a mesh helper with neither a reliable anatomical position
 		# nor an OpenXR-compatible basis. Do not fabricate a palm observation.
 		if hand_joint == XRHandTracker.HAND_JOINT_PALM:
@@ -210,7 +213,13 @@ func _copy_scene_hand_skeleton(body: XRBodyTracker, controller: XRController3D, 
 			* skeleton.global_transform
 			* skeleton.get_bone_global_pose(bone)
 		)
-		transform_value.basis = transform_value.basis.orthonormalized()
+		var axes_conversion := (
+			_XR_TOOLS_LEFT_HAND_TO_BODY
+			if left else _XR_TOOLS_RIGHT_HAND_TO_BODY
+		)
+		transform_value.basis = (
+			transform_value.basis * Basis(axes_conversion)
+		).orthonormalized()
 		body.set_joint_transform(first_body_joint + hand_joint, transform_value)
 		body.set_joint_flags(first_body_joint + hand_joint, _VALID_INFERRED_FLAGS)
 		copied = true

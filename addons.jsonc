@@ -6,7 +6,7 @@
     "renik": {
       "url": "https://github.com/goatchurchprime/renik-workbench.git",
       "source": "remote",
-      "checkout": "3c9fbd0fab479dfdb186230a4ca4cba4a1259392",
+      "checkout": "20f78bc03f6429115cbbe103c950d85538f50c42",
       "subfolder": "addons/renik"
     },
     "godot-xr-tools": {
@@ -44,7 +44,7 @@
     "player-networking": {
       "url": "https://github.com/goatchurchprime/godot_multiplayer_networking_workbench.git",
       "source": "remote",
-      "checkout": "0250b519fe188ad896ea21d8f351e5cc288f0f02",
+      "checkout": "9c8d0a799d719dfb80cfd3888e705b00cb1f8810",
       "subfolder": "addons/player-networking"
     }
   }

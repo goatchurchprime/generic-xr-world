@@ -1,6 +1,1197 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dbuaymb4gwh84"]
 
-[ext_resource type="Script" path="res://addons/xr-system/tracking/xr_body_stick_view.gd" id="1"]
+[ext_resource type="Script" uid="uid://dc3wafhhvv3at" path="res://addons/xr-system/tracking/xr_body_stick_view.gd" id="1_pe1rp"]
 
-[node name="XRBodyStickView" type="Node3D"]
-script = ExtResource("1")
+[ext_resource type="ArrayMesh" path="res://addons/xr-system/tracking/meshes/xr_body_marker_025.obj" id="2_marker_body"]
+[ext_resource type="ArrayMesh" path="res://addons/xr-system/tracking/meshes/xr_body_marker_018.obj" id="3_marker_hand"]
+[ext_resource type="ArrayMesh" path="res://addons/xr-system/tracking/meshes/xr_body_marker_006.obj" id="4_marker_finger"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iidpa"]
+albedo_color = Color(0.2, 0.75, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_branch"]
+albedo_color = Color(0.85, 0.35, 1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_q8nml"]
+resource_local_to_scene = true
+resource_name = "HIPS_to_SPINE_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.100000024, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_iv48w"]
+resource_local_to_scene = true
+resource_name = "SPINE_to_CHEST_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.100000024, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jrecr"]
+resource_local_to_scene = true
+resource_name = "CHEST_to_UPPER_CHEST_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.100000024, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_laaxx"]
+resource_local_to_scene = true
+resource_name = "UPPER_CHEST_to_NECK_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.100000024, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_poilu"]
+resource_local_to_scene = true
+resource_name = "NECK_to_HEAD_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.100000024, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_v0bti"]
+resource_local_to_scene = true
+resource_name = "HEAD_to_HEAD_TIP_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.01, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sn7yp"]
+resource_local_to_scene = true
+resource_name = "UPPER_CHEST_to_LEFT_SHOULDER_mesh"
+material = SubResource("StandardMaterial3D_branch")
+size = Vector3(0.012, 0.11180342, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gqmsc"]
+resource_local_to_scene = true
+resource_name = "LEFT_SHOULDER_to_LEFT_UPPER_ARM_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.05, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ecw45"]
+resource_local_to_scene = true
+resource_name = "LEFT_UPPER_ARM_to_LEFT_LOWER_ARM_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.25, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_j1ynv"]
+resource_local_to_scene = true
+resource_name = "LEFT_LOWER_ARM_to_LEFT_HAND_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.25000003, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_hlcx6"]
+resource_local_to_scene = true
+resource_name = "UPPER_CHEST_to_RIGHT_SHOULDER_mesh"
+material = SubResource("StandardMaterial3D_branch")
+size = Vector3(0.012, 0.11180342, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1uns1"]
+resource_local_to_scene = true
+resource_name = "RIGHT_SHOULDER_to_RIGHT_UPPER_ARM_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.05, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_nknif"]
+resource_local_to_scene = true
+resource_name = "RIGHT_UPPER_ARM_to_RIGHT_LOWER_ARM_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.25, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rj35q"]
+resource_local_to_scene = true
+resource_name = "RIGHT_LOWER_ARM_to_RIGHT_HAND_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.25, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mmyfb"]
+resource_local_to_scene = true
+resource_name = "HIPS_to_LEFT_UPPER_LEG_mesh"
+material = SubResource("StandardMaterial3D_branch")
+size = Vector3(0.012, 0.1, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gxi4l"]
+resource_local_to_scene = true
+resource_name = "LEFT_UPPER_LEG_to_LEFT_LOWER_LEG_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.375, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_br8e2"]
+resource_local_to_scene = true
+resource_name = "LEFT_LOWER_LEG_to_LEFT_FOOT_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.375, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3i1ms"]
+resource_local_to_scene = true
+resource_name = "LEFT_FOOT_to_LEFT_TOES_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.15, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jqhy8"]
+resource_local_to_scene = true
+resource_name = "HIPS_to_RIGHT_UPPER_LEG_mesh"
+material = SubResource("StandardMaterial3D_branch")
+size = Vector3(0.012, 0.1, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cinrr"]
+resource_local_to_scene = true
+resource_name = "RIGHT_UPPER_LEG_to_RIGHT_LOWER_LEG_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.375, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gcesn"]
+resource_local_to_scene = true
+resource_name = "RIGHT_LOWER_LEG_to_RIGHT_FOOT_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.375, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6mvl1"]
+resource_local_to_scene = true
+resource_name = "RIGHT_FOOT_to_RIGHT_TOES_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.012, 0.15, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pkw1b"]
+resource_local_to_scene = true
+resource_name = "LEFT_THUMB_METACARPAL_to_LEFT_THUMB_PHALANX_PROXIMAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.042973872, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_x4oi1"]
+resource_local_to_scene = true
+resource_name = "LEFT_THUMB_PHALANX_PROXIMAL_to_LEFT_THUMB_PHALANX_DISTAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.042973872, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_j4qhs"]
+resource_local_to_scene = true
+resource_name = "LEFT_THUMB_PHALANX_DISTAL_to_LEFT_THUMB_TIP_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lfa5f"]
+resource_local_to_scene = true
+resource_name = "LEFT_INDEX_FINGER_METACARPAL_to_LEFT_INDEX_FINGER_PHALANX_PROXIMAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_g0mbk"]
+resource_local_to_scene = true
+resource_name = "LEFT_INDEX_FINGER_PHALANX_PROXIMAL_to_LEFT_INDEX_FINGER_PHALANX_INTERMEDIATE_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.050000012, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pqi2l"]
+resource_local_to_scene = true
+resource_name = "LEFT_INDEX_FINGER_PHALANX_INTERMEDIATE_to_LEFT_INDEX_FINGER_PHALANX_DISTAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.024999976, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_v3535"]
+resource_local_to_scene = true
+resource_name = "LEFT_INDEX_FINGER_PHALANX_DISTAL_to_LEFT_INDEX_FINGER_TIP_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1nl4n"]
+resource_local_to_scene = true
+resource_name = "LEFT_MIDDLE_FINGER_METACARPAL_to_LEFT_MIDDLE_FINGER_PHALANX_PROXIMAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jeitr"]
+resource_local_to_scene = true
+resource_name = "LEFT_MIDDLE_FINGER_PHALANX_PROXIMAL_to_LEFT_MIDDLE_FINGER_PHALANX_INTERMEDIATE_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.07499999, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pcnyl"]
+resource_local_to_scene = true
+resource_name = "LEFT_MIDDLE_FINGER_PHALANX_INTERMEDIATE_to_LEFT_MIDDLE_FINGER_PHALANX_DISTAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.024999976, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4qowp"]
+resource_local_to_scene = true
+resource_name = "LEFT_MIDDLE_FINGER_PHALANX_DISTAL_to_LEFT_MIDDLE_FINGER_TIP_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xbp0h"]
+resource_local_to_scene = true
+resource_name = "LEFT_RING_FINGER_METACARPAL_to_LEFT_RING_FINGER_PHALANX_PROXIMAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vbhdu"]
+resource_local_to_scene = true
+resource_name = "LEFT_RING_FINGER_PHALANX_PROXIMAL_to_LEFT_RING_FINGER_PHALANX_INTERMEDIATE_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.050000012, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2ph62"]
+resource_local_to_scene = true
+resource_name = "LEFT_RING_FINGER_PHALANX_INTERMEDIATE_to_LEFT_RING_FINGER_PHALANX_DISTAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.024999976, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tg71s"]
+resource_local_to_scene = true
+resource_name = "LEFT_RING_FINGER_PHALANX_DISTAL_to_LEFT_RING_FINGER_TIP_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ye4gy"]
+resource_local_to_scene = true
+resource_name = "LEFT_PINKY_FINGER_METACARPAL_to_LEFT_PINKY_FINGER_PHALANX_PROXIMAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_62bwu"]
+resource_local_to_scene = true
+resource_name = "LEFT_PINKY_FINGER_PHALANX_PROXIMAL_to_LEFT_PINKY_FINGER_PHALANX_INTERMEDIATE_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.050000012, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tpmnm"]
+resource_local_to_scene = true
+resource_name = "LEFT_PINKY_FINGER_PHALANX_INTERMEDIATE_to_LEFT_PINKY_FINGER_PHALANX_DISTAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.024999976, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_p38fs"]
+resource_local_to_scene = true
+resource_name = "LEFT_PINKY_FINGER_PHALANX_DISTAL_to_LEFT_PINKY_FINGER_TIP_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_hfpll"]
+resource_local_to_scene = true
+resource_name = "RIGHT_THUMB_METACARPAL_to_RIGHT_THUMB_PHALANX_PROXIMAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.042973872, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lvwbb"]
+resource_local_to_scene = true
+resource_name = "RIGHT_THUMB_PHALANX_PROXIMAL_to_RIGHT_THUMB_PHALANX_DISTAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.042973872, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5rkub"]
+resource_local_to_scene = true
+resource_name = "RIGHT_THUMB_PHALANX_DISTAL_to_RIGHT_THUMB_TIP_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2in6l"]
+resource_local_to_scene = true
+resource_name = "RIGHT_INDEX_FINGER_METACARPAL_to_RIGHT_INDEX_FINGER_PHALANX_PROXIMAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gps4i"]
+resource_local_to_scene = true
+resource_name = "RIGHT_INDEX_FINGER_PHALANX_PROXIMAL_to_RIGHT_INDEX_FINGER_PHALANX_INTERMEDIATE_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.050000012, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_f5jb7"]
+resource_local_to_scene = true
+resource_name = "RIGHT_INDEX_FINGER_PHALANX_INTERMEDIATE_to_RIGHT_INDEX_FINGER_PHALANX_DISTAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.024999976, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_yii1r"]
+resource_local_to_scene = true
+resource_name = "RIGHT_INDEX_FINGER_PHALANX_DISTAL_to_RIGHT_INDEX_FINGER_TIP_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tek6j"]
+resource_local_to_scene = true
+resource_name = "RIGHT_MIDDLE_FINGER_METACARPAL_to_RIGHT_MIDDLE_FINGER_PHALANX_PROXIMAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_v7jb7"]
+resource_local_to_scene = true
+resource_name = "RIGHT_MIDDLE_FINGER_PHALANX_PROXIMAL_to_RIGHT_MIDDLE_FINGER_PHALANX_INTERMEDIATE_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.07499999, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_i2a03"]
+resource_local_to_scene = true
+resource_name = "RIGHT_MIDDLE_FINGER_PHALANX_INTERMEDIATE_to_RIGHT_MIDDLE_FINGER_PHALANX_DISTAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.024999976, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rcx5k"]
+resource_local_to_scene = true
+resource_name = "RIGHT_MIDDLE_FINGER_PHALANX_DISTAL_to_RIGHT_MIDDLE_FINGER_TIP_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_snowm"]
+resource_local_to_scene = true
+resource_name = "RIGHT_RING_FINGER_METACARPAL_to_RIGHT_RING_FINGER_PHALANX_PROXIMAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_hqsdu"]
+resource_local_to_scene = true
+resource_name = "RIGHT_RING_FINGER_PHALANX_PROXIMAL_to_RIGHT_RING_FINGER_PHALANX_INTERMEDIATE_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.050000012, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ix6su"]
+resource_local_to_scene = true
+resource_name = "RIGHT_RING_FINGER_PHALANX_INTERMEDIATE_to_RIGHT_RING_FINGER_PHALANX_DISTAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.024999976, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dacy5"]
+resource_local_to_scene = true
+resource_name = "RIGHT_RING_FINGER_PHALANX_DISTAL_to_RIGHT_RING_FINGER_TIP_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gti8a"]
+resource_local_to_scene = true
+resource_name = "RIGHT_PINKY_FINGER_METACARPAL_to_RIGHT_PINKY_FINGER_PHALANX_PROXIMAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7r7ix"]
+resource_local_to_scene = true
+resource_name = "RIGHT_PINKY_FINGER_PHALANX_PROXIMAL_to_RIGHT_PINKY_FINGER_PHALANX_INTERMEDIATE_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.050000012, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_j0h6x"]
+resource_local_to_scene = true
+resource_name = "RIGHT_PINKY_FINGER_PHALANX_INTERMEDIATE_to_RIGHT_PINKY_FINGER_PHALANX_DISTAL_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.024999976, 0.002)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ag6ob"]
+resource_local_to_scene = true
+resource_name = "RIGHT_PINKY_FINGER_PHALANX_DISTAL_to_RIGHT_PINKY_FINGER_TIP_mesh"
+material = SubResource("StandardMaterial3D_iidpa")
+size = Vector3(0.002, 0.01, 0.002)
+
+[node name="XRBodyStickView" type="Node3D" unique_id=1983384869]
+script = ExtResource("1_pe1rp")
+
+[node name="Markers" type="Node3D" parent="." unique_id=1202127972]
+
+[node name="ROOT" type="MeshInstance3D" parent="Markers" unique_id=337322300]
+mesh = ExtResource("2_marker_body")
+metadata/joint = 0
+
+[node name="HIPS" type="MeshInstance3D" parent="Markers" unique_id=904637242]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 1
+
+[node name="SPINE" type="MeshInstance3D" parent="Markers" unique_id=239476073]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 2
+
+[node name="CHEST" type="MeshInstance3D" parent="Markers" unique_id=729914040]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95000005, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 3
+
+[node name="UPPER_CHEST" type="MeshInstance3D" parent="Markers" unique_id=472091558]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0500001, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 4
+
+[node name="NECK" type="MeshInstance3D" parent="Markers" unique_id=15095354]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1500001, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 5
+
+[node name="HEAD" type="MeshInstance3D" parent="Markers" unique_id=33143012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2500001, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 6
+
+[node name="HEAD_TIP" type="MeshInstance3D" parent="Markers" unique_id=1935700000]
+visible = false
+mesh = ExtResource("2_marker_body")
+metadata/joint = 7
+
+[node name="LEFT_SHOULDER" type="MeshInstance3D" parent="Markers" unique_id=440730639]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.05, 1.1500001, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 8
+
+[node name="LEFT_UPPER_ARM" type="MeshInstance3D" parent="Markers" unique_id=1489616475]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.1, 1.1500001, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 9
+
+[node name="LEFT_LOWER_ARM" type="MeshInstance3D" parent="Markers" unique_id=429064345]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.35, 1.1500001, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 10
+
+[node name="RIGHT_SHOULDER" type="MeshInstance3D" parent="Markers" unique_id=1821809084]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.05, 1.1500001, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 11
+
+[node name="RIGHT_UPPER_ARM" type="MeshInstance3D" parent="Markers" unique_id=443465205]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.1, 1.1500001, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 12
+
+[node name="RIGHT_LOWER_ARM" type="MeshInstance3D" parent="Markers" unique_id=1778284271]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.35, 1.1500001, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 13
+
+[node name="LEFT_UPPER_LEG" type="MeshInstance3D" parent="Markers" unique_id=1331817778]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0.1, 0.75, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 14
+
+[node name="LEFT_LOWER_LEG" type="MeshInstance3D" parent="Markers" unique_id=1312391742]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0.1, 0.375, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 15
+
+[node name="LEFT_FOOT" type="MeshInstance3D" parent="Markers" unique_id=1393646782]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.1, 0, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 16
+
+[node name="LEFT_TOES" type="MeshInstance3D" parent="Markers" unique_id=457535139]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.1, 0, 0.15)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 17
+
+[node name="RIGHT_UPPER_LEG" type="MeshInstance3D" parent="Markers" unique_id=1907651008]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, -0.1, 0.75, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 18
+
+[node name="RIGHT_LOWER_LEG" type="MeshInstance3D" parent="Markers" unique_id=1592456208]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, -0.1, 0.375, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 19
+
+[node name="RIGHT_FOOT" type="MeshInstance3D" parent="Markers" unique_id=1105128835]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.1, 0, 0)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 20
+
+[node name="RIGHT_TOES" type="MeshInstance3D" parent="Markers" unique_id=141432983]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.1, 0, 0.15)
+mesh = ExtResource("2_marker_body")
+metadata/joint = 21
+
+[node name="LEFT_HAND" type="MeshInstance3D" parent="Markers" unique_id=43881133]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.6, 1.1500001, 0)
+mesh = ExtResource("3_marker_hand")
+metadata/joint = 22
+
+[node name="LEFT_PALM" type="MeshInstance3D" parent="Markers" unique_id=1738001938]
+visible = false
+mesh = ExtResource("3_marker_hand")
+metadata/joint = 23
+
+[node name="LEFT_WRIST" type="MeshInstance3D" parent="Markers" unique_id=2021249273]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.6, 1.1500001, 0)
+mesh = ExtResource("3_marker_hand")
+metadata/joint = 24
+
+[node name="LEFT_THUMB_METACARPAL" type="MeshInstance3D" parent="Markers" unique_id=24740907]
+transform = Transform3D(0.33333403, 0.81649613, -0.47140473, -0.81649613, 0, -0.57735085, -0.47140473, 0.57735085, 0.66666603, 0.625, 1.1500001, 0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 25
+
+[node name="LEFT_THUMB_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers" unique_id=1866695900]
+transform = Transform3D(0.33333403, 0.81649613, -0.4714048, -0.81649613, 0, -0.5773509, -0.4714048, 0.5773509, 0.6666659, 0.660088, 1.1500001, 0.049811002)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 26
+
+[node name="LEFT_THUMB_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers" unique_id=563467004]
+transform = Transform3D(0, 0.816, 0.577, 1, 0, 0, 0, 0.577, -0.816, 0.695176, 1.1500001, 0.074622005)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 27
+
+[node name="LEFT_THUMB_TIP" type="MeshInstance3D" parent="Markers" unique_id=1256224845]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 28
+
+[node name="LEFT_INDEX_FINGER_METACARPAL" type="MeshInstance3D" parent="Markers" unique_id=957032893]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 29
+
+[node name="LEFT_INDEX_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers" unique_id=446092977]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.675, 1.1500001, 0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 30
+
+[node name="LEFT_INDEX_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers" unique_id=1383428745]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.725, 1.1500001, 0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 31
+
+[node name="LEFT_INDEX_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers" unique_id=58519546]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, 0.75, 1.1500001, 0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 32
+
+[node name="LEFT_INDEX_FINGER_TIP" type="MeshInstance3D" parent="Markers" unique_id=1555827525]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 33
+
+[node name="LEFT_MIDDLE_FINGER_METACARPAL" type="MeshInstance3D" parent="Markers" unique_id=1028700619]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 34
+
+[node name="LEFT_MIDDLE_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers" unique_id=178735912]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.675, 1.1500001, 0)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 35
+
+[node name="LEFT_MIDDLE_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers" unique_id=1752002979]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.75, 1.1500001, 0)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 36
+
+[node name="LEFT_MIDDLE_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers" unique_id=1901614848]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, 0.775, 1.1500001, 0)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 37
+
+[node name="LEFT_MIDDLE_FINGER_TIP" type="MeshInstance3D" parent="Markers" unique_id=1222144168]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 38
+
+[node name="LEFT_RING_FINGER_METACARPAL" type="MeshInstance3D" parent="Markers" unique_id=1688278356]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 39
+
+[node name="LEFT_RING_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers" unique_id=1396737587]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.675, 1.1500001, -0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 40
+
+[node name="LEFT_RING_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers" unique_id=183753223]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.725, 1.1500001, -0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 41
+
+[node name="LEFT_RING_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers" unique_id=175023131]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, 0.75, 1.1500001, -0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 42
+
+[node name="LEFT_RING_FINGER_TIP" type="MeshInstance3D" parent="Markers" unique_id=1229854963]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 43
+
+[node name="LEFT_PINKY_FINGER_METACARPAL" type="MeshInstance3D" parent="Markers" unique_id=922394272]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 44
+
+[node name="LEFT_PINKY_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers" unique_id=459800511]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.65000004, 1.1500001, -0.05)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 45
+
+[node name="LEFT_PINKY_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers" unique_id=105643913]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.70000005, 1.1500001, -0.05)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 46
+
+[node name="LEFT_PINKY_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers" unique_id=1496151674]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, 0.725, 1.1500001, -0.05)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 47
+
+[node name="LEFT_PINKY_FINGER_TIP" type="MeshInstance3D" parent="Markers" unique_id=462282072]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 48
+
+[node name="RIGHT_HAND" type="MeshInstance3D" parent="Markers" unique_id=1409846108]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.6, 1.1500001, 0)
+mesh = ExtResource("3_marker_hand")
+metadata/joint = 49
+
+[node name="RIGHT_PALM" type="MeshInstance3D" parent="Markers" unique_id=32969727]
+visible = false
+mesh = ExtResource("3_marker_hand")
+metadata/joint = 50
+
+[node name="RIGHT_WRIST" type="MeshInstance3D" parent="Markers" unique_id=1926297830]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.6, 1.1500001, 0)
+mesh = ExtResource("3_marker_hand")
+metadata/joint = 51
+
+[node name="RIGHT_THUMB_METACARPAL" type="MeshInstance3D" parent="Markers" unique_id=834781211]
+transform = Transform3D(0.33333403, -0.81649613, 0.47140473, 0.81649613, 0, -0.57735085, 0.47140473, 0.57735085, 0.66666603, -0.625, 1.1500001, 0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 52
+
+[node name="RIGHT_THUMB_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers" unique_id=1617800991]
+transform = Transform3D(0.33333403, -0.81649613, 0.4714048, 0.81649613, 0, -0.5773509, 0.4714048, 0.5773509, 0.6666659, -0.660088, 1.1500001, 0.049811002)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 53
+
+[node name="RIGHT_THUMB_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers" unique_id=1132430562]
+transform = Transform3D(0, -0.816, -0.577, -1, 0, 0, 0, 0.577, -0.816, -0.695176, 1.1500001, 0.074622005)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 54
+
+[node name="RIGHT_THUMB_TIP" type="MeshInstance3D" parent="Markers" unique_id=82580764]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 55
+
+[node name="RIGHT_INDEX_FINGER_METACARPAL" type="MeshInstance3D" parent="Markers" unique_id=158997423]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 56
+
+[node name="RIGHT_INDEX_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers" unique_id=870366204]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.675, 1.1500001, 0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 57
+
+[node name="RIGHT_INDEX_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers" unique_id=694446005]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.725, 1.1500001, 0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 58
+
+[node name="RIGHT_INDEX_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers" unique_id=592554335]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, -0.75, 1.1500001, 0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 59
+
+[node name="RIGHT_INDEX_FINGER_TIP" type="MeshInstance3D" parent="Markers" unique_id=528851854]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 60
+
+[node name="RIGHT_MIDDLE_FINGER_METACARPAL" type="MeshInstance3D" parent="Markers" unique_id=659447023]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 61
+
+[node name="RIGHT_MIDDLE_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers" unique_id=109923329]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.675, 1.1500001, 0)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 62
+
+[node name="RIGHT_MIDDLE_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers" unique_id=223879232]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.75, 1.1500001, 0)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 63
+
+[node name="RIGHT_MIDDLE_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers" unique_id=3145466]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, -0.775, 1.1500001, 0)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 64
+
+[node name="RIGHT_MIDDLE_FINGER_TIP" type="MeshInstance3D" parent="Markers" unique_id=1530342483]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 65
+
+[node name="RIGHT_RING_FINGER_METACARPAL" type="MeshInstance3D" parent="Markers" unique_id=1389954297]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 66
+
+[node name="RIGHT_RING_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers" unique_id=316228705]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.675, 1.1500001, -0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 67
+
+[node name="RIGHT_RING_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers" unique_id=562665916]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.725, 1.1500001, -0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 68
+
+[node name="RIGHT_RING_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers" unique_id=1580503821]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, -0.75, 1.1500001, -0.025)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 69
+
+[node name="RIGHT_RING_FINGER_TIP" type="MeshInstance3D" parent="Markers" unique_id=1729486380]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 70
+
+[node name="RIGHT_PINKY_FINGER_METACARPAL" type="MeshInstance3D" parent="Markers" unique_id=379852057]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 71
+
+[node name="RIGHT_PINKY_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers" unique_id=1999152510]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.65000004, 1.1500001, -0.05)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 72
+
+[node name="RIGHT_PINKY_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers" unique_id=894298088]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.70000005, 1.1500001, -0.05)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 73
+
+[node name="RIGHT_PINKY_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers" unique_id=171866163]
+transform = Transform3D(0, -1, 0, 0, 0, -1, 1, 0, 0, -0.725, 1.1500001, -0.05)
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 74
+
+[node name="RIGHT_PINKY_FINGER_TIP" type="MeshInstance3D" parent="Markers" unique_id=1819230026]
+visible = false
+mesh = ExtResource("4_marker_finger")
+metadata/joint = 75
+
+[node name="LOWER_CHEST" type="MeshInstance3D" parent="Markers" unique_id=646968716]
+visible = false
+mesh = ExtResource("2_marker_body")
+metadata/joint = 76
+
+[node name="LEFT_SCAPULA" type="MeshInstance3D" parent="Markers" unique_id=33144604]
+visible = false
+mesh = ExtResource("2_marker_body")
+metadata/joint = 77
+
+[node name="LEFT_WRIST_TWIST" type="MeshInstance3D" parent="Markers" unique_id=1615843390]
+visible = false
+mesh = ExtResource("3_marker_hand")
+metadata/joint = 78
+
+[node name="RIGHT_SCAPULA" type="MeshInstance3D" parent="Markers" unique_id=1350895787]
+visible = false
+mesh = ExtResource("2_marker_body")
+metadata/joint = 79
+
+[node name="RIGHT_WRIST_TWIST" type="MeshInstance3D" parent="Markers" unique_id=1920361000]
+visible = false
+mesh = ExtResource("3_marker_hand")
+metadata/joint = 80
+
+[node name="LEFT_FOOT_TWIST" type="MeshInstance3D" parent="Markers" unique_id=929475606]
+visible = false
+mesh = ExtResource("2_marker_body")
+metadata/joint = 81
+
+[node name="LEFT_HEEL" type="MeshInstance3D" parent="Markers" unique_id=994252890]
+visible = false
+mesh = ExtResource("2_marker_body")
+metadata/joint = 82
+
+[node name="LEFT_MIDDLE_FOOT" type="MeshInstance3D" parent="Markers" unique_id=350804826]
+visible = false
+mesh = ExtResource("2_marker_body")
+metadata/joint = 83
+
+[node name="RIGHT_FOOT_TWIST" type="MeshInstance3D" parent="Markers" unique_id=359779063]
+visible = false
+mesh = ExtResource("2_marker_body")
+metadata/joint = 84
+
+[node name="RIGHT_HEEL" type="MeshInstance3D" parent="Markers" unique_id=1464255642]
+visible = false
+mesh = ExtResource("2_marker_body")
+metadata/joint = 85
+
+[node name="RIGHT_MIDDLE_FOOT" type="MeshInstance3D" parent="Markers" unique_id=116619247]
+visible = false
+mesh = ExtResource("2_marker_body")
+metadata/joint = 86
+
+[node name="Sticks" type="Node3D" parent="." unique_id=1181518798]
+
+[node name="HIPS_to_SPINE" type="MeshInstance3D" parent="Markers/HIPS" unique_id=1719958212]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.050000012, 0)
+mesh = SubResource("BoxMesh_q8nml")
+metadata/from_joint = 1
+metadata/to_joint = 2
+
+[node name="SPINE_to_CHEST" type="MeshInstance3D" parent="Markers/SPINE" unique_id=1203947710]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.050000012, 0)
+mesh = SubResource("BoxMesh_iv48w")
+metadata/from_joint = 2
+metadata/to_joint = 3
+
+[node name="CHEST_to_UPPER_CHEST" type="MeshInstance3D" parent="Markers/CHEST" unique_id=1877287441]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.050000012, 0)
+mesh = SubResource("BoxMesh_jrecr")
+metadata/from_joint = 3
+metadata/to_joint = 4
+
+[node name="UPPER_CHEST_to_NECK" type="MeshInstance3D" parent="Markers/UPPER_CHEST" unique_id=391171397]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.050000012, 0)
+mesh = SubResource("BoxMesh_laaxx")
+metadata/from_joint = 4
+metadata/to_joint = 5
+
+[node name="NECK_to_HEAD" type="MeshInstance3D" parent="Markers/NECK" unique_id=1808141009]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.050000012, 0)
+mesh = SubResource("BoxMesh_poilu")
+metadata/from_joint = 5
+metadata/to_joint = 6
+
+[node name="HEAD_to_HEAD_TIP" type="MeshInstance3D" parent="Markers/HEAD" unique_id=929120157]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_v0bti")
+metadata/from_joint = 6
+metadata/to_joint = 7
+
+[node name="UPPER_CHEST_to_LEFT_SHOULDER" type="MeshInstance3D" parent="Sticks" unique_id=1854626086]
+transform = Transform3D(0.8944272, 0.44721356, 0, -0.44721356, 0.8944272, 0, 0, 0, 1, 0.025, 1.1000001, 0)
+mesh = SubResource("BoxMesh_sn7yp")
+metadata/from_joint = 4
+metadata/to_joint = 8
+metadata/use_from_joint_basis = false
+
+[node name="LEFT_SHOULDER_to_LEFT_UPPER_ARM" type="MeshInstance3D" parent="Markers/LEFT_SHOULDER" unique_id=1738109230]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+mesh = SubResource("BoxMesh_gqmsc")
+metadata/from_joint = 8
+metadata/to_joint = 9
+
+[node name="LEFT_UPPER_ARM_to_LEFT_LOWER_ARM" type="MeshInstance3D" parent="Markers/LEFT_UPPER_ARM" unique_id=1436109144]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
+mesh = SubResource("BoxMesh_ecw45")
+metadata/from_joint = 9
+metadata/to_joint = 10
+
+[node name="LEFT_LOWER_ARM_to_LEFT_HAND" type="MeshInstance3D" parent="Markers/LEFT_LOWER_ARM" unique_id=1578360007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125000015, 0)
+mesh = SubResource("BoxMesh_j1ynv")
+metadata/from_joint = 10
+metadata/to_joint = 22
+
+[node name="UPPER_CHEST_to_RIGHT_SHOULDER" type="MeshInstance3D" parent="Sticks" unique_id=1025698581]
+transform = Transform3D(0.8944272, -0.44721356, 0, 0.44721356, 0.8944272, 0, 0, 0, 1, -0.025, 1.1000001, 0)
+mesh = SubResource("BoxMesh_hlcx6")
+metadata/from_joint = 4
+metadata/to_joint = 11
+metadata/use_from_joint_basis = false
+
+[node name="RIGHT_SHOULDER_to_RIGHT_UPPER_ARM" type="MeshInstance3D" parent="Markers/RIGHT_SHOULDER" unique_id=1105748231]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+mesh = SubResource("BoxMesh_1uns1")
+metadata/from_joint = 11
+metadata/to_joint = 12
+
+[node name="RIGHT_UPPER_ARM_to_RIGHT_LOWER_ARM" type="MeshInstance3D" parent="Markers/RIGHT_UPPER_ARM" unique_id=2141517202]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
+mesh = SubResource("BoxMesh_nknif")
+metadata/from_joint = 12
+metadata/to_joint = 13
+
+[node name="RIGHT_LOWER_ARM_to_RIGHT_HAND" type="MeshInstance3D" parent="Markers/RIGHT_LOWER_ARM" unique_id=63178867]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
+mesh = SubResource("BoxMesh_rj35q")
+metadata/from_joint = 13
+metadata/to_joint = 49
+
+[node name="HIPS_to_LEFT_UPPER_LEG" type="MeshInstance3D" parent="Sticks" unique_id=573923964]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.05, 0.75, 0)
+mesh = SubResource("BoxMesh_mmyfb")
+metadata/from_joint = 1
+metadata/to_joint = 14
+metadata/use_from_joint_basis = false
+
+[node name="LEFT_UPPER_LEG_to_LEFT_LOWER_LEG" type="MeshInstance3D" parent="Markers/LEFT_UPPER_LEG" unique_id=1056678966]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1875, 0)
+mesh = SubResource("BoxMesh_gxi4l")
+metadata/from_joint = 14
+metadata/to_joint = 15
+
+[node name="LEFT_LOWER_LEG_to_LEFT_FOOT" type="MeshInstance3D" parent="Markers/LEFT_LOWER_LEG" unique_id=1307608629]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1875, 0)
+mesh = SubResource("BoxMesh_br8e2")
+metadata/from_joint = 15
+metadata/to_joint = 16
+
+[node name="LEFT_FOOT_to_LEFT_TOES" type="MeshInstance3D" parent="Markers/LEFT_FOOT" unique_id=823038508]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.075, 0)
+mesh = SubResource("BoxMesh_3i1ms")
+metadata/from_joint = 16
+metadata/to_joint = 17
+
+[node name="HIPS_to_RIGHT_UPPER_LEG" type="MeshInstance3D" parent="Sticks" unique_id=2129091210]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.05, 0.75, 0)
+mesh = SubResource("BoxMesh_jqhy8")
+metadata/from_joint = 1
+metadata/to_joint = 18
+metadata/use_from_joint_basis = false
+
+[node name="RIGHT_UPPER_LEG_to_RIGHT_LOWER_LEG" type="MeshInstance3D" parent="Markers/RIGHT_UPPER_LEG" unique_id=2021750335]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1875, 0)
+mesh = SubResource("BoxMesh_cinrr")
+metadata/from_joint = 18
+metadata/to_joint = 19
+
+[node name="RIGHT_LOWER_LEG_to_RIGHT_FOOT" type="MeshInstance3D" parent="Markers/RIGHT_LOWER_LEG" unique_id=152973732]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1875, 0)
+mesh = SubResource("BoxMesh_gcesn")
+metadata/from_joint = 19
+metadata/to_joint = 20
+
+[node name="RIGHT_FOOT_to_RIGHT_TOES" type="MeshInstance3D" parent="Markers/RIGHT_FOOT" unique_id=1035742589]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.075, 0)
+mesh = SubResource("BoxMesh_6mvl1")
+metadata/from_joint = 20
+metadata/to_joint = 21
+
+[node name="LEFT_THUMB_METACARPAL_to_LEFT_THUMB_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers/LEFT_THUMB_METACARPAL" unique_id=658565540]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.021486936, 0)
+mesh = SubResource("BoxMesh_pkw1b")
+metadata/from_joint = 25
+metadata/to_joint = 26
+
+[node name="LEFT_THUMB_PHALANX_PROXIMAL_to_LEFT_THUMB_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers/LEFT_THUMB_PHALANX_PROXIMAL" unique_id=1246387601]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.021486936, 0)
+mesh = SubResource("BoxMesh_x4oi1")
+metadata/from_joint = 26
+metadata/to_joint = 27
+
+[node name="LEFT_THUMB_PHALANX_DISTAL_to_LEFT_THUMB_TIP" type="MeshInstance3D" parent="Markers/LEFT_THUMB_PHALANX_DISTAL" unique_id=1203501288]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_j4qhs")
+metadata/from_joint = 27
+metadata/to_joint = 28
+
+[node name="LEFT_INDEX_FINGER_METACARPAL_to_LEFT_INDEX_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers/LEFT_INDEX_FINGER_METACARPAL" unique_id=1339740503]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_lfa5f")
+metadata/from_joint = 29
+metadata/to_joint = 30
+
+[node name="LEFT_INDEX_FINGER_PHALANX_PROXIMAL_to_LEFT_INDEX_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers/LEFT_INDEX_FINGER_PHALANX_PROXIMAL" unique_id=1118320769]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025000006, 0)
+mesh = SubResource("BoxMesh_g0mbk")
+metadata/from_joint = 30
+metadata/to_joint = 31
+
+[node name="LEFT_INDEX_FINGER_PHALANX_INTERMEDIATE_to_LEFT_INDEX_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers/LEFT_INDEX_FINGER_PHALANX_INTERMEDIATE" unique_id=1797577439]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012499988, 0)
+mesh = SubResource("BoxMesh_pqi2l")
+metadata/from_joint = 31
+metadata/to_joint = 32
+
+[node name="LEFT_INDEX_FINGER_PHALANX_DISTAL_to_LEFT_INDEX_FINGER_TIP" type="MeshInstance3D" parent="Markers/LEFT_INDEX_FINGER_PHALANX_DISTAL" unique_id=629057857]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_v3535")
+metadata/from_joint = 32
+metadata/to_joint = 33
+
+[node name="LEFT_MIDDLE_FINGER_METACARPAL_to_LEFT_MIDDLE_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers/LEFT_MIDDLE_FINGER_METACARPAL" unique_id=1955364619]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_1nl4n")
+metadata/from_joint = 34
+metadata/to_joint = 35
+
+[node name="LEFT_MIDDLE_FINGER_PHALANX_PROXIMAL_to_LEFT_MIDDLE_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers/LEFT_MIDDLE_FINGER_PHALANX_PROXIMAL" unique_id=810495055]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.037499995, 0)
+mesh = SubResource("BoxMesh_jeitr")
+metadata/from_joint = 35
+metadata/to_joint = 36
+
+[node name="LEFT_MIDDLE_FINGER_PHALANX_INTERMEDIATE_to_LEFT_MIDDLE_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers/LEFT_MIDDLE_FINGER_PHALANX_INTERMEDIATE" unique_id=465896541]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012499988, 0)
+mesh = SubResource("BoxMesh_pcnyl")
+metadata/from_joint = 36
+metadata/to_joint = 37
+
+[node name="LEFT_MIDDLE_FINGER_PHALANX_DISTAL_to_LEFT_MIDDLE_FINGER_TIP" type="MeshInstance3D" parent="Markers/LEFT_MIDDLE_FINGER_PHALANX_DISTAL" unique_id=1917738334]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_4qowp")
+metadata/from_joint = 37
+metadata/to_joint = 38
+
+[node name="LEFT_RING_FINGER_METACARPAL_to_LEFT_RING_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers/LEFT_RING_FINGER_METACARPAL" unique_id=682515829]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_xbp0h")
+metadata/from_joint = 39
+metadata/to_joint = 40
+
+[node name="LEFT_RING_FINGER_PHALANX_PROXIMAL_to_LEFT_RING_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers/LEFT_RING_FINGER_PHALANX_PROXIMAL" unique_id=34061049]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025000006, 0)
+mesh = SubResource("BoxMesh_vbhdu")
+metadata/from_joint = 40
+metadata/to_joint = 41
+
+[node name="LEFT_RING_FINGER_PHALANX_INTERMEDIATE_to_LEFT_RING_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers/LEFT_RING_FINGER_PHALANX_INTERMEDIATE" unique_id=894198302]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012499988, 0)
+mesh = SubResource("BoxMesh_2ph62")
+metadata/from_joint = 41
+metadata/to_joint = 42
+
+[node name="LEFT_RING_FINGER_PHALANX_DISTAL_to_LEFT_RING_FINGER_TIP" type="MeshInstance3D" parent="Markers/LEFT_RING_FINGER_PHALANX_DISTAL" unique_id=301655424]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_tg71s")
+metadata/from_joint = 42
+metadata/to_joint = 43
+
+[node name="LEFT_PINKY_FINGER_METACARPAL_to_LEFT_PINKY_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers/LEFT_PINKY_FINGER_METACARPAL" unique_id=1997196216]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_ye4gy")
+metadata/from_joint = 44
+metadata/to_joint = 45
+
+[node name="LEFT_PINKY_FINGER_PHALANX_PROXIMAL_to_LEFT_PINKY_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers/LEFT_PINKY_FINGER_PHALANX_PROXIMAL" unique_id=2067588421]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025000006, 0)
+mesh = SubResource("BoxMesh_62bwu")
+metadata/from_joint = 45
+metadata/to_joint = 46
+
+[node name="LEFT_PINKY_FINGER_PHALANX_INTERMEDIATE_to_LEFT_PINKY_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers/LEFT_PINKY_FINGER_PHALANX_INTERMEDIATE" unique_id=269306593]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012499988, 0)
+mesh = SubResource("BoxMesh_tpmnm")
+metadata/from_joint = 46
+metadata/to_joint = 47
+
+[node name="LEFT_PINKY_FINGER_PHALANX_DISTAL_to_LEFT_PINKY_FINGER_TIP" type="MeshInstance3D" parent="Markers/LEFT_PINKY_FINGER_PHALANX_DISTAL" unique_id=1038280076]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_p38fs")
+metadata/from_joint = 47
+metadata/to_joint = 48
+
+[node name="RIGHT_THUMB_METACARPAL_to_RIGHT_THUMB_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers/RIGHT_THUMB_METACARPAL" unique_id=589757291]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.021486936, 0)
+mesh = SubResource("BoxMesh_hfpll")
+metadata/from_joint = 52
+metadata/to_joint = 53
+
+[node name="RIGHT_THUMB_PHALANX_PROXIMAL_to_RIGHT_THUMB_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers/RIGHT_THUMB_PHALANX_PROXIMAL" unique_id=445479554]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.021486936, 0)
+mesh = SubResource("BoxMesh_lvwbb")
+metadata/from_joint = 53
+metadata/to_joint = 54
+
+[node name="RIGHT_THUMB_PHALANX_DISTAL_to_RIGHT_THUMB_TIP" type="MeshInstance3D" parent="Markers/RIGHT_THUMB_PHALANX_DISTAL" unique_id=799880036]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_5rkub")
+metadata/from_joint = 54
+metadata/to_joint = 55
+
+[node name="RIGHT_INDEX_FINGER_METACARPAL_to_RIGHT_INDEX_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers/RIGHT_INDEX_FINGER_METACARPAL" unique_id=2072832482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_2in6l")
+metadata/from_joint = 56
+metadata/to_joint = 57
+
+[node name="RIGHT_INDEX_FINGER_PHALANX_PROXIMAL_to_RIGHT_INDEX_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers/RIGHT_INDEX_FINGER_PHALANX_PROXIMAL" unique_id=671875954]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025000006, 0)
+mesh = SubResource("BoxMesh_gps4i")
+metadata/from_joint = 57
+metadata/to_joint = 58
+
+[node name="RIGHT_INDEX_FINGER_PHALANX_INTERMEDIATE_to_RIGHT_INDEX_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers/RIGHT_INDEX_FINGER_PHALANX_INTERMEDIATE" unique_id=1859367339]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012499988, 0)
+mesh = SubResource("BoxMesh_f5jb7")
+metadata/from_joint = 58
+metadata/to_joint = 59
+
+[node name="RIGHT_INDEX_FINGER_PHALANX_DISTAL_to_RIGHT_INDEX_FINGER_TIP" type="MeshInstance3D" parent="Markers/RIGHT_INDEX_FINGER_PHALANX_DISTAL" unique_id=760841919]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_yii1r")
+metadata/from_joint = 59
+metadata/to_joint = 60
+
+[node name="RIGHT_MIDDLE_FINGER_METACARPAL_to_RIGHT_MIDDLE_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers/RIGHT_MIDDLE_FINGER_METACARPAL" unique_id=1013916510]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_tek6j")
+metadata/from_joint = 61
+metadata/to_joint = 62
+
+[node name="RIGHT_MIDDLE_FINGER_PHALANX_PROXIMAL_to_RIGHT_MIDDLE_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers/RIGHT_MIDDLE_FINGER_PHALANX_PROXIMAL" unique_id=1657662794]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.037499995, 0)
+mesh = SubResource("BoxMesh_v7jb7")
+metadata/from_joint = 62
+metadata/to_joint = 63
+
+[node name="RIGHT_MIDDLE_FINGER_PHALANX_INTERMEDIATE_to_RIGHT_MIDDLE_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers/RIGHT_MIDDLE_FINGER_PHALANX_INTERMEDIATE" unique_id=938399090]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012499988, 0)
+mesh = SubResource("BoxMesh_i2a03")
+metadata/from_joint = 63
+metadata/to_joint = 64
+
+[node name="RIGHT_MIDDLE_FINGER_PHALANX_DISTAL_to_RIGHT_MIDDLE_FINGER_TIP" type="MeshInstance3D" parent="Markers/RIGHT_MIDDLE_FINGER_PHALANX_DISTAL" unique_id=1679283852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_rcx5k")
+metadata/from_joint = 64
+metadata/to_joint = 65
+
+[node name="RIGHT_RING_FINGER_METACARPAL_to_RIGHT_RING_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers/RIGHT_RING_FINGER_METACARPAL" unique_id=1345987952]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_snowm")
+metadata/from_joint = 66
+metadata/to_joint = 67
+
+[node name="RIGHT_RING_FINGER_PHALANX_PROXIMAL_to_RIGHT_RING_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers/RIGHT_RING_FINGER_PHALANX_PROXIMAL" unique_id=1985428283]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025000006, 0)
+mesh = SubResource("BoxMesh_hqsdu")
+metadata/from_joint = 67
+metadata/to_joint = 68
+
+[node name="RIGHT_RING_FINGER_PHALANX_INTERMEDIATE_to_RIGHT_RING_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers/RIGHT_RING_FINGER_PHALANX_INTERMEDIATE" unique_id=2056786046]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012499988, 0)
+mesh = SubResource("BoxMesh_ix6su")
+metadata/from_joint = 68
+metadata/to_joint = 69
+
+[node name="RIGHT_RING_FINGER_PHALANX_DISTAL_to_RIGHT_RING_FINGER_TIP" type="MeshInstance3D" parent="Markers/RIGHT_RING_FINGER_PHALANX_DISTAL" unique_id=1818871806]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_dacy5")
+metadata/from_joint = 69
+metadata/to_joint = 70
+
+[node name="RIGHT_PINKY_FINGER_METACARPAL_to_RIGHT_PINKY_FINGER_PHALANX_PROXIMAL" type="MeshInstance3D" parent="Markers/RIGHT_PINKY_FINGER_METACARPAL" unique_id=85729741]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_gti8a")
+metadata/from_joint = 71
+metadata/to_joint = 72
+
+[node name="RIGHT_PINKY_FINGER_PHALANX_PROXIMAL_to_RIGHT_PINKY_FINGER_PHALANX_INTERMEDIATE" type="MeshInstance3D" parent="Markers/RIGHT_PINKY_FINGER_PHALANX_PROXIMAL" unique_id=996944008]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025000006, 0)
+mesh = SubResource("BoxMesh_7r7ix")
+metadata/from_joint = 72
+metadata/to_joint = 73
+
+[node name="RIGHT_PINKY_FINGER_PHALANX_INTERMEDIATE_to_RIGHT_PINKY_FINGER_PHALANX_DISTAL" type="MeshInstance3D" parent="Markers/RIGHT_PINKY_FINGER_PHALANX_INTERMEDIATE" unique_id=2101818766]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012499988, 0)
+mesh = SubResource("BoxMesh_j0h6x")
+metadata/from_joint = 73
+metadata/to_joint = 74
+
+[node name="RIGHT_PINKY_FINGER_PHALANX_DISTAL_to_RIGHT_PINKY_FINGER_TIP" type="MeshInstance3D" parent="Markers/RIGHT_PINKY_FINGER_PHALANX_DISTAL" unique_id=1409308073]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
+visible = false
+mesh = SubResource("BoxMesh_ag6ob")
+metadata/from_joint = 74
+metadata/to_joint = 75

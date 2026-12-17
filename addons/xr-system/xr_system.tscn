@@ -100,18 +100,16 @@ jump_button_action = "ax_button"
 enabled = false
 
 [node name="PlayerBody" parent="XROrigin3D" unique_id=1839333816 instance=ExtResource("13_pjlgi")]
+player_calibrate_height = false
 physics = SubResource("Resource_2ardm")
 
 [node name="BodyDebugViews" type="Node3D" parent="XROrigin3D" unique_id=1322410751]
 
 [node name="ObservedBody" parent="XROrigin3D/BodyDebugViews" unique_id=394401726 instance=ExtResource("19_body_view")]
 
-[node name="HumanBody" parent="XROrigin3D/BodyDebugViews" instance=ExtResource("19_body_view")]
-
 [node name="BodyPipeline" type="Node" parent="." unique_id=548972387]
 script = ExtResource("18_body_pipeline")
 observed_view_path = NodePath("../XROrigin3D/BodyDebugViews/ObservedBody")
-human_view_path = NodePath("../XROrigin3D/BodyDebugViews/HumanBody")
 
 [node name="BaseXRPanel" parent="." unique_id=1895973982 instance=ExtResource("16_base_panel")]
 

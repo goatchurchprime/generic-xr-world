@@ -10,3 +10,7 @@ export_presets.cfg
 !/addons/xr-networking/**
 
 exports/
+/android/
+/.quest-godot-config/
+/.quest-godot-data/
+/.quest-android-sdk/

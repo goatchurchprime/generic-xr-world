@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://lpvxqjvjmlke"]
+
+[ext_resource type="Script" uid="uid://cmg0tytd2e0l4" path="res://World/local_pose_mirror.gd" id="1_mirror"]
+
+[sub_resource type="Shader" id="Shader_mirror"]
+code = "shader_type spatial;
+render_mode unshaded, fog_disabled;
+
+uniform sampler2D reflection_view : filter_linear, repeat_disable;
+
+void fragment() {
+	vec2 reflected_uv = vec2(1.0 - UV.x, UV.y);
+	ALBEDO = texture(reflection_view, reflected_uv).rgb;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mirror"]
+resource_local_to_scene = true
+render_priority = 0
+shader = SubResource("Shader_mirror")
+
+[sub_resource type="QuadMesh" id="QuadMesh_mirror"]
+size = Vector2(1.8, 2.25)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pointer"]
+size = Vector3(1.8, 2.25, 0.02)
+
+[sub_resource type="QuadMesh" id="QuadMesh_m1hyp"]
+size = Vector2(2, 2.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_phl0j"]
+albedo_color = Color(0.5803922, 0.42352942, 0.6313726, 1)
+
+[node name="LocalPoseMirror" type="MeshInstance3D" unique_id=1000092550]
+layers = 262144
+material_override = SubResource("ShaderMaterial_mirror")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_mirror")
+script = ExtResource("1_mirror")
+
+[node name="ReflectionView" type="SubViewport" parent="." unique_id=1350113276]
+use_hdr_2d = true
+size = Vector2i(512, 640)
+render_target_update_mode = 0
+
+[node name="Camera3D" type="Camera3D" parent="ReflectionView" unique_id=149634899]
+cull_mask = 524289
+current = true
+
+[node name="PointerSurface" type="AnimatableBody3D" parent="." unique_id=1642688467]
+collision_layer = 1048576
+collision_mask = 0
+sync_to_physics = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PointerSurface" unique_id=1163841679]
+shape = SubResource("BoxShape3D_pointer")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1866498917]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.01)
+mesh = SubResource("QuadMesh_m1hyp")
+surface_material_override/0 = SubResource("StandardMaterial3D_phl0j")

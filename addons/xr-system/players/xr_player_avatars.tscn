@@ -1,10 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://bsv2ekt37siff"]
 
 [ext_resource type="Script" uid="uid://bvkn81yxtobr" path="res://addons/xr-system/players/xr_player_avatars.gd" id="1_driver"]
-[ext_resource type="PackedScene" path="res://addons/xr-system/players/three_point_player.tscn" id="2_player"]
+[ext_resource type="PackedScene" uid="uid://dsj1hi6xkc0k2" path="res://addons/xr-system/players/assets/test_kun/test_kun_avatar.tscn" id="2_jcke4"]
 
-[node name="PlayerAvatars" type="Node3D"]
+[node name="PlayerAvatars" type="Node3D" unique_id=992050860]
 script = ExtResource("1_driver")
 
-[node name="ThreePointPlayer" parent="." instance=ExtResource("2_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8132508, 1.1010478, 0)
+[node name="TestKunAvatar" parent="." unique_id=826587854 instance=ExtResource("2_jcke4")]

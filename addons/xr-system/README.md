@@ -1,45 +1,51 @@
 # XR system
 
-The base XR composition owns the XR origin, locomotion, controller/device
-presentation, conversion of runtime observations into an incomplete
-`XRBodyTracker`, and the application-side bridge into XR Human's completed
-`XRBodyTracker` output.
+`BodyPipeline` captures input once at process priority −100. Its
+`observed_body` holds the raw tracking-space joints for input, diagnostics
+and recording. There is no completed-body signal or second tracker.
 
-It deliberately has no dependency on NetworkGateway, MQTT, WebRTC, TwoVoIP,
-participant sessions, or a transport. Player representations are siblings of
-`XRSystem`, not children of its XR origin. `BodyPipeline` publishes
-`body_observation_ready` after each raw runtime observation update and
-`human_body_ready` after XR Human completes that same timestamp. `PlayerAvatars`
-applies the completed body immediately to its local representation, before an
-optional `PlayerFrameLocal` snapshots the representation's animation tracks.
-The historical `PF_setlocalbodyobservation()` signature remains the narrow
-networking compatibility surface; it accepts incomplete or completed bodies.
+`PF_initlocalplayer()` prepares the local Test-Kun skeleton once.
+`_reset_renik()` creates a fresh solver from those dimensions at startup,
+after a network spawn or when the user presses **Reset RenIK**. The solver
+is top-level so moving the player cannot move its planted targets.
 
-`tracking/openxr_body_input.gd` copies a native body tracker, detailed hand
-trackers, head pose, and controller fallback poses into one partial body. It
-does not infer missing anatomy. In XRSimulator it copies the wrist and finger
-poses from the visible XR Tools hand models and marks them valid but inferred;
-the models' non-anatomical palm helpers are deliberately omitted. If those
-models are unavailable, the controller grip becomes one valid-but-inferred
-generic hand pose instead. Grip attachment information remains in the
-auxiliary observation dictionary. Native hand trackers can provide tracked
-palm, wrist, and complete finger joint sets.
-`tracking/xr_body_stick_view.tscn` renders only valid joints as oriented cubes
-and explicitly connected valid endpoints. XRSimulator moves scene nodes without
-continuously republishing its XRServer poses, so this adapter reads the
-simulator camera and controller nodes while simulator mode is active; native
-OpenXR observations continue to come from XRServer.
+In solo mode `PlayerAvatars` calls `PF_processlocalavatarposition(delta)`.
+In networking mode `PlayerFrameLocal` calls it before sampling the existing
+animation tracks. The local avatar passes world-space head and wrist
+transforms to RenIK. It copies the pose directly to the skin, separates
+player motion from local hip motion and fits finger joint offsets once and applies their rotations each frame.
+Missing head or hand inputs leave the previous pose in place. The three-point
+avatar reads the observations directly. Remote players replay animation tracks.
 
-`BodyDebugViews/ObservedBody` displays the literal input while
-`BodyDebugViews/HumanBody` displays XR Human's output. The bridge preserves
-detailed observed finger joints because XR Human's current canonical estimator
-completes the body but does not replace finger tracking. Inferred body joints
-are valid but not marked tracked.
+`tracking/openxr_body_input.gd` reads the headset and standard OpenXR
+hand tracking. When hand tracking is unavailable, the controller-mounted
+XR Tools hand models supply inferred wrist and finger poses. Their animation
+trees run before capture. The controller grips remain auxiliary observations.
 
-XR Human remains a separate mathematical-engine repository. During tandem
-development this project uses an ignored `addons/xrhuman` symlink to its built
-addon. A clean clone will use a pinned XR Human addon package once that
-repository publishes cross-platform release artifacts.
+## XRBody transform convention
+
+Every `XRBodyTracker` entering or leaving xr-system uses one stable,
+Godot-normalized convention. Joint transforms are rigid, right-handed global
+transforms in XR-origin space, not transforms relative to their parent. Local
+`+Y` points from a joint toward its canonical child, local `+Z` is anatomical
+front, local `+X` is anatomical left, and local `-X` is anatomical right. The
+root therefore has `+Y` up, `+Z` user-forward, and `+X` user-left. Terminal
+joints retain their supplied orientation even though they have no child.
+
+Source-specific OpenXR axis corrections happen exactly once at the producer
+boundary. Recorders, avatar retargeters and diagnostic
+views consume this normalized data without applying another source correction.
+Branch links describe positional topology only because one basis cannot point
+at multiple children.
+
+`XRBodyStickView` displays this contract literally. Its flat cube faces are
+orange for `+Y`/toward-child, blue for `+Z`/front, red for `+X`/anatomical
+left (port), green for `-X`/anatomical right (starboard), dark gray for
+`-Z`/back, and light gray for `-Y`/toward-parent. It must expose malformed
+input rather than rotate it into a visually pleasing pose.
+
+`BodyDebugViews/ObservedBody` shows the captured joints. The avatar
+shows the solved pose. The panel exports only the observed joints.
 
 Optional UI-producing components expose `SubViewport` nodes through the
 `xr_hand_panels` group. The controller-mounted presenter discovers that group,

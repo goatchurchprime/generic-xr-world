@@ -1,0 +1,17 @@
+newmtl toward_child
+Kd 1.0 0.65 0.08
+
+newmtl anatomical_right_starboard
+Kd 0.12 0.8 0.25
+
+newmtl anatomical_left_port
+Kd 1.0 0.12 0.12
+
+newmtl back
+Kd 0.22 0.24 0.28
+
+newmtl front
+Kd 0.12 0.55 1.0
+
+newmtl toward_parent
+Kd 0.62 0.66 0.72

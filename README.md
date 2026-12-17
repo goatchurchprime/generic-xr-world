@@ -24,34 +24,29 @@ git clone https://github.com/goatchurchprime/generic-xr-world.git
 cd generic-xr-world
 dotnet tool restore
 dotnet tool run godotenv addons install
-nix build --out-link .addons/xrhuman-result \
-  path:../../xr-human#xrhuman-godot
-mkdir -p .addons/xrhuman-runtime/bin
-ln -s ../xrhuman-result/addons/xrhuman/xrhuman.gdextension \
-  .addons/xrhuman-runtime/xrhuman.gdextension
-ln -s ../../xrhuman-result/addons/xrhuman/bin/libxrhuman_godot.so \
-  .addons/xrhuman-runtime/bin/libxrhuman_godot.so
-ln -s ../.addons/xrhuman-runtime addons/xrhuman
 godot4 --editor --path .
 ```
 
-The XR Human commands are the temporary tandem-development arrangement for a
-sibling `xr-human` checkout on Linux. XR Human owns its estimator, native
-extension, tests and release artifacts; GenericXRWorld owns only the adapter
-from its canonical output into the application's `XRBodyTracker` pipeline.
-The narrow `xrhuman-runtime` view deliberately exposes only the extension
-descriptor and native library to Godot. XR Human's Observatory, MuJoCo export,
-articulated-rig experiments and other research tools are not GenericXRWorld
-resources and must not be linked into this project.
-Once XR Human publishes Linux x86_64/ARM64 and Windows artifacts, it should be
-an ordinary pinned `addons.jsonc` dependency and this temporary setup can be
-removed. A clean clone without that package can still parse the XR system, but
-it cannot produce the completed human body.
+## Local avatar and tracking
 
-The Godot executable may have a versioned filename on systems where `godot4`
-is not installed as a command. With no working OpenXR runtime, `StartXR` falls
-back to XRSimulator so the same `MainSolo.tscn` can be exercised with keyboard
-and mouse in a desktop window.
+The pinned RenIK addon supplies the calculation skeleton and solver. Both
+`MainSolo.tscn` and `MainNetworking.tscn` use the same Test-Kun player.
+With no working OpenXR runtime, StartXR falls back to XRSimulator.
+
+Test-Kun uses head and wrist targets from OpenXR or the desktop simulator.
+RenIK generates the hips and feet. The player fits finger dimensions once per
+hand and then copies the observed finger rotations. **Reset RenIK** clears
+foot placements and gait history. In solo mode, use the mirror to review the
+pose. Press **K** or use **Export current observed XRBody** in the XR panel
+to save raw tracking input under `user://xrbody_frames`.
+
+Run the walking checks at 60 Hz. Both move the XR origin and check that the
+player root follows, each foot lifts and the skin follows the solved joints.
+
+```sh
+godot4 --headless --fixed-fps 60 --script res://tests/renik_walking_smoke.gd
+godot4 --headless --fixed-fps 60 --script res://tests/renik_walking_smoke.gd -- --networking
+```
 
 For automated validation, first let Godot perform the same initial import that
 an editor launch performs. The native Steam Audio dependency can then be
@@ -78,7 +73,7 @@ temporary shell:
 nix shell nixpkgs#dotnet-sdk_8 nixpkgs#unzip
 ```
 
-GodotEnv installs XR Tools, XR Simulator, Steam Audio, MQTT, TwoVoIP, WebRTC,
+GodotEnv installs RenIK, XR Tools, XR Simulator, Steam Audio, MQTT, TwoVoIP, WebRTC,
 and the multiplayer workbench. Generated addon directories and the `.addons`
 download cache are ignored by Git. Do not edit installed dependencies: change
 and test them in their owning repositories, publish a commit or release, then
@@ -119,7 +114,7 @@ the normal Walking jump control.
   buttons and axes already use `XRControllerTracker.set_input()`, but simulated
   pose motion currently manipulates `XRCamera3D` and `XRController3D` scene
   nodes directly after initial tracker setup. Once fixed and pinned here,
-  XR-human should be able to consume the same XRServer observation path for
+  the input adapter can consume the same XRServer observation path for
   simulator, OpenXR hardware, and other tracking providers.
 
 ## Composition contract
@@ -138,8 +133,7 @@ uninteresting. The reusable assembly points live above it:
 ## Deployment
 
 The project defaults to `MainSolo.tscn`. Install the dependencies before
-opening the editor or exporting. Steam Frame exports are Linux ARM64; Meta Quest
-exports are Android ARM64. Device addresses, signing material, SDK locations,
+opening the editor or exporting. Steam Frame exports target Linux ARM64. Device addresses, signing material, SDK locations,
 and SSH keys are local deployment configuration and are not stored here.
 
 ## License

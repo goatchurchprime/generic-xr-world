@@ -31,8 +31,8 @@ func _run() -> void:
 	for joint in range(XRBodyTracker.JOINT_MAX):
 		if int(body.get_joint_flags(joint)) & XRBodyTracker.JOINT_FLAG_POSITION_VALID:
 			valid_joint_count += 1
-	if valid_joint_count != 51:
-		push_error("XRSimulator body has %d valid joints instead of 51" % valid_joint_count)
+	if valid_joint_count != 52:
+		push_error("XRSimulator body has %d valid joints instead of 52" % valid_joint_count)
 		quit(1)
 		return
 	var auxiliary: Dictionary = pipeline.get("auxiliary_observations")
@@ -43,41 +43,115 @@ func _run() -> void:
 
 	var observed_left_wrist := body.get_joint_transform(XRBodyTracker.JOINT_LEFT_WRIST)
 	var body_view := main.get_node("XRSystem/XROrigin3D/BodyDebugViews/ObservedBody")
-	var left_hand_marker := body_view.get_child(XRBodyTracker.JOINT_LEFT_WRIST) as MeshInstance3D
+	var left_hand_marker := body_view.get_node("Markers/LEFT_WRIST") as MeshInstance3D
 	if not left_hand_marker.transform.is_equal_approx(observed_left_wrist):
 		push_error("XRBodyStickView did not apply the updated hand transform")
 		quit(1)
 		return
-	if not left_hand_marker.mesh is BoxMesh:
-		push_error("XRBodyStickView joint marker is not an oriented BoxMesh")
+	if left_hand_marker.mesh.get_surface_count() != 6:
+		push_error("XRBodyStickView joint marker is not a six-face convention cube")
 		quit(1)
 		return
-
-	var local_player := main.get_node("PlayerAvatars/ThreePointPlayer")
-	var human_body: XRBodyTracker = pipeline.get("human_body")
-	if not local_player.get_node("HeadCam").transform.is_equal_approx(
-			human_body.get_joint_transform(XRBodyTracker.JOINT_HEAD)):
-		push_error("PlayerAvatars did not apply the pushed XR Human head")
+	if not left_hand_marker.transform.basis.get_scale().is_equal_approx(Vector3.ONE):
+		push_error("XRBodyStickView marker transform contains mesh sizing scale")
 		quit(1)
 		return
-	var avatar_hand := local_player.get_node("hand_l") as Node3D
-	var avatar_skeleton := avatar_hand.get_node("Armature/Skeleton3D") as Skeleton3D
-	var avatar_wrist := avatar_skeleton.find_bone("Wrist_L")
-	var avatar_wrist_transform: Transform3D = (
-		local_player.global_transform.affine_inverse()
-		* avatar_skeleton.global_transform
-		* avatar_skeleton.get_bone_global_pose(avatar_wrist)
+	var finger_stick := body_view.get_node(
+		"Markers/LEFT_INDEX_FINGER_PHALANX_PROXIMAL/LEFT_INDEX_FINGER_PHALANX_PROXIMAL_to_LEFT_INDEX_FINGER_PHALANX_INTERMEDIATE"
+	) as MeshInstance3D
+	var expected_finger_length := body.get_joint_transform(
+		XRBodyTracker.JOINT_LEFT_INDEX_FINGER_PHALANX_PROXIMAL
+	).origin.distance_to(
+		body.get_joint_transform(XRBodyTracker.JOINT_LEFT_INDEX_FINGER_PHALANX_INTERMEDIATE).origin
 	)
-	if not avatar_wrist_transform.is_equal_approx(
-			human_body.get_joint_transform(XRBodyTracker.JOINT_LEFT_WRIST)):
-		push_error("PlayerAvatars did not align the hand to the pushed XR Human wrist")
+	if not finger_stick.transform.basis.get_scale().is_equal_approx(Vector3.ONE) \
+		or not is_equal_approx((finger_stick.mesh as BoxMesh).size.y, expected_finger_length):
+		push_error("XRBodyStickView link length is not represented by its BoxMesh")
 		quit(1)
 		return
-	if not int(human_body.get_joint_flags(XRBodyTracker.JOINT_HIPS)) \
-			& XRBodyTracker.JOINT_FLAG_POSITION_VALID:
-		push_error("XR Human body did not complete the simulator observation")
+	if not finger_stick.transform.basis.is_equal_approx(Basis.IDENTITY):
+		push_error("XRBodyStickView chain link adds a basis below its source joint")
 		quit(1)
 		return
 
-	print("Desktop XRSimulator observation and XR Human completion smoke passed")
+	var local_player := main.get_node("PlayerAvatars/TestKunAvatar")
+	var solver: Node = local_player._solver
+	var pose := solver.get_node("CalculationSkeleton") as Skeleton3D
+	var skin := local_player.get_node("Armature/GeneralSkeleton") as Skeleton3D
+	for bone in ["Hips", "Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot"]:
+		var solved := pose.global_transform * pose.get_bone_global_pose(pose.find_bone(bone))
+		var actual := skin.global_transform * skin.get_bone_global_pose(skin.find_bone(bone))
+		if not actual.is_finite() or actual.origin.distance_to(solved.origin) > 0.001:
+			push_error("Direct RenIK pose mismatch at " + bone)
+			quit(1)
+			return
+	var finger := skin.find_bone("LeftIndexProximal")
+	var relative := observed_left_wrist.basis.inverse() * body.get_joint_transform(
+		XRBodyTracker.JOINT_LEFT_INDEX_FINGER_PHALANX_PROXIMAL).basis
+	if not Basis(skin.get_bone_pose_rotation(finger)).is_equal_approx(relative):
+		push_error("Observed finger orientation did not reach the skin")
+		quit(1)
+		return
+	var config: Dictionary = local_player.PF_getavatarconfiguration()
+	var remote := (load("res://addons/xr-system/players/assets/test_kun/test_kun_avatar.tscn") as PackedScene).instantiate()
+	root.add_child(remote)
+	remote.PF_applyavatarconfiguration(config)
+	var remote_skin := remote.get_node("Armature/GeneralSkeleton") as Skeleton3D
+	# Abrupt grip changes reveal a one-frame lag that a held pose cannot.
+	var origin := main.get_node("XRSystem/XROrigin3D") as XROrigin3D
+	for side in ["Left", "Right"]:
+		var hand := origin.get_node("XRController3D_" + side.to_lower() + "/" + side + "Hand")
+		var source := hand.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var index := source.find_bone("Index_Distal_" + side.left(1))
+		var joint := XRBodyTracker.JOINT_LEFT_INDEX_FINGER_PHALANX_DISTAL if side == "Left" else XRBodyTracker.JOINT_RIGHT_INDEX_FINGER_PHALANX_DISTAL
+		var open := body.get_joint_transform(joint).origin
+		for amount in [1.0, 0.0]:
+			hand.force_grip_trigger(amount, amount)
+			await process_frame
+			var live := source.global_transform * source.get_bone_global_pose(index)
+			var sampled := origin.global_transform * body.get_joint_transform(joint)
+			if sampled.origin.distance_to(live.origin) > 0.0001 or (
+					amount == 1.0 and open.distance_to(body.get_joint_transform(joint).origin) < 0.01):
+				push_error(side + " finger sample did not match the current XR Tools animation")
+				quit(1)
+				return
+			var wrist_joint := XRBodyTracker.JOINT_LEFT_WRIST if side == "Left" else XRBodyTracker.JOINT_RIGHT_WRIST
+			var wrist := skin.find_bone(side + "Hand")
+			var wrist_inverse := skin.get_bone_global_pose(wrist).affine_inverse()
+			var input_inverse := body.get_joint_transform(wrist_joint).affine_inverse()
+			var count := 0
+			for name: StringName in local_player._BONE_JOINTS:
+				var id: int = local_player._BONE_JOINTS[name]
+				if id <= wrist_joint or id >= wrist_joint + XRHandTracker.HAND_JOINT_MAX - 1:
+					continue
+				var bone := skin.find_bone(name)
+				var expected := input_inverse * body.get_joint_transform(id)
+				var actual := wrist_inverse * skin.get_bone_global_pose(bone)
+				if actual.origin.distance_to(expected.origin) > 0.0001 or not remote_skin.get_bone_pose_position(bone).is_equal_approx(skin.get_bone_pose_position(bone)):
+					push_error("Finger fit or remote configuration mismatch at " + name)
+					quit(1)
+					return
+				count += 1
+			if count != 15 or not skin.get_bone_pose_position(wrist).is_equal_approx(skin.get_bone_rest(wrist).origin):
+				push_error("Finger coverage or arm length changed")
+				quit(1)
+				return
+		hand.force_grip_trigger()
+	remote.free()
+	var button := main.get_node("XRSystem/BaseXRPanel/Background/Margin/Rows/ResetRenIK")
+	button.pressed.emit()
+	if is_instance_valid(solver) or local_player._solver == null:
+		push_error("Reset did not replace the local solver")
+		quit(1)
+		return
+	await process_frame
+	if not local_player._solver.get_node("CalculationSkeleton/Placement").target_hip_is_valid:
+		push_error("New solver did not resume placement")
+		quit(1)
+		return
+	if local_player.PF_getavatarconfiguration().revision != config.revision:
+		push_error("Unnecessary finger refit during animation or reset")
+		quit(1)
+		return
+	print("Desktop XRSimulator direct RenIK pose, finger dimensions, remote configuration and reset passed")
 	quit(0)

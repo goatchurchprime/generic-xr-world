@@ -11,6 +11,10 @@ const STATS_UPDATE_SECONDS := 0.25
 @onready var foveation_state_value: Label = %FoveationStateValue
 @onready var locomotion_option: OptionButton = %LocomotionOption
 @onready var locomotion_hint: Label = %LocomotionHint
+@onready var export_xrbody_button: Button = %ExportXRBodyButton
+@onready var export_xrbody_status: Label = %ExportXRBodyStatus
+
+const XR_BODY_CAPTURE_DIRECTORY := "user://xrbody_frames"
 
 var _stats_elapsed := 0.0
 var _default_render_scale := 1.0
@@ -28,6 +32,8 @@ func _ready() -> void:
 	quality_option.item_selected.connect(_on_quality_selected)
 	foveation_option.item_selected.connect(_on_foveation_selected)
 	locomotion_option.item_selected.connect(_on_locomotion_selected)
+	export_xrbody_button.pressed.connect(_on_export_xrbody_pressed)
+	%ResetRenIK.pressed.connect(_on_reset_renik)
 	_apply_control_state.call_deferred()
 	_update_stats()
 
@@ -99,6 +105,115 @@ func _on_foveation_selected(index: int) -> void:
 	)
 
 
+func _on_export_xrbody_pressed() -> void:
+	var body_pipeline := get_parent().get_node_or_null("BodyPipeline")
+	if body_pipeline == null:
+		_set_export_status("Export failed: BodyPipeline not found", true)
+		return
+	var body := body_pipeline.get("observed_body") as XRBodyTracker
+	if body == null or not body.get_has_tracking_data():
+		_set_export_status("Export failed: no observed XRBody frame", true)
+		return
+	var absolute_directory := ProjectSettings.globalize_path(
+		XR_BODY_CAPTURE_DIRECTORY
+	)
+	var directory_error := DirAccess.make_dir_recursive_absolute(
+		absolute_directory
+	)
+	if directory_error != OK:
+		_set_export_status("Export failed: cannot create capture directory", true)
+		return
+	var timestamp := Time.get_datetime_string_from_system().replace(":", "-")
+	var source_name := "openxr_observed"
+	var path := _unused_xrbody_capture_path(source_name, timestamp)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		_set_export_status("Export failed: cannot write JSON", true)
+		return
+	file.store_string(JSON.stringify(
+		_xrbody_fixture(body, source_name, timestamp), "  "
+	) + "\n")
+	file.close()
+	_set_export_status("Saved %s" % path.get_file(), false)
+	print("XRBODY_COMPLETED_FRAME_WRITTEN %s" % path)
+
+
+func _set_export_status(message: String, failed: bool) -> void:
+	export_xrbody_status.text = message
+	export_xrbody_status.modulate = (
+		Color(1.0, 0.45, 0.4) if failed else Color(0.45, 1.0, 0.75)
+	)
+
+
+func _unused_xrbody_capture_path(source_name: String, timestamp: String) -> String:
+	var basename := "%s_%s" % [source_name, timestamp]
+	var path := XR_BODY_CAPTURE_DIRECTORY.path_join(basename + ".json")
+	var suffix := 2
+	while FileAccess.file_exists(path):
+		path = XR_BODY_CAPTURE_DIRECTORY.path_join(
+			"%s_%d.json" % [basename, suffix]
+		)
+		suffix += 1
+	return path
+
+
+func _xrbody_fixture(body: XRBodyTracker, source_name: String,
+		timestamp: String) -> Dictionary:
+	var names := _joint_names_by_value()
+	var joints: Array = []
+	for joint in range(XRBodyTracker.JOINT_MAX):
+		var flags := int(body.get_joint_flags(joint))
+		if flags <= 0 or flags > 0x0f:
+			continue
+		var joint_transform := body.get_joint_transform(joint)
+		var rotation := (
+			joint_transform.basis.orthonormalized().get_rotation_quaternion()
+		)
+		joints.append({
+			"joint": joint,
+			"name": names.get(joint, "UNKNOWN"),
+			"flags": flags,
+			"origin": [
+				joint_transform.origin.x,
+				joint_transform.origin.y,
+				joint_transform.origin.z,
+			],
+			"rotation": [rotation.x, rotation.y, rotation.z, rotation.w],
+		})
+	return {
+		"schema": "genericxr.xrbody_frame",
+		"schema_version": 1,
+		"frame_name": "%s %s" % [source_name, timestamp],
+		"description": (
+			"Observed tracking inputs captured before the local avatar solve"
+		),
+		"completion_required": true,
+		"source_path": "XRSystem/BodyPipeline.observed_body",
+		"coordinate_space": (
+			"XROrigin3D tracking space; absolute joint transforms"
+		),
+		"body_flags": int(body.get_body_flags()),
+		"has_tracking_data": body.get_has_tracking_data(),
+		"joints": joints,
+	}
+
+
+func _joint_names_by_value() -> Dictionary:
+	var result := {}
+	for constant_name: StringName in ClassDB.class_get_integer_constant_list(
+		"XRBodyTracker"
+	):
+		var text := String(constant_name)
+		if not text.begins_with("JOINT_") \
+				or text.begins_with("JOINT_FLAG_") \
+				or constant_name == &"JOINT_MAX":
+			continue
+		result[ClassDB.class_get_integer_constant(
+			"XRBodyTracker", constant_name
+		)] = text.trim_prefix("JOINT_")
+	return result
+
+
 func _apply_control_state() -> void:
 	if quality_option.selected != _applied_quality_index:
 		_on_quality_selected(quality_option.selected)
@@ -141,6 +256,19 @@ func _update_stats() -> void:
 		roundi(world_viewport.scaling_3d_scale * 100.0),
 		_msaa_name(world_viewport.msaa_3d),
 	]
+	var avatar := _local_avatar()
+	%ResetRenIK.disabled = avatar == null or not avatar.has_method("_reset_renik")
+
+
+func _local_avatar() -> Node:
+	var players := get_node_or_null("../../PlayerAvatars")
+	return players.get("local_player") if players else null
+
+
+func _on_reset_renik() -> void:
+	var avatar := _local_avatar()
+	if avatar and avatar.has_method("_reset_renik"):
+		avatar._reset_renik()
 
 
 func _msaa_name(msaa: Viewport.MSAA) -> String:

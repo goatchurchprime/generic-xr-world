@@ -1,19 +1,10 @@
 extends Node
 
-## Owns the manually clocked conversion from runtime observations to an
-## incomplete body, followed by XR Human's completed physical-human body.
-
+## Capture once before the local player solves. The raw tracker also feeds recording and diagnostics.
 signal body_observation_ready(body: XRBodyTracker, root_transform: Transform3D, auxiliary: Dictionary)
-signal human_body_ready(body: XRBodyTracker, root_transform: Transform3D, auxiliary: Dictionary)
-
 const OpenXRBodyInput = preload("res://addons/xr-system/tracking/openxr_body_input.gd")
-const XRHumanBodyAdapter = preload("res://addons/xr-system/tracking/xr_human_body_adapter.gd")
-
 @export var observed_view_path: NodePath
-@export var human_view_path: NodePath
-
 var observed_body := XRBodyTracker.new()
-var human_body := XRBodyTracker.new()
 var auxiliary_observations: Dictionary = {}
 var observation_timestamp_usec := 0
 
@@ -23,39 +14,49 @@ var observation_timestamp_usec := 0
 @onready var _right_controller: XRController3D = _origin.get_node("XRController3D_right")
 @onready var _simulator: Node = _origin.get_node("XRSimulator")
 @onready var _observed_view: Node = get_node_or_null(observed_view_path)
-@onready var _human_view: Node = get_node_or_null(human_view_path)
 
 var _input: RefCounted
-var _human: RefCounted
 var _last_steam_frame_summary := ""
 
 
 func _ready() -> void:
 	process_priority = -100
+	# Capture the same grip and trigger pose that XR Tools displays this frame.
+	for controller in [_left_controller, _right_controller]:
+		var tree := controller.find_child("AnimationTree", true, false) as AnimationTree
+		if tree:
+			tree.process_priority = process_priority - 1
 	_input = OpenXRBodyInput.new(
 		_camera, _left_controller, _right_controller,
 		func() -> bool: return bool(_simulator.get("enabled"))
 	)
 	if _observed_view != null and _observed_view.has_method("set_body_tracker"):
 		_observed_view.call("set_body_tracker", observed_body)
-	_human = XRHumanBodyAdapter.new()
-	if not _human.initialize(self):
-		push_error(_human.get_last_error())
-	if _human_view != null and _human_view.has_method("set_body_tracker"):
-		_human_view.call("set_body_tracker", human_body)
 
 
 func _process(_delta: float) -> void:
 	observation_timestamp_usec = Time.get_ticks_usec()
 	auxiliary_observations = _input.capture_into(observed_body, observation_timestamp_usec)
 	_report_steam_frame_observation_changes()
-	body_observation_ready.emit(observed_body, _origin.transform, auxiliary_observations)
-	human_body = _human.update(
-		observed_body, observation_timestamp_usec, auxiliary_observations
+	body_observation_ready.emit(
+		observed_body,
+		_body_scene_transform(observed_body),
+		auxiliary_observations
 	)
-	if _human_view != null and _human_view.has_method("set_body_tracker"):
-		_human_view.call("set_body_tracker", human_body)
-	human_body_ready.emit(human_body, _origin.transform, auxiliary_observations)
+
+
+func _body_scene_transform(body: XRBodyTracker) -> Transform3D:
+	# The complete body's root belongs on the player scene node so attachments
+	# and collision geometry travel with the skeleton. Joint transforms remain
+	# in tracking space and consumers derive their root-relative bone poses.
+	var flags := int(body.get_joint_flags(XRBodyTracker.JOINT_ROOT))
+	var required := (
+		XRBodyTracker.JOINT_FLAG_POSITION_VALID
+		| XRBodyTracker.JOINT_FLAG_ORIENTATION_VALID
+	)
+	if flags & required != required:
+		return _origin.transform
+	return _origin.transform * body.get_joint_transform(XRBodyTracker.JOINT_ROOT)
 
 
 func _report_steam_frame_observation_changes() -> void:

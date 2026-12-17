@@ -1,9 +1,5 @@
 extends Node3D
 
-## Minimal networking player representation driven by an incomplete or
-## completed XRBodyTracker. It deliberately has no camera/controller sampling
-## responsibility; the XR system pushes local observations into it.
-
 @onready var arvrorigin = XRHelpers.get_xr_origin(get_node("/root/Main/XRSystem/XROrigin3D"))
 
 var nextframeisfirst = false
@@ -75,22 +71,37 @@ func PF_spawninfo_receivedfromserver(sfd, PlayerConnection):
 
 func PF_setlocalbodyobservation(body: XRBodyTracker, root_transform: Transform3D, _auxiliary: Dictionary) -> void:
 	# auxiliary is intentionally not needed by this three-point representation.
-	# All of its geometry comes from the completed XRBodyTracker.
+	# This representation needs only observed head and hands.
 	transform = shrinkavatartransform * root_transform
+	var body_root_inverse := Transform3D.IDENTITY
+	if _joint_has_pose(body, XRBodyTracker.JOINT_ROOT):
+		body_root_inverse = body.get_joint_transform(
+			XRBodyTracker.JOINT_ROOT
+		).affine_inverse()
 	if _joint_has_pose(body, XRBodyTracker.JOINT_HEAD):
-		$HeadCam.transform = body.get_joint_transform(XRBodyTracker.JOINT_HEAD)
-	_apply_hand_body(body, handl, handlskel, XRBodyTracker.JOINT_LEFT_PALM, _LEFT_HAND_BONES)
-	_apply_hand_body(body, handr, handrskel, XRBodyTracker.JOINT_RIGHT_PALM, _RIGHT_HAND_BONES)
+		$HeadCam.transform = body_root_inverse * body.get_joint_transform(
+			XRBodyTracker.JOINT_HEAD
+		)
+	_apply_hand_body(
+		body, body_root_inverse, handl, handlskel,
+		XRBodyTracker.JOINT_LEFT_PALM, _LEFT_HAND_BONES
+	)
+	_apply_hand_body(
+		body, body_root_inverse, handr, handrskel,
+		XRBodyTracker.JOINT_RIGHT_PALM, _RIGHT_HAND_BONES
+	)
 
 
 func PF_processlocalavatarposition(_delta: float) -> void:
-	# Compatibility hook for PlayerFrameLocal. Body observations are pushed and
-	# applied before the networking recorder samples the animation tracks.
-	pass
+	var pipeline: Node = get_parent().body_pipeline
+	if pipeline != null:
+		var body: XRBodyTracker = pipeline.observed_body
+		PF_setlocalbodyobservation(body, pipeline._body_scene_transform(body), pipeline.auxiliary_observations)
 
 
-func _apply_hand_body(body: XRBodyTracker, hand: Node3D, skeleton: Skeleton3D,
-		first_joint: int, bone_names: Array) -> void:
+func _apply_hand_body(body: XRBodyTracker, body_root_inverse: Transform3D,
+		hand: Node3D, skeleton: Skeleton3D, first_joint: int,
+		bone_names: Array) -> void:
 	var wrist_joint := first_joint + XRHandTracker.HAND_JOINT_WRIST
 	if skeleton == null or not _joint_has_pose(body, wrist_joint):
 		return
@@ -124,7 +135,11 @@ func _apply_hand_body(body: XRBodyTracker, hand: Node3D, skeleton: Skeleton3D,
 		* skeleton.global_transform
 		* skeleton.get_bone_global_pose(wrist_bone)
 	)
-	hand.transform = body.get_joint_transform(wrist_joint) * wrist_in_hand.affine_inverse()
+	hand.transform = (
+		body_root_inverse
+		* body.get_joint_transform(wrist_joint)
+		* wrist_in_hand.affine_inverse()
+	)
 
 
 func _joint_has_pose(body: XRBodyTracker, joint: int) -> bool:

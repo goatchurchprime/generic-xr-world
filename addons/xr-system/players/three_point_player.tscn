@@ -28,6 +28,7 @@ transparency = 1
 albedo_color = Color(1, 1, 0, 1)
 
 [sub_resource type="Animation" id="Animation_1xqwv"]
+resource_local_to_scene = true
 length = 1.2
 tracks/0/type = "position_3d"
 tracks/0/imported = false
