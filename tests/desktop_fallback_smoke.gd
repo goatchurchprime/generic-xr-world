@@ -8,6 +8,10 @@ func _initialize() -> void:
 func _run() -> void:
 	var packed := load("res://MainSolo.tscn") as PackedScene
 	var main := packed.instantiate()
+	# Exercise RenIK even with a fresh profile, without writing user settings.
+	var players := main.get_node("PlayerAvatars")
+	if players._startup_scene.is_empty():
+		players._startup_scene = players._TEST_KUN
 	root.add_child(main)
 	for unused_frame in 3:
 		await process_frame
@@ -74,7 +78,7 @@ func _run() -> void:
 		quit(1)
 		return
 
-	var local_player := main.get_node("PlayerAvatars/TestKunAvatar")
+	var local_player: Node = main.get_node("PlayerAvatars").local_player
 	var solver: Node = local_player._solver
 	var pose := solver.get_node("CalculationSkeleton") as Skeleton3D
 	var skin := local_player.get_node("Armature/GeneralSkeleton") as Skeleton3D
@@ -93,7 +97,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var config: Dictionary = local_player.PF_getavatarconfiguration()
-	var remote := (load("res://addons/xr-system/players/assets/test_kun/test_kun_avatar.tscn") as PackedScene).instantiate()
+	var remote := (load(local_player.scene_file_path) as PackedScene).instantiate()
 	root.add_child(remote)
 	remote.PF_applyavatarconfiguration(config)
 	var remote_skin := remote.get_node("Armature/GeneralSkeleton") as Skeleton3D
@@ -120,9 +124,12 @@ func _run() -> void:
 			var wrist_inverse := skin.get_bone_global_pose(wrist).affine_inverse()
 			var input_inverse := body.get_joint_transform(wrist_joint).affine_inverse()
 			var count := 0
+			var has_ring := skin.find_bone(side + "RingProximal") != -1
 			for name: StringName in local_player._BONE_JOINTS:
 				var id: int = local_player._BONE_JOINTS[name]
 				if id <= wrist_joint or id >= wrist_joint + XRHandTracker.HAND_JOINT_MAX - 1:
+					continue
+				if not has_ring and String(name).begins_with(side + "Ring"):
 					continue
 				var bone := skin.find_bone(name)
 				var expected := input_inverse * body.get_joint_transform(id)
@@ -132,7 +139,7 @@ func _run() -> void:
 					quit(1)
 					return
 				count += 1
-			if count != 15 or not skin.get_bone_pose_position(wrist).is_equal_approx(skin.get_bone_rest(wrist).origin):
+			if count != (15 if has_ring else 12) or not skin.get_bone_pose_position(wrist).is_equal_approx(skin.get_bone_rest(wrist).origin):
 				push_error("Finger coverage or arm length changed")
 				quit(1)
 				return

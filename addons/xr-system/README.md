@@ -4,15 +4,15 @@
 `observed_body` holds the raw tracking-space joints for input, diagnostics
 and recording. There is no completed-body signal or second tracker.
 
-`PF_initlocalplayer()` prepares the local Test-Kun skeleton once.
+`PF_initlocalplayer()` prepares the selected local humanoid skeleton once.
 `_reset_renik()` creates a fresh solver from those dimensions at startup,
 after a network spawn or when the user presses **Reset RenIK**. The solver
 is top-level so moving the player cannot move its planted targets.
 
 In solo mode `PlayerAvatars` calls `PF_processlocalavatarposition(delta)`.
 In networking mode `PlayerFrameLocal` calls it before sampling the existing
-animation tracks. The local avatar passes world-space head and wrist
-transforms to RenIK. It copies the pose directly to the skin, separates
+animation tracks. Full-body avatars pass world-space head and wrist
+transforms to RenIK. Each copies the pose directly to the skin, separates
 player motion from local hip motion and fits finger joint offsets once and applies their rotations each frame.
 Missing head or hand inputs leave the previous pose in place. The three-point
 avatar reads the observations directly. Remote players replay animation tracks.
@@ -32,8 +32,9 @@ front, local `+X` is anatomical left, and local `-X` is anatomical right. The
 root therefore has `+Y` up, `+Z` user-forward, and `+X` user-left. Terminal
 joints retain their supplied orientation even though they have no child.
 
-Source-specific OpenXR axis corrections happen exactly once at the producer
-boundary. Recorders, avatar retargeters and diagnostic
+Godot already supplies humanoid hand axes through XRHandTracker. Only the
+XR Tools fallback needs a hand-axis conversion at capture. TunnelVR reverses
+that conversion when rendering the XR Tools meshes. Recorders and diagnostic
 views consume this normalized data without applying another source correction.
 Branch links describe positional topology only because one basis cannot point
 at multiple children.

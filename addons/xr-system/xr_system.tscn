@@ -116,6 +116,7 @@ observed_view_path = NodePath("../XROrigin3D/BodyDebugViews/ObservedBody")
 [node name="ViewportUIPanels" parent="." unique_id=1047696829 instance=ExtResource("14_g8siw")]
 visible = false
 script = ExtResource("15_evpfr")
+collision_layer = 1048577
 toggle_button = &"menu_button"
 alternate_toggle_button = &"by_button"
 starts_at = -1

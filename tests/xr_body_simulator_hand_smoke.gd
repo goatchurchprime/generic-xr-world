@@ -135,21 +135,24 @@ func _run() -> void:
 				])
 				return
 
-	# A real XRHandTracker uses the OpenXR hand-joint axes, not the imported
-	# XR Tools model axes. Check the conversion into the tracking-space joint axes.
+	# Godot has already rotated native OpenXR joints to humanoid axes.
+	# A forward-pointing finger must still point down -Z after capture.
 	var left_tracker := _make_hand_tracker(&"/user/hand_tracker/left", true)
 	var right_tracker := _make_hand_tracker(&"/user/hand_tracker/right", false)
 	XRServer.add_tracker(left_tracker)
 	XRServer.add_tracker(right_tracker)
 	var tracked_body := XRBodyTracker.new()
 	input.capture_into(tracked_body, Time.get_ticks_usec())
-	for direct_item in [
-		[XRBodyTracker.JOINT_LEFT_WRIST, Quaternion(0.5, -0.5, -0.5, -0.5)],
-		[XRBodyTracker.JOINT_RIGHT_WRIST, Quaternion(0.5, 0.5, -0.5, 0.5)],
-	]:
-		var actual_basis := tracked_body.get_joint_transform(direct_item[0]).basis
-		if absf(actual_basis.get_rotation_quaternion().dot(direct_item[1])) < 0.9999:
-			_fail("OpenXR hand joint %d was not converted to XRBody axes" % direct_item[0])
+	for wrist in [XRBodyTracker.JOINT_LEFT_WRIST, XRBodyTracker.JOINT_RIGHT_WRIST]:
+		if not tracked_body.get_joint_transform(wrist).basis.is_equal_approx(Basis.IDENTITY):
+			_fail("Native wrist orientation changed during capture")
+			return
+	for joint in [XRBodyTracker.JOINT_LEFT_INDEX_FINGER_PHALANX_PROXIMAL,
+			XRBodyTracker.JOINT_RIGHT_INDEX_FINGER_PHALANX_PROXIMAL]:
+		var proximal := tracked_body.get_joint_transform(joint)
+		var child := tracked_body.get_joint_transform(joint + 1)
+		if proximal.basis.y.dot(proximal.origin.direction_to(child.origin)) < 0.999:
+			_fail("Native finger +Y no longer points to the next joint")
 			return
 
 	XRServer.remove_tracker(left_tracker)
@@ -246,6 +249,11 @@ func _make_hand_tracker(name: StringName, left: bool) -> XRHandTracker:
 		Transform3D(Basis.IDENTITY, Vector3(-0.2 if left else 0.2, 1.0, -0.4))
 	)
 	tracker.set_hand_joint_flags(XRHandTracker.HAND_JOINT_WRIST, 0x0f)
+	for i in 2:
+		var finger := XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL + i
+		tracker.set_hand_joint_transform(finger, Transform3D(Basis(Vector3.RIGHT, -PI / 2),
+				Vector3(-0.2 if left else 0.2, 1.0, -0.5 - 0.04 * i)))
+		tracker.set_hand_joint_flags(finger, 0x0f)
 	return tracker
 
 

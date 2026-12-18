@@ -14,3 +14,6 @@ exports/
 /.quest-godot-config/
 /.quest-godot-data/
 /.quest-android-sdk/
+
+# Local avatar models, scenes and PIN settings
+/avatars/private/

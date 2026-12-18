@@ -47,9 +47,6 @@ shape = SubResource("BoxShape3D_3cn52")
 
 [node name="PlayerAvatars" parent="." unique_id=1510260786 instance=ExtResource("2_players")]
 
-[node name="Head" parent="PlayerAvatars/TestKunAvatar/Armature/GeneralSkeleton" parent_id_path=PackedInt32Array(1510260786, 826587854, 489082486) index="1" unique_id=1982737956]
-layers = 524288
-
 [node name="WorldFrame" parent="." unique_id=1200715598 instance=ExtResource("2_world")]
 
 [node name="LocalPoseMirror" parent="." unique_id=375562209 instance=ExtResource("5_pose_mirror")]
@@ -60,4 +57,3 @@ material_override = SubResource("ShaderMaterial_sckmn")
 [editable path="XRSystem/XROrigin3D/PlayerBody"]
 [editable path="XRSystem/ViewportUIPanels"]
 [editable path="PlayerAvatars"]
-[editable path="PlayerAvatars/TestKunAvatar"]

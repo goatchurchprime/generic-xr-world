@@ -17,6 +17,8 @@ var shrinkavatartransform = Transform3D()
 @onready var handr = $hand_r
 @onready var handrskel: Skeleton3D = $hand_r/Armature/Skeleton3D
 
+const _InputAxes = preload("res://addons/xr-system/tracking/openxr_body_input.gd")
+
 const _LEFT_HAND_BONES := [
 	"Palm_L", "Wrist_L",
 	"Thumb_Metacarpal_L", "Thumb_Proximal_L", "Thumb_Distal_L", "Thumb_Tip_L",
@@ -106,9 +108,13 @@ func _apply_hand_body(body: XRBodyTracker, body_root_inverse: Transform3D,
 	if skeleton == null or not _joint_has_pose(body, wrist_joint):
 		return
 
-	# XRBodyTracker hand transforms are joint transforms in tracking space.
-	# Convert each child/parent pair back to the local pose rotation expected by
-	# the identical XR Tools hand skeleton used by the player representation.
+	# Undo the mesh-to-humanoid axis change at both ends of each link.
+	# The wrist also needs this conversion when positioning the hand root.
+	var mesh_to_body := Basis(
+		_InputAxes._XR_TOOLS_LEFT_HAND_TO_BODY if first_joint == XRBodyTracker.JOINT_LEFT_PALM
+		else _InputAxes._XR_TOOLS_RIGHT_HAND_TO_BODY
+	)
+	var body_to_mesh := mesh_to_body.inverse()
 	for hand_joint in range(XRHandTracker.HAND_JOINT_THUMB_METACARPAL, XRHandTracker.HAND_JOINT_MAX):
 		var parent_hand_joint: int = _HAND_PARENTS[hand_joint]
 		var body_joint := first_joint + hand_joint
@@ -121,7 +127,7 @@ func _apply_hand_body(body: XRBodyTracker, body_root_inverse: Transform3D,
 			continue
 		var parent_basis := body.get_joint_transform(parent_body_joint).basis
 		var joint_basis := body.get_joint_transform(body_joint).basis
-		var local_basis := parent_basis.inverse() * joint_basis
+		var local_basis := mesh_to_body * parent_basis.inverse() * joint_basis * body_to_mesh
 		skeleton.set_bone_pose_rotation(bone, local_basis.orthonormalized().get_rotation_quaternion())
 
 	# A body wrist is a bone transform, not the root transform of the imported
@@ -138,6 +144,7 @@ func _apply_hand_body(body: XRBodyTracker, body_root_inverse: Transform3D,
 	hand.transform = (
 		body_root_inverse
 		* body.get_joint_transform(wrist_joint)
+		* Transform3D(body_to_mesh, Vector3.ZERO)
 		* wrist_in_hand.affine_inverse()
 	)
 

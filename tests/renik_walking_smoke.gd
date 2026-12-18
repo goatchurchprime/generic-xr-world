@@ -8,6 +8,10 @@ func _run() -> void:
 	var networking := OS.get_cmdline_user_args().has("--networking")
 	var path := "res://MainNetworking.tscn" if networking else "res://MainSolo.tscn"
 	var main := (load(path) as PackedScene).instantiate()
+	# Exercise RenIK even with a fresh profile, without writing user settings.
+	var players := main.get_node("PlayerAvatars")
+	if players._startup_scene.is_empty():
+		players._startup_scene = players._TEST_KUN
 	root.add_child(main)
 	await process_frame
 	var origin := main.get_node("XRSystem/XROrigin3D") as XROrigin3D

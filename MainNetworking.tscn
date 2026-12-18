@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://d354utuwhx0bo" path="res://addons/xr-networking/xr_multiplayer_system.tscn" id="2_network"]
 [ext_resource type="PackedScene" uid="uid://bsv2ekt37siff" path="res://addons/xr-system/players/xr_player_avatars.tscn" id="2_players"]
 [ext_resource type="PackedScene" uid="uid://bfb0i6rif4hr7" path="res://World/WorldFrame.tscn" id="3_world"]
+[ext_resource type="PackedScene" uid="uid://lpvxqjvjmlke" path="res://World/LocalPoseMirror.tscn" id="5_pose_mirror"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_iswro"]
 resource_local_to_scene = true
@@ -17,6 +18,9 @@ size = Vector3(3, 2, 0.02)
 
 [node name="XRSystem" parent="." unique_id=117410729 instance=ExtResource("1_xr")]
 
+[node name="XRCamera3D" parent="XRSystem/XROrigin3D" parent_id_path=PackedInt32Array(117410729, 1098194859) index="3" unique_id=1620617625]
+cull_mask = 524287
+
 [node name="Screen" parent="XRSystem/ViewportUIPanels" parent_id_path=PackedInt32Array(117410729, 1047696829) index="1"]
 mesh = SubResource("QuadMesh_iswro")
 
@@ -25,15 +29,14 @@ shape = SubResource("BoxShape3D_blu4r")
 
 [node name="PlayerAvatars" parent="." unique_id=1370377565 instance=ExtResource("2_players")]
 
-[node name="Head" parent="PlayerAvatars/TestKunAvatar/Armature/GeneralSkeleton" parent_id_path=PackedInt32Array(1370377565, 826587854, 489082486) index="1" unique_id=1982737956]
-visible = false
-
 [node name="XRMultiplayerSystem" parent="." unique_id=1915959476 instance=ExtResource("2_network")]
 
 [node name="WorldFrame" parent="." unique_id=1938975535 instance=ExtResource("3_world")]
+
+[node name="LocalPoseMirror" parent="." instance=ExtResource("5_pose_mirror")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.001811862, 1.1369461, -2.3)
 
 [editable path="XRSystem"]
 [editable path="XRSystem/XROrigin3D/PlayerBody"]
 [editable path="XRSystem/ViewportUIPanels"]
 [editable path="PlayerAvatars"]
-[editable path="PlayerAvatars/TestKunAvatar"]

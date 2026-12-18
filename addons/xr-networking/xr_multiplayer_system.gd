@@ -3,7 +3,30 @@ extends Node3D
 @onready var NetworkGateway = $Viewport/NetworkGateway 
 
 
+const _Players = preload("res://addons/xr-system/players/xr_player_avatars.gd")
+@onready var _pin: LineEdit = $GoodUI/Control/VBoxTop/AvatarPIN/Code
+@onready var _status: Label = $GoodUI/Control/VBoxTop/AvatarStatus
+
+
+func _append_digit(digit: String) -> void:
+	_pin.text += digit
+	_pin.caret_column = _pin.text.length()
+	_on_pin_changed(_pin.text)
+
+
+func _on_pin_changed(code: String) -> void:
+	if code.length() == 4:
+		_status.text = _Players._remember_pin(code)
+		_pin.clear()
+
+
 func _ready() -> void:
+	_pin.text_changed.connect(_on_pin_changed)
+	var row := _pin.get_parent()
+	row.get_node("Clear").pressed.connect(_pin.clear)
+	for digit in 10:
+		var button := row.get_node("Digit" + str(digit)) as Button
+		button.pressed.connect(_append_digit.bind(button.text))
 	var players_node := NetworkGateway.get_node_or_null(NetworkGateway.playersnodepath)
 	if players_node and not players_node.child_order_changed.is_connected(_on_player_avatars_child_order_changed):
 		players_node.child_order_changed.connect(_on_player_avatars_child_order_changed)
@@ -11,7 +34,7 @@ func _ready() -> void:
 
 func _on_web_rtc_connect_toggled(toggled_on):
 	if toggled_on and NetworkGateway.ProtocolOptions.selected != NetworkGateway.NETWORK_PROTOCOL.WEBRTC_MQTTSIGNAL:
-		$GoodUI/Control/HBox/WebRTCConnect.set_pressed_no_signal(false)
+		$GoodUI/Control/VBoxTop/HBox/WebRTCConnect.set_pressed_no_signal(false)
 		return
 	assert (NetworkGateway.ProtocolOptions.selected == NetworkGateway.NETWORK_PROTOCOL.WEBRTC_MQTTSIGNAL)
 	NetworkGateway.simple_webrtc_connect($GoodUI/Control/VBoxTop/HBox/RoomName.text if toggled_on else null)

@@ -30,16 +30,19 @@ godot4 --editor --path .
 ## Local avatar and tracking
 
 The pinned RenIK addon supplies the calculation skeleton and solver. Both
-`MainSolo.tscn` and `MainNetworking.tscn` use the same Test-Kun player.
+`MainSolo.tscn` and `MainNetworking.tscn` default to the TunnelVR head and hands.
+On the easy networking panel, enter `0000` for TunnelVR, `0001` for Test-Kun or `0002` for TaliVali,
+then restart either scene.
 With no working OpenXR runtime, StartXR falls back to XRSimulator.
 
-Test-Kun uses head and wrist targets from OpenXR or the desktop simulator.
+The shared RenIK player uses head and wrist targets from OpenXR or the desktop simulator.
 RenIK generates the hips and feet. The player fits finger dimensions once per
 hand and then copies the observed finger rotations. **Reset RenIK** clears
-foot placements and gait history. In solo mode, use the mirror to review the
+foot placements and gait history. In either scene, use the local mirror to review the
 pose. Press **K** or use **Export current observed XRBody** in the XR panel
 to save raw tracking input under `user://xrbody_frames`.
 
+The RenIK tests use Test-Kun when TunnelVR is selected, without saving a new preference.
 Run the walking checks at 60 Hz. Both move the XR origin and check that the
 player root follows, each foot lifts and the skin follows the solved joints.
 
@@ -142,3 +145,8 @@ Generic XR World's own source is available under the [MIT License](LICENSE).
 Dependencies installed by GodotEnv remain under their respective licenses and
 are not relicensed by this project. Binary releases must preserve the notices
 required by those dependencies.
+
+[TaliVali by Mero and Talii](https://featherpile.awawi.nexus/talivali/) is
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The [adaptation notes](avatars/public/talivali/README.md) cover the
+reworked skeleton, mesh split, visemes, texture atlas and redistribution credits.

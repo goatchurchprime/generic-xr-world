@@ -61,6 +61,74 @@ text = "tunnelxr"
 [node name="YourName" type="Label" parent="GoodUI/Control/VBoxTop/HBox" unique_id=793731898]
 layout_mode = 2
 
+[node name="AvatarPIN" type="HBoxContainer" parent="GoodUI/Control/VBoxTop"]
+layout_mode = 2
+
+[node name="Code" type="LineEdit" parent="GoodUI/Control/VBoxTop/AvatarPIN"]
+custom_minimum_size = Vector2(98, 38)
+layout_mode = 2
+placeholder_text = "Avatar PIN"
+max_length = 4
+virtual_keyboard_type = 2
+
+[node name="Digit1" type="Button" parent="GoodUI/Control/VBoxTop/AvatarPIN"]
+custom_minimum_size = Vector2(29, 38)
+layout_mode = 2
+text = "1"
+
+[node name="Digit2" type="Button" parent="GoodUI/Control/VBoxTop/AvatarPIN"]
+custom_minimum_size = Vector2(29, 38)
+layout_mode = 2
+text = "2"
+
+[node name="Digit3" type="Button" parent="GoodUI/Control/VBoxTop/AvatarPIN"]
+custom_minimum_size = Vector2(29, 38)
+layout_mode = 2
+text = "3"
+
+[node name="Digit4" type="Button" parent="GoodUI/Control/VBoxTop/AvatarPIN"]
+custom_minimum_size = Vector2(29, 38)
+layout_mode = 2
+text = "4"
+
+[node name="Digit5" type="Button" parent="GoodUI/Control/VBoxTop/AvatarPIN"]
+custom_minimum_size = Vector2(29, 38)
+layout_mode = 2
+text = "5"
+
+[node name="Digit6" type="Button" parent="GoodUI/Control/VBoxTop/AvatarPIN"]
+custom_minimum_size = Vector2(29, 38)
+layout_mode = 2
+text = "6"
+
+[node name="Digit7" type="Button" parent="GoodUI/Control/VBoxTop/AvatarPIN"]
+custom_minimum_size = Vector2(29, 38)
+layout_mode = 2
+text = "7"
+
+[node name="Digit8" type="Button" parent="GoodUI/Control/VBoxTop/AvatarPIN"]
+custom_minimum_size = Vector2(29, 38)
+layout_mode = 2
+text = "8"
+
+[node name="Digit9" type="Button" parent="GoodUI/Control/VBoxTop/AvatarPIN"]
+custom_minimum_size = Vector2(29, 38)
+layout_mode = 2
+text = "9"
+
+[node name="Digit0" type="Button" parent="GoodUI/Control/VBoxTop/AvatarPIN"]
+custom_minimum_size = Vector2(29, 38)
+layout_mode = 2
+text = "0"
+
+[node name="Clear" type="Button" parent="GoodUI/Control/VBoxTop/AvatarPIN"]
+layout_mode = 2
+text = "Clear"
+
+[node name="AvatarStatus" type="Label" parent="GoodUI/Control/VBoxTop"]
+layout_mode = 2
+text = "0000 TunnelVR · 0001 Test-Kun · 0002 TaliVali"
+
 [node name="VBoxClients" type="VBoxContainer" parent="GoodUI/Control/VBoxTop" unique_id=1178644094]
 layout_mode = 2
 

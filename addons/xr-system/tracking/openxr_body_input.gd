@@ -9,8 +9,6 @@ const _VALID_INFERRED_FLAGS := (
 	XRBodyTracker.JOINT_FLAG_ORIENTATION_VALID
 	| XRBodyTracker.JOINT_FLAG_POSITION_VALID
 )
-const _OPENXR_LEFT_HAND_TO_BODY := Quaternion(0.5, -0.5, -0.5, -0.5)
-const _OPENXR_RIGHT_HAND_TO_BODY := Quaternion(0.5, 0.5, -0.5, 0.5)
 # Rotate each XR Tools palm into the anatomical hand basis.
 const _XR_TOOLS_LEFT_HAND_TO_BODY := Quaternion(Vector3.UP, PI * 0.5)
 const _XR_TOOLS_RIGHT_HAND_TO_BODY := Quaternion(Vector3.UP, -PI * 0.5)
@@ -152,12 +150,9 @@ func _copy_hand(body: XRBodyTracker, left: bool, auxiliary: Dictionary) -> void:
 			var body_joint := first_body_joint + hand_joint
 			body.set_joint_flags(body_joint, flags)
 			var transform_value := hand.get_hand_joint_transform(hand_joint)
-			var axes_conversion := (
-				_OPENXR_LEFT_HAND_TO_BODY if left else _OPENXR_RIGHT_HAND_TO_BODY
-			)
-			transform_value.basis = (
-				transform_value.basis * Basis(axes_conversion)
-			).orthonormalized()
+			# Godot's OpenXR extension already converts each joint to humanoid
+			# axes (+Y along the bone) before populating XRHandTracker.
+			transform_value.basis = transform_value.basis.orthonormalized()
 			body.set_joint_transform(body_joint, transform_value)
 			copied_hand = true
 	if not copied_hand and (_scene_node_fallback_enabled() or (controller != null and controller.get_is_active())):

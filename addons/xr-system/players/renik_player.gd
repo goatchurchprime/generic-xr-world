@@ -1,6 +1,6 @@
 extends Node3D
 
-## Local RenIK solve and networked Test-Kun pose.
+## Local RenIK solve and networked humanoid pose.
 const _BONE_JOINTS := {
 	&"Root": XRBodyTracker.JOINT_ROOT,
 	&"Hips": XRBodyTracker.JOINT_HIPS,
@@ -87,7 +87,10 @@ func PF_initlocalplayer():
 		return
 	arvrorigin = _pipeline.get_parent().get_node("XROrigin3D")
 	_avatar = _RenIKAvatar.new()
-	_avatar._prepare(_skeleton, {}, false)
+	# TaliVali has an extra hock between the lower leg and foot.
+	var ankle_parent := _skeleton.get_bone_parent(_skeleton.find_bone("LeftFoot"))
+	var skip_hocks := _skeleton.get_bone_parent(ankle_parent) == _skeleton.find_bone("LeftLowerLeg")
+	_avatar._prepare(_skeleton, {}, skip_hocks)
 	_reset_renik()
 
 
@@ -110,7 +113,7 @@ func _reset_renik() -> void:
 
 
 func playername():
-	return "Testkun"
+	return get_meta(&"avatar_name", "Testkun")
 
 
 func _target(body: XRBodyTracker, joint: int, space: Transform3D) -> Variant:

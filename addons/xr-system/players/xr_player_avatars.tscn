@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://bsv2ekt37siff"]
 
 [ext_resource type="Script" uid="uid://bvkn81yxtobr" path="res://addons/xr-system/players/xr_player_avatars.gd" id="1_driver"]
-[ext_resource type="PackedScene" uid="uid://dsj1hi6xkc0k2" path="res://addons/xr-system/players/assets/test_kun/test_kun_avatar.tscn" id="2_jcke4"]
+[ext_resource type="PackedScene" uid="uid://c7b3n1cur6s7x" path="res://addons/xr-system/players/three_point_player.tscn" id="2_jcke4"]
 
 [node name="PlayerAvatars" type="Node3D" unique_id=992050860]
 script = ExtResource("1_driver")
 
-[node name="TestKunAvatar" parent="." unique_id=826587854 instance=ExtResource("2_jcke4")]
+[node name="TunnelVR" parent="." unique_id=826587854 instance=ExtResource("2_jcke4")]
