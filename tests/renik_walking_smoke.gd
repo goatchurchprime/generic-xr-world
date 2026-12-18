@@ -16,7 +16,7 @@ func _run() -> void:
 	await process_frame
 	var origin := main.get_node("XRSystem/XROrigin3D") as XROrigin3D
 	var player: Node = main.get_node("PlayerAvatars").local_player
-	var skin := player.get_node("Armature/GeneralSkeleton") as Skeleton3D
+	var skin := player.get_node("Model/Armature/GeneralSkeleton") as Skeleton3D
 	var solver: Node = player._solver
 	if player.has_node("PlayerFrame") != networking or solver == null:
 		_fail("Local player or network frame missing")

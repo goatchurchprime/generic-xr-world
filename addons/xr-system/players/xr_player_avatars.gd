@@ -90,7 +90,7 @@ func _select_at_startup() -> void:
 	var head := local_player.get_node_or_null("HeadCam") as VisualInstance3D
 	if not head:
 		var mesh := "Head" if _startup_scene == _TEST_KUN else "HeadMesh"
-		head = local_player.get_node("Armature/GeneralSkeleton/" + mesh)
+		head = local_player.get_node("Model/Armature/GeneralSkeleton/" + mesh)
 	if mirror:
 		head.layers = 1 << 19
 		for visual in head.find_children("*", "VisualInstance3D", true, false):
@@ -117,3 +117,21 @@ func _process(delta: float) -> void:
 	if local_player and not local_player.has_node("PlayerFrame") \
 			and local_player.has_method("PF_processlocalavatarposition"):
 		local_player.PF_processlocalavatarposition(delta)
+
+
+# Both animation templates start with the player's playspace position and rotation.
+static func _place_doppelganger(frame: Dictionary, offset: float) -> void:
+	const POSITION := NCONSTANTS.CFI_ANIMTRACKS
+	const ROTATION := NCONSTANTS.CFI_ANIMTRACKS + 1
+	if frame.has(NCONSTANTS.CFI_TIMESTAMP):
+		frame[NCONSTANTS.CFI_TIMESTAMP] += offset
+	# Only the initial snapshot lacks a previous timestamp. Leave its placement
+	# keys in the replay animation while new body and hand keys keep arriving.
+	if frame.has(NCONSTANTS.CFI_TIMESTAMPPREV):
+		frame[NCONSTANTS.CFI_TIMESTAMPPREV] += offset
+		frame.erase(POSITION)
+		frame.erase(ROTATION)
+		return
+	var facing: Quaternion = frame[ROTATION]
+	frame[POSITION] += facing * Vector3.FORWARD
+	frame[ROTATION] = facing * Quaternion(Vector3.UP, PI)

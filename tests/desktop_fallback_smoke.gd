@@ -81,7 +81,7 @@ func _run() -> void:
 	var local_player: Node = main.get_node("PlayerAvatars").local_player
 	var solver: Node = local_player._solver
 	var pose := solver.get_node("CalculationSkeleton") as Skeleton3D
-	var skin := local_player.get_node("Armature/GeneralSkeleton") as Skeleton3D
+	var skin := local_player.get_node("Model/Armature/GeneralSkeleton") as Skeleton3D
 	for bone in ["Hips", "Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot"]:
 		var solved := pose.global_transform * pose.get_bone_global_pose(pose.find_bone(bone))
 		var actual := skin.global_transform * skin.get_bone_global_pose(skin.find_bone(bone))
@@ -96,11 +96,11 @@ func _run() -> void:
 		push_error("Observed finger orientation did not reach the skin")
 		quit(1)
 		return
-	var config: Dictionary = local_player.PF_getavatarconfiguration()
+	var config: Dictionary = local_player.PF_getavatarconfiguration(false)
 	var remote := (load(local_player.scene_file_path) as PackedScene).instantiate()
 	root.add_child(remote)
 	remote.PF_applyavatarconfiguration(config)
-	var remote_skin := remote.get_node("Armature/GeneralSkeleton") as Skeleton3D
+	var remote_skin := remote.get_node("Model/Armature/GeneralSkeleton") as Skeleton3D
 	# Abrupt grip changes reveal a one-frame lag that a held pose cannot.
 	var origin := main.get_node("XRSystem/XROrigin3D") as XROrigin3D
 	for side in ["Left", "Right"]:
@@ -125,10 +125,9 @@ func _run() -> void:
 			var input_inverse := body.get_joint_transform(wrist_joint).affine_inverse()
 			var count := 0
 			var has_ring := skin.find_bone(side + "RingProximal") != -1
-			for name: StringName in local_player._BONE_JOINTS:
-				var id: int = local_player._BONE_JOINTS[name]
-				if id <= wrist_joint or id >= wrist_joint + XRHandTracker.HAND_JOINT_MAX - 1:
-					continue
+			for suffix: String in local_player._FINGERS:
+				var name: String = side + suffix
+				var id: int = wrist_joint - XRHandTracker.HAND_JOINT_WRIST + local_player._FINGERS[suffix]
 				if not has_ring and String(name).begins_with(side + "Ring"):
 					continue
 				var bone := skin.find_bone(name)
@@ -144,6 +143,13 @@ func _run() -> void:
 				quit(1)
 				return
 		hand.force_grip_trigger()
+	var cleared := config.duplicate(true)
+	cleared.bone_positions.clear()
+	remote.PF_applyavatarconfiguration(cleared)
+	if not remote_skin.get_bone_pose_position(finger).is_equal_approx(remote_skin.get_bone_rest(finger).origin):
+		push_error("Omitted finger override did not return to rest")
+		quit(1)
+		return
 	remote.free()
 	var button := main.get_node("XRSystem/BaseXRPanel/Background/Margin/Rows/ResetRenIK")
 	button.pressed.emit()
@@ -156,7 +162,15 @@ func _run() -> void:
 		push_error("New solver did not resume placement")
 		quit(1)
 		return
-	if local_player.PF_getavatarconfiguration().revision != config.revision:
+	var fitted: Dictionary = local_player.PF_getavatarconfiguration(true)
+	var head_height := body.get_joint_transform(XRBodyTracker.JOINT_HEAD).origin.y
+	var expected_scale := head_height / skin.get_bone_global_rest(skin.find_bone("Head")).origin.y
+	if not is_equal_approx(fitted.body_scale, expected_scale):
+		push_error("Panel reset did not fit standing height")
+		quit(1)
+		return
+	button.pressed.emit()
+	if local_player.PF_getavatarconfiguration(true) != null:
 		push_error("Unnecessary finger refit during animation or reset")
 		quit(1)
 		return

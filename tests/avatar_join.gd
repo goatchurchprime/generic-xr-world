@@ -1,0 +1,94 @@
+extends SceneTree
+
+# Run two instances with -- host <port> and then -- join <port> on loopback.
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var host := args[0] == "host"
+	var port := int(args[1])
+	var full_body := host != args.has("--tunnel-host")
+	var display_name := "Host" if host else "Guest"
+	var main := (load("res://MainNetworking.tscn") as PackedScene).instantiate()
+	var players := main.get_node("PlayerAvatars")
+	players._startup_scene = players._TEST_KUN if full_body else ""
+	root.add_child(main)
+	for i in 12:
+		await process_frame
+	var gateway: Node = main.get_node("XRMultiplayerSystem").NetworkGateway
+	gateway.initialstatenormal(gateway.NETWORK_PROTOCOL.ENET, gateway.NETWORK_OPTIONS.NETWORK_OFF)
+	var pc: Node = gateway.PlayerConnections
+	pc.ensure_multiplayersignals_connected()
+	var local: Node = pc.LocalPlayer
+	var frame: Node = pc.LocalPlayerFrame
+	var peer := ENetMultiplayerPeer.new()
+	if full_body:
+		local.set_meta("avatar_name", display_name)
+		main.get_node("XRSystem/BaseXRPanel/Background/Margin/Rows/ResetRenIK").pressed.emit()
+	else:
+		local.get_node("HeadCam/NameplateLabel3D").text = display_name
+	await pc._on_Doppelganger_toggled(true)
+	await create_timer(0.3).timeout
+	var initial: Dictionary = local.PF_getavatarconfiguration(false)
+	if local.PF_getavatarconfiguration(true) != null:
+		return _fail("Idle avatar still publishing")
+	if frame.doppelgangernode.playername() != display_name:
+		return _fail("Wrong initial doppelganger name")
+	if full_body:
+		if initial.bone_positions.is_empty() or initial.bone_positions.has("Hips"):
+			return _fail("Expected fitted fingers without hips")
+		for key in initial.bone_positions:
+			var bone: int = local._skeleton.find_bone(key)
+			if not local._sized_bones.has(bone) or initial.bone_positions[key].is_equal_approx(
+					local._skeleton.get_bone_rest(bone).origin):
+				return _fail("Redundant offset " + key)
+	if host:
+		peer.set_bind_ip("127.0.0.1")
+		if peer.create_server(port) != OK:
+			return _fail("Could not bind server")
+		main.multiplayer.multiplayer_peer = peer
+		pc._connected_to_server()
+		print("READY ", local.scene_file_path)
+	else:
+		pc.premature_peerconnections = []
+		if peer.create_client("127.0.0.1", port) != OK:
+			return _fail("Could not start client")
+		main.multiplayer.multiplayer_peer = peer
+	var deadline := Time.get_ticks_msec() + 7000
+	while pc.RemotePlayers.is_empty() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	if pc.RemotePlayers.is_empty():
+		return _fail("Peer did not join")
+	while frame.bawaitingspawninfofromserver and Time.get_ticks_msec() < deadline:
+		await process_frame
+	var remote: Node = pc.RemotePlayers[0]
+	if remote.playername() != ("Guest" if host else "Host"):
+		return _fail("Wrong name on join: " + remote.playername())
+	if not full_body:
+		var received: Dictionary = remote.PF_getavatarconfiguration(false)
+		if received.bone_positions.is_empty() or is_equal_approx(received.body_scale, 1.0):
+			return _fail("Missing late-join calibration")
+	await create_timer(0.3).timeout
+	# Make a join snapshot in the same frame as a rename, before the live poll.
+	if full_body:
+		local.set_meta("avatar_name", display_name + "2")
+	else:
+		local.get_node("HeadCam/NameplateLabel3D").text = display_name + "2"
+	var snapshot: Dictionary = frame.datafornewconnectedplayer(false)
+	if snapshot.avatarconfiguration.playername != local.playername() or snapshot.avatarsceneresource != local.scene_file_path:
+		return _fail("Join snapshot lost name or scene")
+	await create_timer(0.6).timeout
+	if frame.doppelgangernode.playername() != local.playername() or remote.playername() != ("Guest2" if host else "Host2"):
+		return _fail("Pending rename did not reach both recipients")
+	if full_body and initial.bone_positions != frame.doppelgangernode.PF_getavatarconfiguration(false).bone_positions:
+		return _fail("Doppelganger finger offsets differ")
+	print("PASS ", args[0], " late join and live doppelganger")
+	await create_timer(0.6 if host else 0.1).timeout
+	quit(0)
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)

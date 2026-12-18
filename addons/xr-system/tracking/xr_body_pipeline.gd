@@ -1,6 +1,6 @@
 extends Node
 
-## Capture once before the local player solves. The raw tracker also feeds recording and diagnostics.
+## Sample the view and hands first. XRBodyTracker is a diagnostic output only.
 signal body_observation_ready(body: XRBodyTracker, root_transform: Transform3D, auxiliary: Dictionary)
 const OpenXRBodyInput = preload("res://addons/xr-system/tracking/openxr_body_input.gd")
 @export var observed_view_path: NodePath
@@ -15,7 +15,7 @@ var observation_timestamp_usec := 0
 @onready var _simulator: Node = _origin.get_node("XRSimulator")
 @onready var _observed_view: Node = get_node_or_null(observed_view_path)
 
-var _input: RefCounted
+var _tracking: OpenXRBodyInput
 var _last_steam_frame_summary := ""
 
 
@@ -26,7 +26,7 @@ func _ready() -> void:
 		var tree := controller.find_child("AnimationTree", true, false) as AnimationTree
 		if tree:
 			tree.process_priority = process_priority - 1
-	_input = OpenXRBodyInput.new(
+	_tracking = OpenXRBodyInput.new(
 		_camera, _left_controller, _right_controller,
 		func() -> bool: return bool(_simulator.get("enabled"))
 	)
@@ -36,7 +36,8 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	observation_timestamp_usec = Time.get_ticks_usec()
-	auxiliary_observations = _input.capture_into(observed_body, observation_timestamp_usec)
+	_tracking._sample()
+	auxiliary_observations = _tracking._write_diagnostics(observed_body, observation_timestamp_usec)
 	_report_steam_frame_observation_changes()
 	body_observation_ready.emit(
 		observed_body,

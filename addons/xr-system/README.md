@@ -1,13 +1,23 @@
 # XR system
 
-`BodyPipeline` captures input once at process priority −100. Its
-`observed_body` holds the raw tracking-space joints for input, diagnostics
-and recording. There is no completed-body signal or second tracker.
+`BodyPipeline` samples the view and both hands once at process priority −100.
+The players read the camera pose and two private XRHandTracker snapshots
+from `tracking/tracking_inputs.gd`. TunnelVR uses the view directly. RenIK
+converts the view to an anatomical head target and uses the wrist targets.
+Finger links are mapped by hand joint and actual parent bone on each rig.
+
+The stick view and frame export use the XRBodyTracker diagnostic copy.
+Editing that copy has no effect on player poses. The old three-point
+`PF_setlocalbodyobservation` hook has been removed.
 
 `PF_initlocalplayer()` prepares the selected local humanoid skeleton once.
-`_reset_renik()` creates a fresh solver from those dimensions at startup,
-after a network spawn or when the user presses **Reset RenIK**. The solver
-is top-level so moving the player cannot move its planted targets.
+Stand upright and press **Reset RenIK** to fit the model and solver to the
+tracked Head joint height above the playspace floor. This uses the authored
+Head rest height on every reset. It preserves measured finger lengths and
+leaves XR world scale unchanged. Missing head tracking keeps the previous
+fit. The fit lasts for the session and survives network spawning. The
+existing avatar configuration sends it to peers and the live doppelgänger.
+The solver is top-level so moving the player cannot move its planted targets.
 
 In solo mode `PlayerAvatars` calls `PF_processlocalavatarposition(delta)`.
 In networking mode `PlayerFrameLocal` calls it before sampling the existing
@@ -17,7 +27,7 @@ player motion from local hip motion and fits finger joint offsets once and appli
 Missing head or hand inputs leave the previous pose in place. The three-point
 avatar reads the observations directly. Remote players replay animation tracks.
 
-`tracking/openxr_body_input.gd` reads the headset and standard OpenXR
+`tracking/tracking_inputs.gd` reads the headset and standard OpenXR
 hand tracking. When hand tracking is unavailable, the controller-mounted
 XR Tools hand models supply inferred wrist and finger poses. Their animation
 trees run before capture. The controller grips remain auxiliary observations.
