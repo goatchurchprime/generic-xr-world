@@ -17,7 +17,10 @@ directly to the hands. The skin has three visible digits per hand. Thumb,
 index and middle track their human counterparts. The palm and fingers were
 straightened in the bind pose and the left middle and right index knuckles
 restored after reparenting. Ring and little bones have no skin weights.
-The tail, hip feathers, ears, arm feathers, crest and cheeks use local springs. The import scale of 2.1 places the eyes at about
+The long wing feathers attach to the forearms so wrist roll does not turn
+them across the palms. The eight arm chains use `ArmFeatherSprings` with
+10% influence to limit the twist contributed by each joint. The tail, hip
+feathers, ears, crest and cheeks keep their own `TaliValiSprings` settings. The import scale of 2.1 places the eyes at about
 1.58 m. The skin retains its extra hock joints. RenIK solves from knee
 to ankle using the existing hock option.
 
