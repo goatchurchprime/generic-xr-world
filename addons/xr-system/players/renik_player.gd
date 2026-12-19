@@ -22,6 +22,7 @@ const _FINGERS := {
 	"LittleDistal": XRHandTracker.HAND_JOINT_PINKY_FINGER_PHALANX_DISTAL,
 }
 
+@onready var _nameplate: Label3D = $Model/Armature/GeneralSkeleton/BoneAttachment3D/NameplateLabel3D
 @onready var _skeleton: Skeleton3D = $Model/Armature/GeneralSkeleton
 var _finger_links: Array[Dictionary] = [{}, {}]
 var _sized_bones: Dictionary = {}
@@ -47,6 +48,7 @@ var _rotations: _Rotations
 
 
 func _ready() -> void:
+	_nameplate.text = playername()
 	# Profile order is independent of imported bone indices. Springs stay local.
 	var profile := SkeletonProfileHumanoid.new()
 	var names := []
@@ -249,6 +251,8 @@ func _apply_fingers(hand: XRHandTracker, links: Dictionary) -> void:
 
 func PF_getavatarconfiguration(only_if_updated: bool) -> Variant:
 	var current: String = playername()
+	if _nameplate.text != current:
+		_nameplate.text = current
 	if only_if_updated:
 		if not _configuration_changed and _last_sent_name == current:
 			return null
@@ -275,6 +279,7 @@ func PF_applyavatarconfiguration(configuration: Dictionary) -> void:
 	assert(body_scale > 0.0)
 	$Model.scale = Vector3.ONE * body_scale
 	set_meta(&"avatar_name", configuration["playername"])
+	_nameplate.text = playername()
 	var bone_positions: Dictionary = configuration["bone_positions"]
 	# Dropping a previous override restores that link to its authored length.
 	for bone: int in _sized_bones:

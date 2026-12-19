@@ -39,6 +39,16 @@ func _run() -> void:
 	await sender.PlayerConnections._on_Doppelganger_toggled(true)
 	await process_frame
 	var double: Node3D = sender.doppelgangernode
+	var local_tag := player.find_child("NameplateLabel3D") as Label3D
+	var tag := double.find_child("NameplateLabel3D") as Label3D
+	var camera := origin.get_node("XRCamera3D") as Camera3D
+	var reflection := main.get_node("LocalPoseMirror/ReflectionView/Camera3D") as Camera3D
+	if not local_tag or not tag or local_tag.layers & camera.cull_mask or not local_tag.layers & reflection.cull_mask:
+		return _fail("Local nameplate should only appear in the mirror")
+	if not tag.layers & camera.cull_mask or tag.text != player.playername() or not tag.is_visible_in_tree():
+		return _fail("Doppelganger nameplate missing or incorrect")
+	if not tag.fixed_size or not tag.no_depth_test or tag.billboard != BaseMaterial3D.BILLBOARD_ENABLED:
+		return _fail("Nameplate must stay legible through geometry and at distance")
 	var receiver := double.get_node("PlayerFrame")
 	var audio: Node = receiver.findaudioplayer()
 	if not audio or receiver.get_node("TwoVoipSpeaker").audioplayeropus != audio:

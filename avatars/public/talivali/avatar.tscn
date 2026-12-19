@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://addons/xr-system/players/nameplate.tscn" id="nameplate"]
 [ext_resource type="PackedScene" path="res://avatars/public/talivali/model.glb" id="1_avatar"]
 [ext_resource type="Script" uid="uid://be7g2s42n6hkf" path="res://addons/xr-system/players/renik_player.gd" id="2_retargeter"]
 [ext_resource type="Script" uid="uid://drpkj22mv8a6h" path="res://addons/steam_spatial/audio_stream_q_player_3d.gd" id="3_cks1b"]
@@ -13,6 +14,9 @@ metadata/avatar_name = "TaliVali"
 [node name="BoneAttachment3D" type="BoneAttachment3D" parent="Model/Armature/GeneralSkeleton"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5529687e-09, 1.5735265, -0.027173154)
 bone_name = "Head"
+
+[node name="NameplateLabel3D" parent="Model/Armature/GeneralSkeleton/BoneAttachment3D" instance=ExtResource("nameplate")]
+position = Vector3(0, 0.32, 0)
 
 [node name="AudioStreamPlayer" type="Node3D" parent="Model/Armature/GeneralSkeleton/BoneAttachment3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.07098669)

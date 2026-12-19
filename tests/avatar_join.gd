@@ -84,19 +84,33 @@ func _run() -> void:
 	var snapshot: Dictionary = frame.datafornewconnectedplayer(false)
 	if snapshot.avatarconfiguration.playername != local.playername() or snapshot.avatarsceneresource != local.scene_file_path:
 		return _fail("Join snapshot lost name or scene")
-	await create_timer(0.6).timeout
+	# Avatar loading and clock setup can take different times on the two peers.
+	var expected_x := -2.5 if host else 3.25
+	var expected_name := "Guest2" if host else "Host2"
+	deadline = Time.get_ticks_msec() + 3000
+	while is_instance_valid(remote) and Time.get_ticks_msec() < deadline:
+		if is_equal_approx(remote.position.x, expected_x) and remote.playername() == expected_name \
+				and frame.doppelgangernode.playername() == local.playername():
+			break
+		await process_frame
+	if not is_instance_valid(remote):
+		return _fail("Peer left before the streamed pose and name arrived")
 	if remote.get_node("PlayerFrame")._received_count < 2:
 		return _fail("Missing live poses after join")
-	if not is_equal_approx(remote.position.x, -2.5 if host else 3.25):
+	if not is_equal_approx(remote.position.x, expected_x):
 		return _fail("Missing streamed playspace change: " + str(remote.position))
 	if not frame.doppelgangernode.transform.is_equal_approx(anchor):
 		return _fail("Doppelganger followed network spawn or stick motion")
-	if frame.doppelgangernode.playername() != local.playername() or remote.playername() != ("Guest2" if host else "Host2"):
+	if frame.doppelgangernode.playername() != local.playername() or remote.playername() != expected_name:
 		return _fail("Pending rename did not reach both recipients")
+	for avatar in [local, remote, frame.doppelgangernode]:
+		var tag := avatar.find_child("NameplateLabel3D") as Label3D
+		if not tag or tag.text != avatar.playername():
+			return _fail("Stale nameplate after rename on " + avatar.name)
 	if full_body and initial.bone_positions != frame.doppelgangernode.PF_getavatarconfiguration(false).bone_positions:
 		return _fail("Doppelganger finger offsets differ")
 	print("PASS ", args[0], " late join and live doppelganger")
-	await create_timer(0.6 if host else 0.1).timeout
+	await create_timer(1.8 if host else 1.0).timeout
 	quit(0)
 
 

@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://c7b3n1cur6s7x"]
 
+[ext_resource type="PackedScene" path="res://addons/xr-system/players/nameplate.tscn" id="nameplate"]
 [ext_resource type="Script" uid="uid://dv6q78pha2w1" path="res://addons/xr-system/players/three_point_player.gd" id="2"]
 [ext_resource type="PackedScene" uid="uid://egvbmkpm3sy0" path="res://addons/steam_spatial/audio_stream_q_player_3d.tscn" id="2_eqqcc"]
 [ext_resource type="PackedScene" uid="uid://dhaqth6q5yw4n" path="res://addons/godot-xr-tools/hands/model/hand_l.gltf" id="7_s2tnc"]
@@ -48,11 +49,8 @@ transform = Transform3D(0.9, 0, 0, 0, 1, 0, 0, 0, 0.98, 0, -0.051, 0.085)
 mesh = SubResource("3")
 material = SubResource("4")
 
-[node name="NameplateLabel3D" type="Label3D" parent="HeadCam" unique_id=1906792031]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.162971, 0)
-pixel_size = 0.002
-billboard = 1
-text = "<name>"
+[node name="NameplateLabel3D" parent="HeadCam" instance=ExtResource("nameplate")]
+position = Vector3(0, 0.163, 0)
 
 [node name="AudioStreamPlayer" parent="HeadCam" unique_id=1830244398 instance=ExtResource("2_eqqcc")]
 max_polyphony = 1

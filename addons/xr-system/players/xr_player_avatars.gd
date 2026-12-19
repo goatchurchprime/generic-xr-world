@@ -97,6 +97,11 @@ func _select_at_startup() -> void:
 			visual.layers = head.layers
 	else:
 		head.visible = false
+	# The full-body tag is on the head bone attachment, outside the mesh.
+	var tag := local_player.find_child("NameplateLabel3D") as Label3D
+	if tag:
+		tag.layers = head.layers
+		tag.visible = head.visible
 	# The stationary portion of a split head follows the same visibility rules.
 	var detail := head.get_node_or_null("../HeadDetail") as VisualInstance3D
 	if detail:
