@@ -13,7 +13,11 @@ changes when redistributing the model or a build that includes it.
 ## Changes in GenericXR
 
 The rig uses Godot humanoid names and a root bone, with fingers parented
-directly to the hands. The import scale of 2.1 places the eyes at about
+directly to the hands. The skin has three visible digits per hand. Thumb,
+index and middle track their human counterparts. The palm and fingers were
+straightened in the bind pose and the left middle and right index knuckles
+restored after reparenting. Ring and little bones have no skin weights.
+The tail, hip feathers, ears, arm feathers, crest and cheeks use local springs. The import scale of 2.1 places the eyes at about
 1.58 m. The skin retains its extra hock joints. RenIK solves from knee
 to ankle using the existing hock option.
 
@@ -31,5 +35,6 @@ shapes used in the source avatar's fifteen speech slots. The source maps
 TH and SS to `ff` and OU to `oh`. The neutral `sil` shape has no offsets.
 The original slot order is
 `sil pp ff ff dd kk ch ff nn rr aa ee ih oh oh`.
-These targets are available for future animation. The body solver does
-not drive them.
+The player drives `aa` from twice the microphone level, clamped to 0–1.
+This is a mouth opening estimate. It does not classify speech sounds.
+The other targets remain available for later use.

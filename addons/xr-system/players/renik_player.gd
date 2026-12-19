@@ -24,6 +24,8 @@ const _FINGERS := {
 
 @onready var _nameplate: Label3D = $Model/Armature/GeneralSkeleton/BoneAttachment3D/NameplateLabel3D
 @onready var _skeleton: Skeleton3D = $Model/Armature/GeneralSkeleton
+var _aa_mesh: MeshInstance3D
+var _aa_index := -1
 var _finger_links: Array[Dictionary] = [{}, {}]
 var _sized_bones: Dictionary = {}
 var _configuration_changed := true
@@ -48,6 +50,10 @@ var _rotations: _Rotations
 
 
 func _ready() -> void:
+	if scene_file_path == "res://avatars/public/talivali/avatar.tscn":
+		_aa_mesh = _skeleton.get_node("HeadMesh")
+		_aa_index = _aa_mesh.find_blend_shape_by_name(&"aa")
+		assert(_aa_index >= 0)
 	_nameplate.text = playername()
 	# Profile order is independent of imported bone indices. Springs stay local.
 	var profile := SkeletonProfileHumanoid.new()
@@ -197,6 +203,10 @@ func _wrist_target(hand: XRHandTracker) -> Variant:
 func PF_processlocalavatarposition(delta: float) -> void:
 	if not is_instance_valid(_solver):
 		return
+	var twovoipmic = get_node_or_null("/root/Main/XRMultiplayerSystem/Viewport/NetworkGateway/VBox/PlayerConnections/VBox/RecordingFeature/TwoVoipMic")
+	if _aa_mesh:
+		var amplitude: float = twovoipmic.last_chunkmax if twovoipmic else 0.0
+		_aa_mesh.set_blend_shape_value(_aa_index, clampf(amplitude * 2.0, 0.0, 1.0))
 	var space := arvrorigin.global_transform.orthonormalized()
 	global_transform = space
 	var head: Variant = _head_target()
@@ -219,7 +229,6 @@ func PF_processlocalavatarposition(delta: float) -> void:
 	_apply_fingers(_inputs._hands[0], _finger_links[0])
 	_apply_fingers(_inputs._hands[1], _finger_links[1])
 
-	var twovoipmic = get_node_or_null("/root/Main/XRMultiplayerSystem/Viewport/NetworkGateway/VBox/PlayerConnections/VBox/RecordingFeature/TwoVoipMic")
 	if twovoipmic:
 		var jaw := _skeleton.find_bone("jaw")
 		if jaw >= 0:
@@ -309,15 +318,18 @@ func _build_finger_links() -> void:
 
 
 func PF_capturepose() -> Dictionary:
-	return {
+	var pose := {
 		"playspace": transform,
 		"visible": visible,
 		"hips": _skeleton.get_bone_pose_position(_hips),
 		"rotations": _rotations._capture(),
 	}
+	if _aa_mesh:
+		pose.aa = _aa_mesh.get_blend_shape_value(_aa_index)
+	return pose
 
 
-# Playspace, hips, visibility byte, then the skeleton in profile order.
+# Playspace, hips, visibility byte, profile rotations and (TaliVali only) AA.
 const _HIPS_OFFSET := _Rotations._TRANSFORM_BYTES
 const _VISIBLE_OFFSET := _HIPS_OFFSET + _Rotations._VECTOR_BYTES
 const _BONES_OFFSET := _VISIBLE_OFFSET + 1
@@ -325,16 +337,18 @@ const _BONES_OFFSET := _VISIBLE_OFFSET + 1
 
 func PF_encodepose(pose: Dictionary, _force_keyframe := false) -> PackedByteArray:
 	var packet := PackedByteArray()
-	packet.resize(_BONES_OFFSET + _rotations._byte_count())
+	packet.resize(_BONES_OFFSET + _rotations._byte_count() + int(_aa_mesh != null))
 	_Rotations._write_transform(packet, 0, pose.playspace)
 	_Rotations._write_vector(packet, _HIPS_OFFSET, pose.hips)
 	packet[_VISIBLE_OFFSET] = int(pose.visible)
 	_Rotations._pack(packet, _BONES_OFFSET, pose.rotations)
+	if _aa_mesh:
+		packet[-1] = roundi(clampf(pose.aa, 0.0, 1.0) * 255.0)
 	return packet
 
 
 func PF_decodepose(packet: Variant) -> Variant:
-	if not packet is PackedByteArray or packet.size() != _BONES_OFFSET + _rotations._byte_count():
+	if not packet is PackedByteArray or packet.size() != _BONES_OFFSET + _rotations._byte_count() + int(_aa_mesh != null):
 		return null
 	var playspace := _Rotations._read_transform(packet, 0)
 	var hips := _Rotations._read_vector(packet, _HIPS_OFFSET)
@@ -343,16 +357,22 @@ func PF_decodepose(packet: Variant) -> Variant:
 	var rotations: Variant = _rotations._unpack(packet, _BONES_OFFSET)
 	if rotations == null:
 		return null
-	return {"playspace": playspace, "hips": hips, "visible": bool(packet[_VISIBLE_OFFSET]), "rotations": rotations}
+	var pose := {"playspace": playspace, "hips": hips, "visible": bool(packet[_VISIBLE_OFFSET]), "rotations": rotations}
+	if _aa_mesh:
+		pose.aa = packet[-1] / 255.0
+	return pose
 
 
 func PF_interpolatepose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
-	return {
+	var pose := {
 		"playspace": a.playspace.interpolate_with(b.playspace, t),
 		"visible": a.visible if t < 1.0 else b.visible,
 		"hips": a.hips.lerp(b.hips, t),
 		"rotations": _Rotations._interpolate(a.rotations, b.rotations, t),
 	}
+	if _aa_mesh:
+		pose.aa = lerpf(a.aa, b.aa, t)
+	return pose
 
 
 func PF_applypose(pose: Dictionary) -> void:
@@ -360,6 +380,8 @@ func PF_applypose(pose: Dictionary) -> void:
 	visible = pose.visible
 	_skeleton.set_bone_pose_position(_hips, pose.hips)
 	_rotations._apply(pose.rotations)
+	if _aa_mesh:
+		_aa_mesh.set_blend_shape_value(_aa_index, pose.aa)
 
 
 func PF_doppelgangerpose(pose: Dictionary, initial_pose: Dictionary) -> Dictionary:

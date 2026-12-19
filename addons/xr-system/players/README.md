@@ -25,6 +25,8 @@ and a head audio attachment. TunnelVR keeps its own camera and hand hierarchy.
 - `PF_encodepose(pose, force_keyframe)` writes a single PackedByteArray.
   Each transform uses 12 float32 values in basis-column and origin order.
   RenIK writes playspace, hips position, a visibility byte and bone rotations.
+  TaliVali appends one unsigned byte for the `aa` blend shape (0–255).
+  Both peers must use the updated TaliVali format, including for join snapshots.
   TunnelVR writes playspace, head, left and right hands, float32 mouth opening,
   a visibility byte and left then right finger rotations. Each joint still uses
   six bytes. Every sample is independent, including join snapshots.
@@ -55,7 +57,8 @@ To test a late join, run Godot twice from the project directory with
 `--headless --xr-mode off --audio-driver Dummy --max-fps 60 --script res://tests/avatar_join.gd`.
 Append `-- host 34001` to the first command and `-- join 34001` to the second
 when the host prints READY. Both instances use loopback ENet and a local
-doppelgänger.
+doppelgänger. Add `--talivali` after the port on both instances to check
+AA during speech, on join and after returning to silence.
 
 To measure the serialized pose stream, run Godot with
 `--headless --xr-mode off --audio-driver Dummy --max-fps 90 --script res://tests/pose_bandwidth.gd`.

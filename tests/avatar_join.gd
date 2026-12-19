@@ -10,10 +10,11 @@ func _run() -> void:
 	var host := args[0] == "host"
 	var port := int(args[1])
 	var full_body := host != args.has("--tunnel-host")
+	var tali := args.has("--talivali")
 	var display_name := "Host" if host else "Guest"
 	var main := (load("res://MainNetworking.tscn") as PackedScene).instantiate()
 	var players := main.get_node("PlayerAvatars")
-	players._startup_scene = players._TEST_KUN if full_body else ""
+	players._startup_scene = (players._TALIVALI if tali else players._TEST_KUN) if full_body else ""
 	root.add_child(main)
 	for i in 12:
 		await process_frame
@@ -29,6 +30,10 @@ func _run() -> void:
 		main.get_node("XRSystem/BaseXRPanel/Background/Margin/Rows/ResetRenIK").pressed.emit()
 	else:
 		local.get_node("HeadCam/NameplateLabel3D").text = display_name
+	var mic := pc.get_node("VBox/RecordingFeature/TwoVoipMic")
+	if tali and full_body:
+		mic.set_process(false)
+		mic.last_chunkmax = 0.25
 	await pc._on_Doppelganger_toggled(true)
 	await create_timer(0.3).timeout
 	var anchor: Transform3D = frame.doppelgangernode.transform
@@ -45,6 +50,12 @@ func _run() -> void:
 			if not local._sized_bones.has(bone) or initial.bone_positions[key].is_equal_approx(
 					local._skeleton.get_bone_rest(bone).origin):
 				return _fail("Redundant offset " + key)
+	if tali and full_body:
+		var until := Time.get_ticks_msec() + 2000
+		while absf(frame.doppelgangernode.PF_capturepose().aa - 0.5) > 0.003:
+			if Time.get_ticks_msec() >= until:
+				return _fail("Missing doppelganger AA")
+			await process_frame
 	if host:
 		peer.set_bind_ip("127.0.0.1")
 		if peer.create_server(port) != OK:
@@ -67,6 +78,8 @@ func _run() -> void:
 	var remote: Node = pc.RemotePlayers[0]
 	if remote.get_node("PlayerFrame")._initial_pose == null:
 		return _fail("Join snapshot failed to decode")
+	if tali and not full_body and absf(remote.get_node("PlayerFrame")._initial_pose.aa - 0.5) > 0.003:
+		return _fail("Missing AA on join")
 	if remote.playername() != ("Guest" if host else "Host"):
 		return _fail("Wrong name on join: " + remote.playername())
 	if not full_body:
@@ -75,6 +88,8 @@ func _run() -> void:
 			return _fail("Missing late-join calibration")
 	await create_timer(0.3).timeout
 	var origin := main.get_node("XRSystem/XROrigin3D") as Node3D
+	if tali and full_body:
+		mic.last_chunkmax = 0.0
 	origin.position.x = 3.25 if host else -2.5
 	# Make a join snapshot in the same frame as a rename, before the live poll.
 	if full_body:
@@ -91,7 +106,8 @@ func _run() -> void:
 	while is_instance_valid(remote) and Time.get_ticks_msec() < deadline:
 		if is_equal_approx(remote.position.x, expected_x) and remote.playername() == expected_name \
 				and frame.doppelgangernode.playername() == local.playername():
-			break
+			if not tali or (frame.doppelgangernode if full_body else remote).PF_capturepose().aa <= 0.003:
+				break
 		await process_frame
 	if not is_instance_valid(remote):
 		return _fail("Peer left before the streamed pose and name arrived")
@@ -99,6 +115,10 @@ func _run() -> void:
 		return _fail("Missing live poses after join")
 	if not is_equal_approx(remote.position.x, expected_x):
 		return _fail("Missing streamed playspace change: " + str(remote.position))
+	if tali:
+		var speaking: Node = frame.doppelgangernode if full_body else remote
+		if speaking.PF_capturepose().aa > 0.003:
+			return _fail("AA did not return to silence")
 	if not frame.doppelgangernode.transform.is_equal_approx(anchor):
 		return _fail("Doppelganger followed network spawn or stick motion")
 	if frame.doppelgangernode.playername() != local.playername() or remote.playername() != expected_name:

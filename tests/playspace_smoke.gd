@@ -62,6 +62,18 @@ func _run() -> void:
 	print("Steam Audio voice, panning ", audio.panning_strength, ", HRTF blend ", audio.steam_hrtf.spatial_blend)
 	if player.has_node("Model"):
 		var skin := player.get_node("Model/Armature/GeneralSkeleton") as Skeleton3D
+		if player.scene_file_path == "res://avatars/public/talivali/avatar.tscn":
+			for side in ["Left", "Right"]:
+				var wrist := skin.get_bone_global_rest(skin.find_bone(side + "Hand"))
+				for digit in ["Index", "Middle"]:
+					var knuckle := skin.find_bone(side + digit + "Proximal")
+					var base := wrist.affine_inverse() * skin.get_bone_global_rest(knuckle)
+					if base.origin.y < 0.09 or absf(base.origin.z) > 0.015:
+						return _fail("Misplaced knuckle " + side + digit)
+					for link in ["Intermediate", "Distal"]:
+						var offset := skin.get_bone_rest(skin.find_bone(side + digit + link)).origin
+						if offset.normalized().dot(Vector3.UP) < 0.99:
+							return _fail("Curled bind pose " + side + digit + link)
 		var mesh := "Head" if skin.has_node("Head") else "HeadMesh"
 		var local_head := skin.get_node(mesh) as MeshInstance3D
 		var remote_head := double.get_node(player.get_path_to(local_head)) as MeshInstance3D
@@ -106,6 +118,9 @@ func _check_midpoint(player: Node3D, double: Node3D) -> bool:
 	var b: Dictionary = player.PF_capturepose()
 	b.playspace.origin.x += 2.0
 	b.visible = not a.visible
+	if a.has("aa"):
+		a.aa = 0.0
+		b.aa = 1.0
 	var groups := ["rotations"] if a.has("hips") else ["left_fingers", "right_fingers"]
 	if a.has("hips"):
 		b.hips.y += 0.2
@@ -134,6 +149,9 @@ func _check_midpoint(player: Node3D, double: Node3D) -> bool:
 	var expected_bytes := 61 if b.has("hips") else 197
 	for key in groups:
 		expected_bytes += b[key].size() * 6
+	var last_rotation := expected_bytes - 1
+	if a.has("aa"):
+		expected_bytes += 1
 	if packet.size() != expected_bytes or double.PF_decodepose(packet.slice(1)) != null:
 		return false
 	var broken := packet.duplicate()
@@ -141,13 +159,15 @@ func _check_midpoint(player: Node3D, double: Node3D) -> bool:
 	if double.PF_decodepose(broken) != null:
 		return false
 	broken = packet.duplicate()
-	broken[broken.size() - 1] |= 0x80
+	broken[last_rotation] |= 0x80
 	if double.PF_decodepose(broken) != null:
 		return false
 	var decoded: Dictionary = double.PF_decodepose(bytes_to_var(var_to_bytes(packet)))
 	var snapshot: Dictionary = double.PF_decodepose(bytes_to_var(var_to_bytes(player.PF_encodepose(a, true))))
 	double.PF_applypose(double.PF_interpolatepose(snapshot, decoded, 0.5))
 	var result: Dictionary = double.PF_capturepose()
+	if a.has("aa") and not is_equal_approx(result.aa, 0.5):
+		return false
 	if result.visible != a.visible or not is_equal_approx(result.playspace.origin.x, a.playspace.origin.x + 1.0):
 		return false
 	for key in groups:
