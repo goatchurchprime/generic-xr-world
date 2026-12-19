@@ -3,7 +3,7 @@
 `xr_player_avatars.tscn` uses its first child as the local player.
 `PF_initlocalplayer()` prepares the local representation. Solo mode calls
 `PF_processlocalavatarposition(delta)` once per frame. Networking delegates
-that call to `PlayerFrameLocal` immediately before recording animation tracks.
+that call to `PlayerFrameLocal` before sampling a complete pose.
 
 - [Test-Kun](assets/test_kun/README.md) is a built-in full-body option. Its local solver
   follows head and hand targets and generates foot placement. RenIK solves
@@ -12,20 +12,33 @@ that call to `PlayerFrameLocal` immediately before recording animation tracks.
 - [TaliVali](../../../avatars/public/talivali/README.md) uses the same RenIK player with an extra hock on each leg.
 - `three_point_player.tscn` is the default TunnelVR avatar and follows the observed head and hands directly.
 
-Each full-body scene owns its player script, PlayerAnimation template and head
-audio attachment. Its plain Node3D root contains the imported FBX or GLB as
-an editable child named Model. Keep the track order specific to each avatar.
-TunnelVR keeps its own camera and hand hierarchy.
+Each full-body scene has a plain Node3D root, an editable imported Model child
+and a head audio attachment. TunnelVR keeps its own camera and hand hierarchy.
 
-Both players use tracks 0 and 1 for playspace position and rotation relative
-to PlayerAvatars. The tracked skeleton root never moves the player node.
-TunnelVR converts the anatomical head back to the camera pose for its mesh.
+## Pose playback
 
-Remote avatars replay tracks without initializing a local solver. The live
-doppelgänger starts one metre forward of the initial playspace origin, turned
-180 degrees. It keeps that placement while replaying the other tracks. Stick
-movement lets you inspect it from all sides. Physical movement within the
-playspace still animates it. Toggle it off and on to place it again.
+- `PF_capturepose()` samples the playspace transform relative to PlayerAvatars
+  and visibility. TunnelVR adds head and wrist transforms, 19 rotations per
+  hand and mouth opening. RenIK players add hips translation and local bone
+  rotations in SkeletonProfileHumanoid order, skipping missing bones and eyes,
+  then the optional lowercase jaw. Spring bones stay local.
+- `PF_encodepose(pose, force_keyframe)` writes a single PackedByteArray.
+  Each transform uses 12 float32 values in basis-column and origin order.
+  RenIK writes playspace, hips position, a visibility byte and bone rotations.
+  TunnelVR writes playspace, head, left and right hands, float32 mouth opening,
+  a visibility byte and left then right finger rotations. Each joint still uses
+  six bytes. Every sample is independent, including join snapshots.
+  `PF_decodepose(packet)` restores the complete pose before interpolation.
+  Both peers and recordings must use the same codec and bone order.
+- The networking addon timestamps and queues complete poses.
+  `PF_interpolatepose(a, b, t)` uses one fraction for the entire pose, linear
+  positions and shortest-arc quaternion interpolation. Visibility steps at b.
+- `PF_applypose(pose)` writes the result directly to the remote scene.
+  Bone indices are resolved once per instance. Remote players do not run IK.
+- `PF_doppelgangerpose(pose, initial_pose)` replaces only the playspace
+  transform. The double stays one metre forward of the original playspace,
+  turned 180 degrees. Walk around it with the stick. Physical movement within
+  the playspace still animates it. Toggle it off and on to place it again.
 
 ## Network setup and movement
 
@@ -35,14 +48,22 @@ and the complete set of fitted bone positions that differ from the imported
 rests. Removing an override restores that bone to rest. Hips position is
 animated separately. `PF_getavatarconfiguration(true)` consumes a pending
 change or returns null. A full read with `false` leaves changes pending for
-other peers. Use matching TunnelVR scene versions on both peers and for
-recording playback because removing the old text track shifted the hand tracks.
+other peers. Use matching addon and avatar versions on both peers. Older
+animation-track peers and recordings are incompatible with pose playback.
 
 To test a late join, run Godot twice from the project directory with
 `--headless --xr-mode off --audio-driver Dummy --max-fps 60 --script res://tests/avatar_join.gd`.
 Append `-- host 34001` to the first command and `-- join 34001` to the second
 when the host prints READY. Both instances use loopback ENet and a local
 doppelgänger.
+
+To measure the serialized pose stream, run Godot with
+`--headless --xr-mode off --audio-driver Dummy --max-fps 90 --script res://tests/pose_bandwidth.gd`.
+Append `-- res://avatars/public/talivali/avatar.tscn` to select a scene.
+The doppelganger receives the stream at 10, 15 and 30 Hz for four seconds each.
+The payload size counts only the avatar bytes. The workbench measures the
+serialized frame including the timestamp, sequence and dictionary wrapper.
+Voice, setup messages and network transport overhead are excluded.
 
 ## Local avatar selection
 
@@ -65,7 +86,6 @@ use. Git exclusions do not exclude files from Godot exports.
 
 A private `<id>/avatar.tscn` uses `renik_player.gd`, a humanoid
 `Model/Armature/GeneralSkeleton`, a separate `HeadMesh` for local hiding, a
-head audio attachment and a `PlayerAnimation` template matching its bones.
-Remote players load the same scene path and apply its own animation tracks.
+head audio attachment and humanoid bone names matching the profile above.
 All peers must have the same version of each participating avatar installed
 before connecting. There is no model transfer or account authentication.

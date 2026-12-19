@@ -37,10 +37,15 @@ With no working OpenXR runtime, StartXR falls back to XRSimulator.
 
 The shared RenIK player uses head and wrist targets from OpenXR or the desktop simulator.
 RenIK generates the hips and feet. The player fits finger dimensions once per
-hand and then copies the observed finger rotations. **Reset RenIK** clears
-foot placements and gait history. In either scene, use the local mirror to review the
-pose. Press **K** or use **Export current observed XRBody** in the XR panel
-to save raw tracking input under `user://xrbody_frames`.
+hand and then copies the observed finger rotations. Stand upright and press
+**Reset RenIK** to fit the avatar to the tracked eye height and clear gait history.
+Fly mode keeps the body upright while retaining headset tilt. In either scene,
+use the local mirror to review the pose.
+
+The [player guide](addons/xr-system/players/README.md) describes packed pose
+playback, the doppelganger, bandwidth measurements and late-join tests.
+Use matching player versions on all peers. The packed format is incompatible
+with earlier animation-track and dictionary recordings.
 
 The RenIK tests use Test-Kun when TunnelVR is selected, without saving a new preference.
 Run the walking checks at 60 Hz. Both move the XR origin and check that the

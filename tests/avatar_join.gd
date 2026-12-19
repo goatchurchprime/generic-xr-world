@@ -31,6 +31,7 @@ func _run() -> void:
 		local.get_node("HeadCam/NameplateLabel3D").text = display_name
 	await pc._on_Doppelganger_toggled(true)
 	await create_timer(0.3).timeout
+	var anchor: Transform3D = frame.doppelgangernode.transform
 	var initial: Dictionary = local.PF_getavatarconfiguration(false)
 	if local.PF_getavatarconfiguration(true) != null:
 		return _fail("Idle avatar still publishing")
@@ -64,6 +65,8 @@ func _run() -> void:
 	while frame.bawaitingspawninfofromserver and Time.get_ticks_msec() < deadline:
 		await process_frame
 	var remote: Node = pc.RemotePlayers[0]
+	if remote.get_node("PlayerFrame")._initial_pose == null:
+		return _fail("Join snapshot failed to decode")
 	if remote.playername() != ("Guest" if host else "Host"):
 		return _fail("Wrong name on join: " + remote.playername())
 	if not full_body:
@@ -71,6 +74,8 @@ func _run() -> void:
 		if received.bone_positions.is_empty() or is_equal_approx(received.body_scale, 1.0):
 			return _fail("Missing late-join calibration")
 	await create_timer(0.3).timeout
+	var origin := main.get_node("XRSystem/XROrigin3D") as Node3D
+	origin.position.x = 3.25 if host else -2.5
 	# Make a join snapshot in the same frame as a rename, before the live poll.
 	if full_body:
 		local.set_meta("avatar_name", display_name + "2")
@@ -80,6 +85,12 @@ func _run() -> void:
 	if snapshot.avatarconfiguration.playername != local.playername() or snapshot.avatarsceneresource != local.scene_file_path:
 		return _fail("Join snapshot lost name or scene")
 	await create_timer(0.6).timeout
+	if remote.get_node("PlayerFrame")._received_count < 2:
+		return _fail("Missing live poses after join")
+	if not is_equal_approx(remote.position.x, -2.5 if host else 3.25):
+		return _fail("Missing streamed playspace change: " + str(remote.position))
+	if not frame.doppelgangernode.transform.is_equal_approx(anchor):
+		return _fail("Doppelganger followed network spawn or stick motion")
 	if frame.doppelgangernode.playername() != local.playername() or remote.playername() != ("Guest2" if host else "Host2"):
 		return _fail("Pending rename did not reach both recipients")
 	if full_body and initial.bone_positions != frame.doppelgangernode.PF_getavatarconfiguration(false).bone_positions:

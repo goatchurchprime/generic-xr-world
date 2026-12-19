@@ -6,26 +6,29 @@ from `tracking/tracking_inputs.gd`. TunnelVR uses the view directly. RenIK
 converts the view to an anatomical head target and uses the wrist targets.
 Finger links are mapped by hand joint and actual parent bone on each rig.
 
-The stick view and frame export use the XRBodyTracker diagnostic copy.
+The stick view uses the XRBodyTracker diagnostic copy.
 Editing that copy has no effect on player poses. The old three-point
 `PF_setlocalbodyobservation` hook has been removed.
 
 `PF_initlocalplayer()` prepares the selected local humanoid skeleton once.
 Stand upright and press **Reset RenIK** to fit the model and solver to the
-tracked Head joint height above the playspace floor. This uses the authored
-Head rest height on every reset. It preserves measured finger lengths and
+tracked eye height above the playspace floor. Each reset uses the unscaled
+rest midpoint of the avatar’s eye bones. For rigs without a recognized pair,
+place a Marker3D named `EyeCentre` under the Head bone’s `BoneAttachment3D`.
+The offset from the eyes to the Head target rotates with the view and scales
+with the model. The solved head can still deviate from that target. Reset preserves measured finger lengths and
 leaves XR world scale unchanged. Missing head tracking keeps the previous
 fit. The fit lasts for the session and survives network spawning. The
 existing avatar configuration sends it to peers and the live doppelgänger.
 The solver is top-level so moving the player cannot move its planted targets.
 
 In solo mode `PlayerAvatars` calls `PF_processlocalavatarposition(delta)`.
-In networking mode `PlayerFrameLocal` calls it before sampling the existing
-animation tracks. Full-body avatars pass world-space head and wrist
+In networking mode `PlayerFrameLocal` calls it before sampling the complete
+pose. Full-body avatars pass world-space head and wrist
 transforms to RenIK. Each copies the pose directly to the skin, separates
 player motion from local hip motion and fits finger joint offsets once and applies their rotations each frame.
 Missing head or hand inputs leave the previous pose in place. The three-point
-avatar reads the observations directly. Remote players replay animation tracks.
+avatar reads the observations directly. Remote players interpolate complete poses.
 
 `tracking/tracking_inputs.gd` reads the headset and standard OpenXR
 hand tracking. When hand tracking is unavailable, the controller-mounted
@@ -56,7 +59,7 @@ left (port), green for `-X`/anatomical right (starboard), dark gray for
 input rather than rotate it into a visually pleasing pose.
 
 `BodyDebugViews/ObservedBody` shows the captured joints. The avatar
-shows the solved pose. The panel exports only the observed joints.
+shows the solved pose.
 
 Optional UI-producing components expose `SubViewport` nodes through the
 `xr_hand_panels` group. The controller-mounted presenter discovers that group,

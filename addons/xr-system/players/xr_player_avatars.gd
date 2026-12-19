@@ -119,19 +119,9 @@ func _process(delta: float) -> void:
 		local_player.PF_processlocalavatarposition(delta)
 
 
-# Both animation templates start with the player's playspace position and rotation.
-static func _place_doppelganger(frame: Dictionary, offset: float) -> void:
-	const POSITION := NCONSTANTS.CFI_ANIMTRACKS
-	const ROTATION := NCONSTANTS.CFI_ANIMTRACKS + 1
-	if frame.has(NCONSTANTS.CFI_TIMESTAMP):
-		frame[NCONSTANTS.CFI_TIMESTAMP] += offset
-	# Only the initial snapshot lacks a previous timestamp. Leave its placement
-	# keys in the replay animation while new body and hand keys keep arriving.
-	if frame.has(NCONSTANTS.CFI_TIMESTAMPPREV):
-		frame[NCONSTANTS.CFI_TIMESTAMPPREV] += offset
-		frame.erase(POSITION)
-		frame.erase(ROTATION)
-		return
-	var facing: Quaternion = frame[ROTATION]
-	frame[POSITION] += facing * Vector3.FORWARD
-	frame[ROTATION] = facing * Quaternion(Vector3.UP, PI)
+# Anchor locomotion once. Room-scale motion remains in the head, hands or hips.
+static func _place_doppelganger(pose: Dictionary, initial_pose: Dictionary) -> Dictionary:
+	var placed := pose.duplicate()
+	var origin: Transform3D = initial_pose.playspace
+	placed.playspace = origin * Transform3D(Basis(Vector3.UP, PI), Vector3.FORWARD)
+	return placed

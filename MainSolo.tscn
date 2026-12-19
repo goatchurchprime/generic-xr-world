@@ -3,7 +3,6 @@
 [ext_resource type="PackedScene" uid="uid://spcaqvje838e" path="res://addons/xr-system/xr_system.tscn" id="1_xr"]
 [ext_resource type="PackedScene" uid="uid://bsv2ekt37siff" path="res://addons/xr-system/players/xr_player_avatars.tscn" id="2_players"]
 [ext_resource type="PackedScene" uid="uid://bfb0i6rif4hr7" path="res://World/WorldFrame.tscn" id="2_world"]
-[ext_resource type="Script" uid="uid://dd81kkuxvfusw" path="res://main_solo.gd" id="4_main_solo"]
 [ext_resource type="PackedScene" path="res://World/LocalPoseMirror.tscn" id="5_pose_mirror"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_xq1fw"]
@@ -32,7 +31,6 @@ render_priority = 0
 shader = SubResource("Shader_mirror")
 
 [node name="Main" type="Node3D" unique_id=1912857606]
-script = ExtResource("4_main_solo")
 
 [node name="XRSystem" parent="." unique_id=1953731950 instance=ExtResource("1_xr")]
 

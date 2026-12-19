@@ -1,14 +1,62 @@
-[gd_scene load_steps=3 format=3 uid="uid://d354utuwhx0bo"]
+[gd_scene load_steps=7 format=3 uid="uid://d354utuwhx0bo"]
 
 [ext_resource type="Script" uid="uid://bee1p0jtt3pu7" path="res://addons/xr-networking/xr_multiplayer_system.gd" id="1_34mke"]
 [ext_resource type="PackedScene" uid="uid://cfmoahalri06d" path="res://addons/player-networking/NetworkGateway.tscn" id="1_m0t3x"]
 [ext_resource type="PackedScene" uid="uid://b7vcml01kp36x" path="res://addons/xr-networking/clientinfoui.tscn" id="4_esyie"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBox_off"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.09, 0.13, 0.19, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.48, 0.57, 0.68, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_hover"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.16, 0.24, 0.34, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.8, 0.9, 1, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_on"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.25, 0.95, 0.73, 1)
+border_width_left = 8
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.03, 0.28, 0.23, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
 [node name="XRMultiplayerSystem" type="Node3D" unique_id=873523670]
 script = ExtResource("1_34mke")
 
 [node name="Viewport" type="SubViewport" parent="." unique_id=1080310069 groups=["xr_hand_panels"]]
-size = Vector2i(650, 400)
+size = Vector2i(692, 492)
 
 [node name="NetworkGateway" parent="Viewport" unique_id=407170005 instance=ExtResource("1_m0t3x")]
 offset_right = 692.0
@@ -46,8 +94,16 @@ layout_mode = 2
 
 [node name="WebRTCConnect" type="Button" parent="GoodUI/Control/VBoxTop/HBox" unique_id=1844146457]
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.025, 0.09, 0.13, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.025, 0.09, 0.13, 1)
+theme_override_styles/normal = SubResource("StyleBox_off")
+theme_override_styles/hover = SubResource("StyleBox_hover")
+theme_override_styles/pressed = SubResource("StyleBox_on")
+theme_override_styles/hover_pressed = SubResource("StyleBox_on")
 toggle_mode = true
-text = "WebRTCConnect"
+text = "WebRTC Connect"
 
 [node name="Label" type="Label" parent="GoodUI/Control/VBoxTop/HBox" unique_id=812135162]
 layout_mode = 2

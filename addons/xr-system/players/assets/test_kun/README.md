@@ -24,6 +24,6 @@ of those blend shapes.
 
 `test_kun_avatar.tscn` owns the animation track template used by both
 main scenes. A local instance creates a manual RenIK solver. Remote
-instances apply the avatar configuration and replay the transmitted tracks.
+instances apply the avatar configuration and interpolate the transmitted poses.
 The original arm and leg lengths stay fixed. Each hand fits its 15 mapped
 finger joint offsets on the first complete observation.

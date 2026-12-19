@@ -163,10 +163,10 @@ func _run() -> void:
 		quit(1)
 		return
 	var fitted: Dictionary = local_player.PF_getavatarconfiguration(true)
-	var head_height := body.get_joint_transform(XRBodyTracker.JOINT_HEAD).origin.y
-	var expected_scale := head_height / skin.get_bone_global_rest(skin.find_bone("Head")).origin.y
+	var camera := origin.get_node("XRCamera3D") as XRCamera3D
+	var expected_scale: float = camera.position.y / local_player._rest_eye_height
 	if not is_equal_approx(fitted.body_scale, expected_scale):
-		push_error("Panel reset did not fit standing height")
+		push_error("Panel reset did not fit standing eye height")
 		quit(1)
 		return
 	button.pressed.emit()

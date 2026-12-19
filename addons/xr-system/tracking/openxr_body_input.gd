@@ -1,6 +1,6 @@
 extends "res://addons/xr-system/tracking/tracking_inputs.gd"
 
-## Diagnostic projection for the stick view and frame export.
+## Diagnostic projection for the stick view.
 const _VIEW_TO_XRBODY_NECK := Transform3D(
 	Basis(Quaternion(0.000223, 0.991428, -0.130651, 0.000139)),
 	Vector3(-0.000897, -0.159028, 0.088910)

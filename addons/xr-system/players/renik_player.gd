@@ -1,5 +1,7 @@
 extends Node3D
 
+const _Rotations = preload("res://addons/xr-system/players/pose_rotations.gd")
+
 ## Local RenIK solve and networked humanoid pose.
 const _Inputs = preload("res://addons/xr-system/tracking/tracking_inputs.gd")
 const _FINGERS := {
@@ -25,6 +27,8 @@ var _finger_links: Array[Dictionary] = [{}, {}]
 var _sized_bones: Dictionary = {}
 var _configuration_changed := true
 var _applied_body_scale := 1.0
+var _rest_eye_height := 0.0
+var _view_to_head := Transform3D.IDENTITY
 var _last_sent_name: Variant = null
 
 
@@ -34,9 +38,24 @@ var _avatar: _RenIKAvatar
 var _solver: Node3D
 var arvrorigin: Node3D
 var _inputs: _Inputs
+var _flight: XRToolsMovementProvider
+var _walking_settings := {}
+
+
+var _rotations: _Rotations
+@onready var _hips := _skeleton.find_bone("Hips")
 
 
 func _ready() -> void:
+	# Profile order is independent of imported bone indices. Springs stay local.
+	var profile := SkeletonProfileHumanoid.new()
+	var names := []
+	for i in profile.bone_size:
+		var bone := profile.get_bone_name(i)
+		if bone != &"LeftEye" and bone != &"RightEye":
+			names.append(bone)
+	names.append(&"jaw")
+	_rotations = _Rotations.new(_skeleton, names)
 	_build_finger_links()
 
 
@@ -49,6 +68,8 @@ func PF_initlocalplayer():
 		return
 	_inputs = pipeline._tracking
 	arvrorigin = pipeline.get_parent().get_node("XROrigin3D")
+	_flight = arvrorigin.get_node("MovementFly")
+	_measure_eyes()
 	_avatar = _RenIKAvatar.new()
 	# TaliVali has an extra hock between the lower leg and foot.
 	var ankle_parent := _skeleton.get_bone_parent(_skeleton.find_bone("LeftFoot"))
@@ -65,12 +86,33 @@ func _reset_renik() -> void:
 	_rebuild_solver()
 
 
+func _measure_eyes() -> void:
+	var head := _skeleton.get_bone_global_rest(_skeleton.find_bone("Head"))
+	var centre := Vector3.ZERO
+	for pair in [["LeftEye", "RightEye"], ["L_Eye", "R_Eye"], ["eye.l", "eye.r"], ["Eye_L", "Eye_R"]]:
+		var left := _skeleton.find_bone(pair[0])
+		var right := _skeleton.find_bone(pair[1])
+		if left >= 0 and right >= 0:
+			centre = (_skeleton.get_bone_global_rest(left).origin + _skeleton.get_bone_global_rest(right).origin) * 0.5
+			break
+	if centre == Vector3.ZERO:
+		var marker := _skeleton.get_node_or_null("BoneAttachment3D/EyeCentre") as Marker3D
+		if not marker:
+			push_warning("No eye bones or EyeCentre marker. Using the generic head offset.")
+			_view_to_head = _Inputs._VIEW_TO_HEAD
+			_rest_eye_height = head.origin.y - _view_to_head.origin.y
+			return
+		centre = head * marker.position
+	# The humanoid looks along +Z in skeleton rest space. The camera looks along -Z.
+	_rest_eye_height = centre.y
+	_view_to_head = Transform3D(Basis(Vector3.UP, PI), centre).affine_inverse() * head
+
+
 func _fit_standing_height() -> void:
-	var head: Variant = _head_target()
-	var rest_height := _skeleton.get_bone_global_rest(_skeleton.find_bone("Head")).origin.y
-	if head == null or head.origin.y <= 0.0 or rest_height <= 0.0:
+	var view: Variant = _inputs._view
+	if view == null or not view.is_finite() or view.origin.y <= 0.0 or _rest_eye_height <= 0.0:
 		return
-	var fit: float = head.origin.y / rest_height
+	var fit: float = view.origin.y / _rest_eye_height
 	if not is_finite(fit) or is_equal_approx(fit, _applied_body_scale):
 		return
 	# Already fitted finger links are measurements in playspace metres.
@@ -87,6 +129,7 @@ func _rebuild_solver() -> void:
 		return
 	if is_instance_valid(_solver):
 		_solver.free()
+	_walking_settings.clear()
 	var prepared := _avatar._make_skeleton()
 	# RenIK measures bone rests on entry. Always start from the authored rig.
 	for bone in prepared.get_bone_count():
@@ -105,6 +148,30 @@ func _rebuild_solver() -> void:
 	placement.floor_offset = ankle * _applied_body_scale / placement.left_leg_length
 
 
+# RenIK aims the hips from the feet towards the head. Lagging feet therefore
+# bank the whole body in flight. Leave its ground detection and gait intact.
+func _update_flight_placement() -> void:
+	var flying := _flight.enabled and _flight.is_active
+	if flying == (not _walking_settings.is_empty()):
+		return
+	var placement := _solver.get_node("CalculationSkeleton/Placement")
+	if flying:
+		_walking_settings = {
+			"dangle_follow_head": placement.dangle_follow_head,
+			"dangle_stiffness": placement.dangle_stiffness,
+			"hip_follow_head_influence": placement.hip_follow_head_influence,
+		}
+		# At 1 the dangle basis fully cancels head tilt. RenIK's logarithmic
+		# lag uses reciprocal stiffness, so 10000 keeps the trail near 1 mm.
+		placement.dangle_follow_head = 1.0
+		placement.dangle_stiffness = 10000.0
+		placement.hip_follow_head_influence = 0.0
+	else:
+		for key in _walking_settings:
+			placement.set(key, _walking_settings[key])
+		_walking_settings.clear()
+
+
 func playername():
 	return get_meta(&"avatar_name", "Testkun")
 
@@ -112,7 +179,9 @@ func playername():
 func _head_target() -> Variant:
 	if _inputs._view == null or not _inputs._view.is_finite():
 		return null
-	return _inputs._view * _Inputs._VIEW_TO_HEAD
+	var offset := _view_to_head
+	offset.origin *= _applied_body_scale
+	return _inputs._view * offset
 
 
 func _wrist_target(hand: XRHandTracker) -> Variant:
@@ -134,17 +203,17 @@ func PF_processlocalavatarposition(delta: float) -> void:
 	if head == null or left == null or right == null:
 		return
 
+	_update_flight_placement()
 	var pose: Skeleton3D = _solver.solve(delta, space * head, space * left, space * right)
 	_avatar._apply_pose(pose, _skeleton)
 
 	# Preserve the world solve in the skin's axes. The player carries only
-	# locomotion, so the existing hips tracks carry all room-scale motion.
-	var hips := _skeleton.find_bone("Hips")
-	var world_hips := pose.global_transform * _skeleton.get_bone_global_pose(hips)
-	var parent := _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(hips))
+	# locomotion, so the hips carry all room-scale motion.
+	var world_hips := pose.global_transform * _skeleton.get_bone_global_pose(_hips)
+	var parent := _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(_hips))
 	# The inverse parent converts metres to model units. Do not cancel the
 	# model scale by writing its reciprocal into the hips basis.
-	_skeleton.set_bone_pose(hips, (parent.affine_inverse() * world_hips).orthonormalized())
+	_skeleton.set_bone_pose(_hips, (parent.affine_inverse() * world_hips).orthonormalized())
 	_apply_fingers(_inputs._hands[0], _finger_links[0])
 	_apply_fingers(_inputs._hands[1], _finger_links[1])
 
@@ -234,8 +303,62 @@ func _build_finger_links() -> void:
 				_finger_links[side][bone] = Vector2i(joints[parent], joints[bone])
 
 
-static func PF_changethinnedframedatafordoppelganger(frame: Dictionary, offset: float) -> void:
-	preload("res://addons/xr-system/players/xr_player_avatars.gd")._place_doppelganger(frame, offset)
+func PF_capturepose() -> Dictionary:
+	return {
+		"playspace": transform,
+		"visible": visible,
+		"hips": _skeleton.get_bone_pose_position(_hips),
+		"rotations": _rotations._capture(),
+	}
+
+
+# Playspace, hips, visibility byte, then the skeleton in profile order.
+const _HIPS_OFFSET := _Rotations._TRANSFORM_BYTES
+const _VISIBLE_OFFSET := _HIPS_OFFSET + _Rotations._VECTOR_BYTES
+const _BONES_OFFSET := _VISIBLE_OFFSET + 1
+
+
+func PF_encodepose(pose: Dictionary, _force_keyframe := false) -> PackedByteArray:
+	var packet := PackedByteArray()
+	packet.resize(_BONES_OFFSET + _rotations._byte_count())
+	_Rotations._write_transform(packet, 0, pose.playspace)
+	_Rotations._write_vector(packet, _HIPS_OFFSET, pose.hips)
+	packet[_VISIBLE_OFFSET] = int(pose.visible)
+	_Rotations._pack(packet, _BONES_OFFSET, pose.rotations)
+	return packet
+
+
+func PF_decodepose(packet: Variant) -> Variant:
+	if not packet is PackedByteArray or packet.size() != _BONES_OFFSET + _rotations._byte_count():
+		return null
+	var playspace := _Rotations._read_transform(packet, 0)
+	var hips := _Rotations._read_vector(packet, _HIPS_OFFSET)
+	if not playspace.is_finite() or not hips.is_finite() or packet[_VISIBLE_OFFSET] > 1:
+		return null
+	var rotations: Variant = _rotations._unpack(packet, _BONES_OFFSET)
+	if rotations == null:
+		return null
+	return {"playspace": playspace, "hips": hips, "visible": bool(packet[_VISIBLE_OFFSET]), "rotations": rotations}
+
+
+func PF_interpolatepose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+	return {
+		"playspace": a.playspace.interpolate_with(b.playspace, t),
+		"visible": a.visible if t < 1.0 else b.visible,
+		"hips": a.hips.lerp(b.hips, t),
+		"rotations": _Rotations._interpolate(a.rotations, b.rotations, t),
+	}
+
+
+func PF_applypose(pose: Dictionary) -> void:
+	transform = pose.playspace
+	visible = pose.visible
+	_skeleton.set_bone_pose_position(_hips, pose.hips)
+	_rotations._apply(pose.rotations)
+
+
+func PF_doppelgangerpose(pose: Dictionary, initial_pose: Dictionary) -> Dictionary:
+	return preload("res://addons/xr-system/players/xr_player_avatars.gd")._place_doppelganger(pose, initial_pose)
 
 func PF_spawninfo_fornewplayer():
 	var spawnpos = transform.origin + Vector3(1,0,-1.5)

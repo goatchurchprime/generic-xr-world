@@ -163,20 +163,6 @@ theme_override_colors/font_color = Color(0.7, 0.82, 0.95, 1)
 theme_override_font_sizes/font_size = 18
 text = "Ground movement and gravity are active."
 
-[node name="ExportXRBodyButton" type="Button" parent="Background/Margin/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 58)
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "Export current observed XRBody"
-
-[node name="ExportXRBodyStatus" type="Label" parent="Background/Margin/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.82, 0.95, 1)
-theme_override_font_sizes/font_size = 18
-text = "Saves a workbench-compatible JSON frame."
-
 [node name="Hint" type="Label" parent="Background/Margin/Rows"]
 layout_mode = 2
 size_flags_vertical = 10
