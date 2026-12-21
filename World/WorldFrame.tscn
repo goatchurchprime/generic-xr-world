@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://bfb0i6rif4hr7"]
 
+[ext_resource type="Shader" path="res://World/Luminescence.gdshader" id="2_jelly"]
+
 [ext_resource type="Texture2D" uid="uid://cc0jhqyoju2xr" path="res://World/3DLABbg_UV_Map_Checker_04_512x512.jpg" id="1_1qodp"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_ljvlq"]
@@ -21,6 +23,12 @@ sky_material = SubResource("ProceduralSkyMaterial_2n5j4")
 [sub_resource type="Environment" id="Environment_m1hyp"]
 background_mode = 2
 sky = SubResource("Sky_hklf8")
+
+[sub_resource type="ShaderMaterial" id="Material_jelly"]
+shader = ExtResource("2_jelly")
+
+[sub_resource type="QuadMesh" id="Quad_jelly"]
+size = Vector2(2, 2)
 
 [node name="WorldFrame" type="Node3D" unique_id=1704996659]
 
@@ -46,3 +54,9 @@ environment = SubResource("Environment_m1hyp")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="WorldEnvironment" unique_id=1079230565]
 transform = Transform3D(1, 0, 0, 0, 0.7538066, 0.6570963, 0, -0.6570963, 0.7538066, 0, 3.6961265, 0)
+
+[node name="Luminescence" type="MeshInstance3D" parent="."]
+material_override = SubResource("Material_jelly")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("Quad_jelly")

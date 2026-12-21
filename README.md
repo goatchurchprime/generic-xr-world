@@ -1,5 +1,24 @@
 # Generic XR World
 
+## Luminescence PCVR experiment
+
+Open [WorldFrame](World/WorldFrame.tscn) and select **Luminescence** to inspect
+the shader parameters under **Material Override**. Run **MainSolo** to try it
+without networking. Both main scenes use the same world.
+
+To reuse the effect in another Godot 4 Forward+ project, copy
+[Luminescence.gdshader](World/Luminescence.gdshader) and its `.uid` file into
+the project. Attach the shader to a ShaderMaterial on a 2 × 2 QuadMesh in a
+MeshInstance3D. Disable shadow casting and set Extra Cull Margin to 16384.
+The shader reconstructs each eye's rays and writes depth. No script is needed.
+
+The shader is a Godot adaptation of [Luminescence by Martijn Steinrucken
+(BigWings)](https://www.shadertoy.com/view/4sXBRn) via the
+[Sparks GLSL port](https://github.com/itsmeterada/sparks/blob/main/shared/shaders/jellyfish.frag.glsl).
+It retains the separate [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)
+licence, which requires attribution, noncommercial use and share-alike terms
+for adaptations. Keep its credit header when copying it.
+
 This is a small, reusable Godot XR application shell. It owns the local XR and
 player implementation as tracked source:
 
