@@ -1,6 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://addons/xr-system/players/nameplate.gd" id="label"]
+
 [node name="NameplateLabel3D" type="Label3D"]
+script = ExtResource("label")
 cast_shadow = 0
 ignore_occlusion_culling = true
 pixel_size = 0.00085

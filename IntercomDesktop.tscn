@@ -1,0 +1,174 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://intercom/session.gd" id="session"]
+[ext_resource type="PackedScene" path="res://intercom/DesktopPlayer.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://addons/xr-networking/xr_multiplayer_system.tscn" id="network"]
+[ext_resource type="PackedScene" path="res://World/WorldFrame.tscn" id="world"]
+
+[ext_resource type="Script" path="res://intercom/plan.gd" id="plan"]
+
+[sub_resource type="StyleBoxFlat" id="bar"]
+bg_color = Color(0.042,0.075,0.118,1)
+content_margin_left = 16.0
+content_margin_right = 16.0
+content_margin_top = 8.0
+content_margin_bottom = 8.0
+
+[node name="Main" type="Node3D"]
+
+[node name="PlayerAvatars" type="Node3D" parent="."]
+
+[node name="DesktopPlayer" parent="PlayerAvatars" instance=ExtResource("player")]
+
+[node name="XRMultiplayerSystem" parent="." instance=ExtResource("network")]
+
+[node name="WorldFrame" parent="." instance=ExtResource("world")]
+
+[node name="Intercom" type="Node" parent="."]
+script = ExtResource("session")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02,0.039,0.06,1)
+
+[node name="Desktop" type="VBoxContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Bar" type="PanelContainer" parent="Desktop"]
+theme_override_styles/panel = SubResource("bar")
+
+[node name="Row" type="HBoxContainer" parent="Desktop/Bar"]
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Desktop/Bar/Row"]
+theme_override_colors/font_color = Color(0.26,0.94,0.82,1)
+text = "PLAN"
+
+[node name="Connect" type="Button" parent="Desktop/Bar/Row"]
+unique_name_in_owner = true
+text = "Join local XR"
+
+[node name="Status" type="Label" parent="Desktop/Bar/Row"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+clip_text = true
+text = "Start IntercomVR and press H"
+
+[node name="Feeds" type="OptionButton" parent="Desktop/Bar/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(142,0)
+
+[node name="Follow" type="Button" parent="Desktop/Bar/Row"]
+unique_name_in_owner = true
+text = "Follow"
+
+[node name="Fork" type="Button" parent="Desktop/Bar/Row"]
+unique_name_in_owner = true
+text = "Fork drone"
+
+[node name="Centre" type="Button" parent="Desktop/Bar/Row"]
+unique_name_in_owner = true
+text = "Centre"
+tooltip_text = "Centre the plan on the current camera"
+
+[node name="ShowView" type="Button" parent="Desktop/Bar/Row"]
+unique_name_in_owner = true
+text = "Intercom"
+tooltip_text = "Show or raise the camera window"
+
+[node name="Network" type="Button" parent="Desktop/Bar/Row"]
+unique_name_in_owner = true
+text = "Network…"
+
+[node name="Plan" type="SubViewportContainer" parent="Desktop"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+stretch = true
+mouse_filter = 2
+
+[node name="MapView" type="SubViewport" parent="Desktop/Plan"]
+disable_input = true
+size = Vector2i(1152,560)
+
+[node name="Overhead" type="Camera3D" parent="Desktop/Plan/MapView"]
+unique_name_in_owner = true
+projection = 1
+position = Vector3(0,100,0)
+rotation_degrees = Vector3(-90,0,0)
+size = 5.0
+far = 300.0
+cull_mask = 1
+
+[node name="MapTools" type="Control" parent="Desktop/Plan"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+clip_contents = true
+mouse_default_cursor_shape = 13
+script = ExtResource("plan")
+
+[node name="Hint" type="Label" parent="Desktop"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+custom_minimum_size = Vector2(0,34)
+theme_override_colors/font_color = Color(0.72,0.84,0.91,1)
+text = "Drag plan to pan   •   Wheel to zoom   •   Fork drone to explore"
+
+[node name="View" type="SubViewport" parent="."]
+unique_name_in_owner = true
+disable_input = true
+audio_listener_enable_3d = true
+size = Vector2i(640,360)
+
+[node name="Camera" type="Camera3D" parent="View"]
+unique_name_in_owner = true
+position = Vector3(0,1.24,-1.05)
+rotation_degrees = Vector3(0,180,0)
+fov = 58.0
+cull_mask = 1
+
+[node name="IntercomWindow" type="Window" parent="."]
+unique_name_in_owner = true
+title = "Intercom"
+visible = false
+size = Vector2i(384,216)
+min_size = Vector2i(256,144)
+transient = true
+
+[node name="Frame" type="AspectRatioContainer" parent="IntercomWindow"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+ratio = 1.7777778
+
+[node name="Surface" type="TextureRect" parent="IntercomWindow/Frame"]
+unique_name_in_owner = true
+expand_mode = 1
+
+[node name="NetworkWindow" type="Window" parent="."]
+unique_name_in_owner = true
+title = "Network and voice"
+initial_position = 2
+size = Vector2i(692,492)
+min_size = Vector2i(692,492)
+visible = false
+transient = true
+
+[node name="NetworkSurface" type="TextureRect" parent="NetworkWindow"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1

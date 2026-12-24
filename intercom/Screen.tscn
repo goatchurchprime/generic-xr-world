@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://intercom/screen.gd" id="script"]
+
+[sub_resource type="QuadMesh" id="display"]
+size = Vector2(0.64, 0.36)
+
+[sub_resource type="StandardMaterial3D" id="video"]
+resource_local_to_scene = true
+shading_mode = 0
+
+[sub_resource type="BoxMesh" id="body"]
+size = Vector3(0.68, 0.44, 0.034)
+
+[sub_resource type="StandardMaterial3D" id="case"]
+shading_mode = 0
+albedo_color = Color(0.045,0.09,0.14,1)
+
+[sub_resource type="BoxShape3D" id="hit"]
+size = Vector3(0.68, 0.44, 0.04)
+
+[node name="Screen" type="MeshInstance3D"]
+position = Vector3(0, 1.24, -1.05)
+mesh = SubResource("display")
+material_override = SubResource("video")
+layers = 262144
+cast_shadow = 0
+script = ExtResource("script")
+
+[node name="Case" type="MeshInstance3D" parent="."]
+position = Vector3(0,-0.02,-0.019)
+mesh = SubResource("body")
+layers = 262144
+material_override = SubResource("case")
+cast_shadow = 0
+
+[node name="Status" type="Label3D" parent="."]
+layers = 262144
+position = Vector3(0,-0.211,0.002)
+pixel_size = 0.0009
+font_size = 24
+modulate = Color(0.29,0.95,0.84,1)
+text = "H   •   Host locally"
+cast_shadow = 0
+
+[node name="Preview" type="SubViewport" parent="."]
+size = Vector2i(768,432)
+render_target_update_mode = 4
+disable_input = true
+
+[node name="Camera" type="Camera3D" parent="Preview"]
+cull_mask = 524289
+fov = 58.0
+
+[node name="PointerSurface" type="AnimatableBody3D" parent="."]
+collision_layer = 1048576
+collision_mask = 0
+sync_to_physics = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PointerSurface"]
+shape = SubResource("hit")

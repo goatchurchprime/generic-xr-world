@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://spcaqvje838e" path="res://addons/xr-system/xr_system.tscn" id="1_xr"]
+[ext_resource type="PackedScene" uid="uid://d354utuwhx0bo" path="res://addons/xr-networking/xr_multiplayer_system.tscn" id="2_network"]
+[ext_resource type="PackedScene" uid="uid://bfb0i6rif4hr7" path="res://World/WorldFrame.tscn" id="3_world"]
+[ext_resource type="Script" path="res://intercom/session.gd" id="session"]
+[ext_resource type="Script" path="res://addons/xr-system/players/xr_player_avatars.gd" id="players"]
+[ext_resource type="PackedScene" path="res://avatars/public/talivali/avatar.tscn" id="avali"]
+[ext_resource type="PackedScene" path="res://intercom/Screen.tscn" id="screen"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_iswro"]
+resource_local_to_scene = true
+size = Vector2(3, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_blu4r"]
+resource_local_to_scene = true
+size = Vector3(3, 2, 0.02)
+
+[node name="Main" type="Node3D" unique_id=1122408268]
+
+[node name="XRSystem" parent="." unique_id=117410729 instance=ExtResource("1_xr")]
+
+[node name="XRCamera3D" parent="XRSystem/XROrigin3D" parent_id_path=PackedInt32Array(117410729, 1098194859) index="3" unique_id=1620617625]
+cull_mask = 524287
+
+[node name="Screen" parent="XRSystem/ViewportUIPanels" parent_id_path=PackedInt32Array(117410729, 1047696829) index="1"]
+mesh = SubResource("QuadMesh_iswro")
+
+[node name="CollisionShape3D" parent="XRSystem/ViewportUIPanels/StaticBody3D" index="0"]
+shape = SubResource("BoxShape3D_blu4r")
+
+[node name="Screen" parent="XRSystem/XROrigin3D" instance=ExtResource("screen")]
+
+[node name="PlayerAvatars" type="Node3D" parent="."]
+script = ExtResource("players")
+
+[node name="TaliVali" parent="PlayerAvatars" instance=ExtResource("avali")]
+
+[node name="XRMultiplayerSystem" parent="." unique_id=1915959476 instance=ExtResource("2_network")]
+
+[node name="WorldFrame" parent="." unique_id=1938975535 instance=ExtResource("3_world")]
+
+[node name="Intercom" type="Node" parent="."]
+script = ExtResource("session")
+
+[editable path="XRSystem"]

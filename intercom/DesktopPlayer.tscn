@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://addons/xr-system/players/nameplate.tscn" id="nameplate"]
+[ext_resource type="Script" path="res://intercom/desktop_player.gd" id="2"]
+[ext_resource type="PackedScene" uid="uid://egvbmkpm3sy0" path="res://addons/steam_spatial/audio_stream_q_player_3d.tscn" id="2_eqqcc"]
+[sub_resource type="BoxMesh" id="1"]
+size = Vector3(0.2, 0.1, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="2"]
+albedo_color = Color(0.105882, 0.188235, 0.509804, 1)
+
+[sub_resource type="SphereMesh" id="3"]
+radius = 0.14
+height = 0.3
+radial_segments = 24
+rings = 24
+
+[sub_resource type="StandardMaterial3D" id="4"]
+albedo_color = Color(0.741176, 0.623529, 0.584314, 1)
+
+[sub_resource type="CylinderMesh" id="lens"]
+top_radius = 0.045
+bottom_radius = 0.055
+height = 0.07
+
+[sub_resource type="StandardMaterial3D" id="glass"]
+shading_mode = 0
+albedo_color = Color(0.05, 0.88, 0.92, 1)
+
+[node name="DesktopPlayer" type="Node3D"]
+script = ExtResource("2")
+
+[node name="HeadCam" type="CSGMesh3D" parent="."]
+visible = false
+mesh = SubResource("1")
+material = SubResource("2")
+
+[node name="skullcomponent" type="CSGMesh3D" parent="HeadCam"]
+position = Vector3(0, -0.051, 0.085)
+mesh = SubResource("3")
+material = SubResource("4")
+
+[node name="Lens" type="MeshInstance3D" parent="HeadCam"]
+position = Vector3(0, 0, -0.076)
+rotation_degrees = Vector3(-90, 0, 0)
+visible = false
+mesh = SubResource("lens")
+material_override = SubResource("glass")
+
+[node name="NameplateLabel3D" parent="HeadCam" instance=ExtResource("nameplate")]
+position = Vector3(0, 0.163, 0)
+text = "Desktop"
+
+[node name="AudioStreamPlayer" parent="HeadCam" instance=ExtResource("2_eqqcc")]
+max_polyphony = 1
+spatial_effect_bus = &"Construct Runtime"
