@@ -159,7 +159,7 @@ func _process(delta: float) -> void:
 		# This experiment has one VR intercom. Follow its current local pose
 		# after screen movement and remote playback, even between camera sends.
 		for peer in _pc.RemotePlayers:
-			if peer.scene_file_path == "res://intercom/DesktopPlayer.tscn" and not peer._flying:
+			if peer.scene_file_path == "res://addons/xr-networking/intercom/DesktopPlayer.tscn" and not peer._flying:
 				peer.global_transform = _screen.get_node("Preview/Camera").global_transform
 		_send_camera()
 		return

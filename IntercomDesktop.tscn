@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://intercom/session.gd" id="session"]
-[ext_resource type="PackedScene" path="res://intercom/DesktopPlayer.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://addons/xr-networking/intercom/DesktopPlayer.tscn" id="player"]
 [ext_resource type="PackedScene" path="res://addons/xr-networking/xr_multiplayer_system.tscn" id="network"]
 [ext_resource type="PackedScene" path="res://World/WorldFrame.tscn" id="world"]
 

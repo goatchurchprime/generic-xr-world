@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://addons/xr-system/players/nameplate.tscn" id="nameplate"]
-[ext_resource type="Script" path="res://intercom/desktop_player.gd" id="2"]
+[ext_resource type="Script" path="res://addons/xr-networking/intercom/desktop_player.gd" id="2"]
 [ext_resource type="PackedScene" uid="uid://egvbmkpm3sy0" path="res://addons/steam_spatial/audio_stream_q_player_3d.tscn" id="2_eqqcc"]
 [sub_resource type="BoxMesh" id="1"]
 size = Vector3(0.2, 0.1, 0.1)

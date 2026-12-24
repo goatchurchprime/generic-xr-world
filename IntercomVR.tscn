@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://intercom/session.gd" id="session"]
 [ext_resource type="Script" path="res://addons/xr-system/players/xr_player_avatars.gd" id="players"]
 [ext_resource type="PackedScene" path="res://avatars/public/talivali/avatar.tscn" id="avali"]
-[ext_resource type="PackedScene" path="res://intercom/Screen.tscn" id="screen"]
+[ext_resource type="PackedScene" path="res://addons/xr-networking/intercom/Screen.tscn" id="screen"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_iswro"]
 resource_local_to_scene = true

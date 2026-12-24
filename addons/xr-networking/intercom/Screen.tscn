@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://intercom/screen.gd" id="script"]
+[ext_resource type="Script" path="res://addons/xr-networking/intercom/screen.gd" id="script"]
 
 [sub_resource type="QuadMesh" id="display"]
 size = Vector2(0.64, 0.36)
