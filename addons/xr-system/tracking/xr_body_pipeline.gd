@@ -15,12 +15,16 @@ var observation_timestamp_usec := 0
 @onready var _simulator: Node = _origin.get_node("XRSimulator")
 @onready var _observed_view: Node = get_node_or_null(observed_view_path)
 
+var _monitor: Node
 var _tracking: OpenXRBodyInput
 var _last_steam_frame_summary := ""
 
 
 func _ready() -> void:
 	process_priority = -100
+	var xr := get_parent()
+	if xr.has_method(&"begin_stall_section") and xr.has_method(&"end_stall_section"):
+		_monitor = xr
 	# Capture the same grip and trigger pose that XR Tools displays this frame.
 	for controller in [_left_controller, _right_controller]:
 		var tree := controller.find_child("AnimationTree", true, false) as AnimationTree
@@ -35,13 +39,14 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var xr := get_parent()
-	xr.begin_stall_section(&"xr.tracking")
+	if _monitor:
+		_monitor.begin_stall_section(&"xr.tracking")
 	observation_timestamp_usec = Time.get_ticks_usec()
 	_tracking._sample()
 	auxiliary_observations = _tracking._write_diagnostics(observed_body, observation_timestamp_usec)
 	_report_steam_frame_observation_changes()
-	xr.end_stall_section()
+	if _monitor:
+		_monitor.end_stall_section()
 	body_observation_ready.emit(
 		observed_body,
 		_body_scene_transform(observed_body),

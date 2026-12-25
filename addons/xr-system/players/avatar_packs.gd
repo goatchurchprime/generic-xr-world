@@ -74,6 +74,8 @@ func _ensure(scene: String, parent: Node) -> bool:
 	_requests.erase(scene)
 	# Time only synchronous work after the download has completed.
 	var xr := parent.get_node_or_null("XRSystem")
+	if xr and not (xr.has_method(&"begin_stall_section") and xr.has_method(&"end_stall_section")):
+		xr = null
 	if xr:
 		xr.begin_stall_section(&"avatar.verify")
 	# Never replace a cache entry with an incomplete or untrusted response.

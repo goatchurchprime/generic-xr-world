@@ -44,5 +44,15 @@ func _run() -> void:
 	assert(not monitor._thread.is_started())
 	OS.delay_msec(300)
 	await process_frame
+	# Lightweight desktop rigs have the usual origin but no watchdog.
+	var desktop := (load("res://MainSolo.tscn") as PackedScene).instantiate()
+	desktop.get_node("XRSystem").set_script(null)
+	root.add_child(desktop)
+	for i in 3:
+		await process_frame
+	assert(desktop.get_node("XRSystem/BodyPipeline").observation_timestamp_usec > 0)
+	assert(desktop.get_node("PlayerAvatars").process_priority == -50)
+	desktop.queue_free()
+	await process_frame
 	print("PASS frame stall smoke")
 	quit()

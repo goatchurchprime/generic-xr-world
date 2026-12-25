@@ -211,6 +211,9 @@ func _set_local_visibility() -> void:
 
 
 func _ready() -> void:
+	# A desktop host may provide only a tracking origin under XRSystem.
+	if _xr and not (_xr.has_method(&"begin_stall_section") and _xr.has_method(&"end_stall_section")):
+		_xr = null
 	if _xr:
 		_xr.begin_stall_section(&"avatar.startup")
 	_select_at_startup()
