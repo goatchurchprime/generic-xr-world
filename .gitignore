@@ -9,7 +9,8 @@ export_presets.cfg
 !/addons/xr-networking/
 !/addons/xr-networking/**
 
-exports/
+**/exports/*
+!/exports/.gdignore
 /android/
 /.quest-godot-config/
 /.quest-godot-data/
