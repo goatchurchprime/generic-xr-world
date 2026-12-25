@@ -33,7 +33,10 @@ The pinned RenIK addon supplies the calculation skeleton and solver. Both
 `MainSolo.tscn` and `MainNetworking.tscn` default to the TunnelVR head and hands.
 On the easy networking panel, enter a display name and press **Save name**.
 Use **ABC** for the controller keyboard. Other players see the change immediately.
-Choose an installed avatar by button or PIN. Restart either main scene to wear it.
+Choose TunnelVR, Test-Kun or TaliVali by button or PIN to switch while playing.
+The [desktop download build](tools/avatar_worker/README.md) fetches missing
+public avatars on selection and prepares both before multiplayer. Editor runs
+and regular exports continue to use installed models.
 Both settings are saved locally for this app.
 With no working OpenXR runtime, StartXR falls back to XRSimulator.
 

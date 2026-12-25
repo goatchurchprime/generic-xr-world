@@ -129,6 +129,35 @@ func _run() -> void:
 			return _fail("Stale nameplate after rename on " + avatar.name)
 	if full_body and initial.bone_positions != frame.doppelgangernode.PF_getavatarconfiguration(false).bone_positions:
 		return _fail("Doppelganger finger offsets differ")
+	if args.has("--switch"):
+		var xr := main.get_node("XRMultiplayerSystem")
+		var panel := xr.get_node("GoodUI/Control/VBoxTop")
+		var network_id: int = frame.networkID
+		for choice in ["TestKun", "TaliVali", "TunnelVR"]:
+			var target: String = {"TestKun": players._TEST_KUN, "TaliVali": players._TALIVALI,
+					"TunnelVR": players._TUNNEL}[choice]
+			panel.get_node("Avatars/" + choice).pressed.emit()
+			deadline = Time.get_ticks_msec() + 5000
+			while Time.get_ticks_msec() < deadline:
+				await process_frame
+				frame = pc.LocalPlayerFrame
+				if pc.RemotePlayers.size() != 1:
+					continue
+				remote = pc.RemotePlayers[0]
+				if remote.scene_file_path == target and remote.get_node("PlayerFrame")._received_count >= 3 \
+						and frame.doppelgangernode.scene_file_path == target:
+					break
+			if Time.get_ticks_msec() >= deadline:
+				return _fail("Remote switch timed out: " + choice)
+			if players.local_player != pc.LocalPlayer or pc.LocalPlayer.scene_file_path != target \
+					or pc.LocalPlayer.playername() != display_name + "2" or remote.playername() != expected_name \
+					or frame.networkID != network_id or not is_equal_approx(remote.position.x, expected_x):
+				return _fail("Switch lost identity or pose: " + choice)
+			var tag := pc.LocalPlayer.find_child("NameplateLabel3D") as Label3D
+			if tag.layers != 1 << 19 or tag.text != display_name + "2":
+				return _fail("Incorrect mirror visibility or name")
+			print("PASS ", args[0], " switched to ", choice)
+			await create_timer(0.45).timeout
 	print("PASS ", args[0], " late join and live doppelganger")
 	await create_timer(1.8 if host else 1.0).timeout
 	quit(0)

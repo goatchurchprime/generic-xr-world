@@ -1,0 +1,9 @@
+name = "genericxr-avatars"
+main = "worker.mjs"
+compatibility_date = "2025-12-01"
+workers_dev = true
+preview_urls = false
+
+[[r2_buckets]]
+binding = "AVATARS"
+bucket_name = "genericxr-avatars"

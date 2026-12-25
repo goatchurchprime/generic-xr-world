@@ -17,7 +17,7 @@ AVATARS = {
 }
 
 
-def build(stage):
+def _stage(stage, out, cloud=False):
     def godot(*args):
         subprocess.run([GODOT, "--headless", "--xr-mode", "off", "--path", stage, *args],
                        check=True)
@@ -29,19 +29,21 @@ def build(stage):
     project = (ROOT / "project.godot").read_text().replace(
         "textures/vram_compression/import_etc2_astc=true",
         "textures/vram_compression/import_etc2_astc=false")
-    lines = ['run/main_scene="res://boot.tscn"' if line.startswith("run/main_scene=")
-             else 'config/name="GenericXR Avatar Demo"' if line.startswith("config/name=")
-             else line for line in project.splitlines()]
+    lines = project.splitlines()
+    if not cloud:
+        lines = ['run/main_scene="res://boot.tscn"' if line.startswith("run/main_scene=")
+                 else 'config/name="GenericXR Avatar Demo"' if line.startswith("config/name=")
+                 else line for line in lines]
+        for name in ["boot.gd", "boot.tscn"]:
+            shutil.copy2(HERE / name, stage)
     (stage / "project.godot").write_text("\n".join(lines) + "\n")
-    for name in ["boot.gd", "boot.tscn"]:
-        shutil.copy2(HERE / name, stage)
     excludes = ",".join(str(Path(p).parent) + "/*" for p in AVATARS.values())
     (stage / "export_presets.cfg").write_text(f'''[preset.0]
 name="Demo"
 platform="Linux"
 export_filter="all_resources"
 exclude_filter="{excludes}"
-include_filter="packs.json"
+include_filter="{'desktop_avatars.json' if cloud else 'packs.json'}"
 
 [preset.0.options]
 binary_format/architecture="x86_64"
@@ -49,12 +51,17 @@ binary_format/embed_pck=false
 ''')
     # Reuse Godot's import cache. A fresh scene import can assign new internal
     # IDs, changing the hash even if the avatar source is unchanged.
-    imported = OUT / "imported"
+    imported = out / "imported"
     imported.mkdir(parents=True, exist_ok=True)
-    (OUT / ".gdignore").touch()
+    (out / ".gdignore").touch()
     (stage / ".godot").mkdir()
     (stage / ".godot/imported").symlink_to(imported, target_is_directory=True)
     godot("--editor", "--import")
+    return godot
+
+
+def build(stage):
+    godot = _stage(stage, OUT)
     server = OUT / "http"
     client = OUT / "client"
     for directory in [server, client]:

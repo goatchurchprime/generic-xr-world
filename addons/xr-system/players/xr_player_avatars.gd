@@ -7,12 +7,14 @@ extends Node3D
 @onready var body_pipeline: Node = get_node_or_null(body_pipeline_path)
 
 
+const _TUNNEL := "res://addons/xr-system/players/three_point_player.tscn"
 const _TEST_KUN := "res://addons/xr-system/players/assets/test_kun/test_kun_avatar.tscn"
 const _TALIVALI := "res://avatars/public/talivali/avatar.tscn"
 const _PROFILE := "user://avatar.cfg"
 const _PINS := "res://avatars/private/pins.tres"
 
 
+var _downloads := preload("res://addons/xr-system/players/avatar_packs.gd").new()
 var _startup_scene := _saved_scene()
 @onready var _selectable := local_player != null and local_player.name == &"TunnelVR"
 
@@ -65,45 +67,51 @@ static func _private_scene(id: String) -> String:
 	return path if ResourceLoader.exists(path) else ""
 
 
-static func _remember_pin(pin: String) -> String:
-	var selected := "tunnelvr"
-	var label := "TunnelVR"
+static func _pin_choice(pin: String) -> Dictionary:
+	if pin == "0000":
+		return {"id": "tunnelvr", "label": "TunnelVR", "scene": _TUNNEL}
 	if pin == "0001":
-		if not ResourceLoader.exists(_TEST_KUN):
-			return "Avatar unavailable"
-		selected = "test_kun"
-		label = "Test-Kun"
-	elif pin == "0002":
-		if not ResourceLoader.exists(_TALIVALI):
-			return "Avatar unavailable"
-		selected = "talivali"
-		label = "TaliVali"
-	elif pin != "0000":
-		if pin.length() != 4 or not pin.is_valid_int() or not ResourceLoader.exists(_PINS):
-			return "Unknown PIN"
+		return {"id": "test_kun", "label": "Test-Kun", "scene": _TEST_KUN}
+	if pin == "0002":
+		return {"id": "talivali", "label": "TaliVali", "scene": _TALIVALI}
+	if pin.length() == 4 and pin.is_valid_int() and ResourceLoader.exists(_PINS):
 		var pins := load(_PINS) as Resource
-		selected = ""
-		if pins == null:
-			return "Avatar unavailable"
-		for id in pins.get_meta_list():
-			var entry = pins.get_meta(id)
-			if entry is Dictionary and entry.get("pin_sha256") == pin.sha256_text():
-				selected = String(id)
-				label = entry.get("label", selected)
-				break
-		if selected.is_empty():
-			return "Unknown PIN"
-		if _private_scene(selected).is_empty():
-			return "Avatar unavailable"
-	if not _save_setting("avatar", selected):
+		if pins:
+			for id in pins.get_meta_list():
+				var entry = pins.get_meta(id)
+				if entry is Dictionary and entry.get("pin_sha256") == pin.sha256_text():
+					return {"id": String(id), "label": entry.get("label", id), "scene": _private_scene(id)}
+	return {}
+
+
+func _switch(choice: Dictionary, pc: Node) -> String:
+	var path: String = choice.scene
+	if path.is_empty() or not await _downloads._ensure(path, get_parent()):
+		return "Avatar unavailable. Select again to retry."
+	if pc.LocalPlayerFrame.bawaitingspawninfofromserver:
+		return "Joining room. Try again after spawning."
+	var scene := load(path) as PackedScene
+	if not scene or not scene.can_instantiate():
+		return "Cannot load avatar"
+	if not _save_setting("avatar", choice.id):
 		return "Could not save avatar"
-	return "Next launch: " + label
+	if local_player.scene_file_path != path:
+		var current_name: String = local_player.playername()
+		local_player = pc.replace_local_avatar(path)
+		move_child(local_player, 0)
+		_apply_name(local_player, current_name)
+		_set_local_visibility()
+		# The new frame publishes a complete setup on its first pose sample.
+		pc.updateplayerlist()
+	return "Avatar • " + str(choice.label)
 
 
 func _select_at_startup() -> void:
 	if not _selectable:
 		return
-	var mirror := get_parent().has_node("LocalPoseMirror")
+	if not _downloads._packs.is_empty():
+		_downloads._mount_cached()
+		_startup_scene = _saved_scene()
 	if not _startup_scene.is_empty() and ResourceLoader.exists(_startup_scene):
 		var scene := load(_startup_scene) as PackedScene
 		if scene and scene.can_instantiate():
@@ -114,11 +122,16 @@ func _select_at_startup() -> void:
 				add_child(selected)
 				move_child(selected, 0)
 
+	_set_local_visibility()
+
+
+func _set_local_visibility() -> void:
+	var mirror := get_parent().has_node("LocalPoseMirror")
 	# The local head is only visible to the local mirror. Remote scenes keep
 	# their original visibility and layers.
 	var head := local_player.get_node_or_null("HeadCam") as VisualInstance3D
 	if not head:
-		var mesh := "Head" if _startup_scene == _TEST_KUN else "HeadMesh"
+		var mesh := "Head" if local_player.scene_file_path == _TEST_KUN else "HeadMesh"
 		head = local_player.get_node("Model/Armature/GeneralSkeleton/" + mesh)
 	if mirror:
 		head.layers = 1 << 19

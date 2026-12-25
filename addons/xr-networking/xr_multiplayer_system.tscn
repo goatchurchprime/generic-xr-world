@@ -230,7 +230,7 @@ text = "Clear"
 [node name="AvatarStatus" type="Label" parent="GoodUI/Control/VBoxTop"]
 layout_mode = 2
 text_overrun_behavior = 3
-text = "Choose an avatar for next launch"
+text = "Choose an avatar"
 
 [node name="VBoxClients" type="VBoxContainer" parent="GoodUI/Control/VBoxTop" unique_id=1178644094]
 layout_mode = 2

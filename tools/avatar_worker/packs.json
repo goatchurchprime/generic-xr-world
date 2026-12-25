@@ -1,0 +1,58 @@
+[
+  {
+    "name": "Test-Kun",
+    "scene": "res://addons/xr-system/players/assets/test_kun/test_kun_avatar.tscn",
+    "sha256": "08a9a8c139bd35b9e347451b704f0857977508dff80b7ccbd321b270f5594e1c",
+    "size": 93963148,
+    "uids": {
+      "uid://08xpmn5s7gyf": "res://addons/xr-system/players/assets/test_kun/Tex/Eyebrows.png",
+      "uid://18u26xojnkdf": "res://addons/xr-system/players/assets/test_kun/Tex/HairBack.tres",
+      "uid://20rmivnel20m": "res://addons/xr-system/players/assets/test_kun/Tex/Mouth.tres",
+      "uid://2kgovb2ulacb": "res://addons/xr-system/players/assets/test_kun/Tex/Highlights.tres",
+      "uid://8kq6cmqfonps": "res://addons/xr-system/players/assets/test_kun/Tex/Shirt.tres",
+      "uid://8yl3fpkwuucv": "res://addons/xr-system/players/assets/test_kun/Tex/Hair.tres",
+      "uid://b0pc856lpw18k": "res://addons/xr-system/players/assets/test_kun/Tex/Pants.tres",
+      "uid://b66cc4neo1uh8": "res://addons/xr-system/players/assets/test_kun/Tex/HairBack_Normal.png",
+      "uid://bjernkie8qslo": "res://addons/xr-system/players/assets/test_kun/Tex/Pants.png",
+      "uid://bqrr3s1xej64t": "res://addons/xr-system/players/assets/test_kun/Tex/Eyelines.png",
+      "uid://breke8de8plhh": "res://addons/xr-system/players/assets/test_kun/Tex/Face.tres",
+      "uid://bsawi2wmf3hxj": "res://addons/xr-system/players/assets/test_kun/Tex/Mouth.png",
+      "uid://bxpkb1wvl3kfv": "res://addons/xr-system/players/assets/test_kun/Tex/Eyebrows.tres",
+      "uid://c1xgw31tt1um1": "res://addons/xr-system/players/assets/test_kun/Tex/Shoes.tres",
+      "uid://c30rqsn3hq3l2": "res://addons/xr-system/players/assets/test_kun/Tex/Shoes.png",
+      "uid://c8exujid0d6l0": "res://addons/xr-system/players/assets/test_kun/Tex/GlassesLenses.png",
+      "uid://cogfby3un647j": "res://addons/xr-system/players/assets/test_kun/Tex/Body.png",
+      "uid://cv60x7x6gkkte": "res://addons/xr-system/players/assets/test_kun/Tex/Face_Normal.png",
+      "uid://d343gssuykm7t": "res://addons/xr-system/players/assets/test_kun/Tex/NeckTie.tres",
+      "uid://d3hr82uohav64": "res://addons/xr-system/players/assets/test_kun/Tex/NeckTie.png",
+      "uid://dg6q2qn4agvqg": "res://addons/xr-system/players/assets/test_kun/Tex/Body_Normal.png",
+      "uid://dgle5v8euvd88": "res://addons/xr-system/players/assets/test_kun/Tex/HairBack.png",
+      "uid://dgu0tgyd2cx8d": "res://addons/xr-system/players/assets/test_kun/Tex/Eyelashes.tres",
+      "uid://dhxrwqh33fgnh": "res://addons/xr-system/players/assets/test_kun/Tex/Glasses.png",
+      "uid://dn2ww6vxus33q": "res://addons/xr-system/players/assets/test_kun/Tex/Body.tres",
+      "uid://dohkntr3ve3ts": "res://addons/xr-system/players/assets/test_kun/Tex/Eyelines.tres",
+      "uid://dqwoprimedht4": "res://addons/xr-system/players/assets/test_kun/Tex/Eyelashes.png",
+      "uid://dsj1hi6xkc0k2": "res://addons/xr-system/players/assets/test_kun/test_kun_avatar.tscn",
+      "uid://dtt0naj80sa2h": "res://addons/xr-system/players/assets/test_kun/Tex/EyeSockets.png",
+      "uid://dwn1tlu5nq18x": "res://addons/xr-system/players/assets/test_kun/Tex/EyeIris.png",
+      "uid://dx3k2v07ecqqb": "res://addons/xr-system/players/assets/test_kun/Tex/Hair.png",
+      "uid://fgoetuckfkhp": "res://addons/xr-system/players/assets/test_kun/Tex/Face.png",
+      "uid://i8520j4grjhl": "res://addons/xr-system/players/assets/test_kun/Tex/Highlights.png",
+      "uid://m23w138pxbhp": "res://addons/xr-system/players/assets/test_kun/Tex/Shirt.png",
+      "uid://nfwykslyj38p": "res://addons/xr-system/players/assets/test_kun/Test-Kun-Avatar.fbx",
+      "uid://plwy4sw7bylu": "res://addons/xr-system/players/assets/test_kun/Tex/EyeSockets.tres",
+      "uid://qht1oxpujx2d": "res://addons/xr-system/players/assets/test_kun/Tex/GlassesLenses.tres",
+      "uid://u32h1hoe5llu": "res://addons/xr-system/players/assets/test_kun/Tex/Glasses.tres",
+      "uid://xheqgvyibr6g": "res://addons/xr-system/players/assets/test_kun/Tex/EyeIris.tres"
+    }
+  },
+  {
+    "name": "TaliVali",
+    "scene": "res://avatars/public/talivali/avatar.tscn",
+    "sha256": "35c434b5fb98d2af6e0e48848a421aaafcf1157f336c59f2b63e709f201f5de1",
+    "size": 1970952,
+    "uids": {
+      "uid://dkeodphjxc6rd": "res://avatars/public/talivali/model.glb"
+    }
+  }
+]

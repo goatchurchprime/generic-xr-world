@@ -67,8 +67,12 @@ func _run() -> void:
 	if local.playername() != "Jo P" or Players._saved_name() != "Jo P":
 		return _fail("Blank name overwrote a saved name")
 	panel.get_node("Avatars/TaliVali").pressed.emit()
-	if local.scene_file_path != Players._TEST_KUN or Players._saved_scene() != Players._TALIVALI:
-		return _fail("Next-launch avatar selection failed")
+	await process_frame
+	local = main.get_node("PlayerAvatars").local_player
+	if local != xr.NetworkGateway.PlayerConnections.LocalPlayer or local.playername() != "Jo P":
+		return _fail("Live player binding or name lost")
+	if local.scene_file_path != Players._TALIVALI or Players._saved_scene() != Players._TALIVALI:
+		return _fail("Live avatar selection failed")
 	if profile.load(Players._PROFILE) != OK or not profile.get_value("other", "preserve", false) or Players._saved_name() != "Jo P":
 		return _fail("Saving the avatar dropped profile data")
 	print("PASS old profile, keyboard, blank name rejection and avatar selection")
