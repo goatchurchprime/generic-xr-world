@@ -42,8 +42,8 @@ static func _finger_names(joints: Array) -> Array:
 
 
 func PF_initlocalplayer():
-	randomize()
-	$HeadCam/NameplateLabel3D.text = possibleusernames[randi()%len(possibleusernames)]
+	var saved := preload("res://addons/xr-system/players/xr_player_avatars.gd")._saved_name()
+	$HeadCam/NameplateLabel3D.text = saved if saved else possibleusernames.pick_random()
 	
 func playername():
 	return $HeadCam/NameplateLabel3D.text

@@ -14,6 +14,33 @@ const _PINS := "res://avatars/private/pins.tres"
 
 
 var _startup_scene := _saved_scene()
+@onready var _selectable := local_player != null and local_player.name == &"TunnelVR"
+
+
+static func _saved_name() -> String:
+	var profile := ConfigFile.new()
+	if profile.load(_PROFILE) != OK:
+		return ""
+	var value = profile.get_value("player", "name", "")
+	return value.strip_edges() if value is String else ""
+
+
+static func _save_setting(key: String, value: String) -> bool:
+	var profile := ConfigFile.new()
+	if FileAccess.file_exists(_PROFILE) and profile.load(_PROFILE) != OK:
+		return false
+	profile.set_value("player", key, value)
+	return profile.save(_PROFILE) == OK
+
+
+static func _apply_name(player: Node, value: String) -> void:
+	if value.is_empty():
+		return
+	if not player.has_node("HeadCam"):
+		player.set_meta(&"avatar_name", value)
+	var tag := player.find_child("NameplateLabel3D") as Label3D
+	if tag:
+		tag.text = value
 
 
 static func _saved_scene() -> String:
@@ -23,8 +50,8 @@ static func _saved_scene() -> String:
 	var id := str(profile.get_value("player", "avatar", "tunnelvr"))
 	match id:
 		"tunnelvr": return ""
-		"test_kun": return _TEST_KUN
-		"talivali": return _TALIVALI
+		"test_kun": return _TEST_KUN if ResourceLoader.exists(_TEST_KUN) else ""
+		"talivali": return _TALIVALI if ResourceLoader.exists(_TALIVALI) else ""
 		_: return _private_scene(id)
 
 
@@ -42,9 +69,13 @@ static func _remember_pin(pin: String) -> String:
 	var selected := "tunnelvr"
 	var label := "TunnelVR"
 	if pin == "0001":
+		if not ResourceLoader.exists(_TEST_KUN):
+			return "Avatar unavailable"
 		selected = "test_kun"
 		label = "Test-Kun"
 	elif pin == "0002":
+		if not ResourceLoader.exists(_TALIVALI):
+			return "Avatar unavailable"
 		selected = "talivali"
 		label = "TaliVali"
 	elif pin != "0000":
@@ -64,18 +95,16 @@ static func _remember_pin(pin: String) -> String:
 			return "Unknown PIN"
 		if _private_scene(selected).is_empty():
 			return "Avatar unavailable"
-	var profile := ConfigFile.new()
-	profile.set_value("player", "avatar", selected)
-	if profile.save(_PROFILE) != OK:
+	if not _save_setting("avatar", selected):
 		return "Could not save avatar"
 	return "Next launch: " + label
 
 
 func _select_at_startup() -> void:
-	if not local_player or local_player.name != &"TunnelVR":
+	if not _selectable:
 		return
 	var mirror := get_parent().has_node("LocalPoseMirror")
-	if not _startup_scene.is_empty():
+	if not _startup_scene.is_empty() and ResourceLoader.exists(_startup_scene):
 		var scene := load(_startup_scene) as PackedScene
 		if scene and scene.can_instantiate():
 			var selected := scene.instantiate()

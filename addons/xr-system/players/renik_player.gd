@@ -71,6 +71,8 @@ func PF_initlocalplayer():
 	# Solo and PlayerConnections both initialize the local player.
 	if is_instance_valid(_solver):
 		return
+	const Players = preload("res://addons/xr-system/players/xr_player_avatars.gd")
+	Players._apply_name(self, Players._saved_name())
 	var pipeline: Node = get_parent().get("body_pipeline")
 	if pipeline == null:
 		return

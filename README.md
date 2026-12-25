@@ -31,8 +31,10 @@ godot4 --editor --path .
 
 The pinned RenIK addon supplies the calculation skeleton and solver. Both
 `MainSolo.tscn` and `MainNetworking.tscn` default to the TunnelVR head and hands.
-On the easy networking panel, enter `0000` for TunnelVR, `0001` for Test-Kun or `0002` for TaliVali,
-then restart either scene.
+On the easy networking panel, enter a display name and press **Save name**.
+Use **ABC** for the controller keyboard. Other players see the change immediately.
+Choose an installed avatar by button or PIN. Restart either main scene to wear it.
+Both settings are saved locally for this app.
 With no working OpenXR runtime, StartXR falls back to XRSimulator.
 
 The shared RenIK player uses head and wrist targets from OpenXR or the desktop simulator.

@@ -116,6 +116,52 @@ text = "tunnelxr"
 
 [node name="YourName" type="Label" parent="GoodUI/Control/VBoxTop/HBox" unique_id=793731898]
 layout_mode = 2
+size_flags_horizontal = 3
+text_overrun_behavior = 3
+
+[node name="Identity" type="HBoxContainer" parent="GoodUI/Control/VBoxTop"]
+layout_mode = 2
+
+[node name="Name" type="LineEdit" parent="GoodUI/Control/VBoxTop/Identity"]
+custom_minimum_size = Vector2(180, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Player name"
+clear_button_enabled = true
+max_length = 32
+
+[node name="Keys" type="Button" parent="GoodUI/Control/VBoxTop/Identity"]
+layout_mode = 2
+toggle_mode = true
+text = "ABC"
+
+[node name="Save" type="Button" parent="GoodUI/Control/VBoxTop/Identity"]
+layout_mode = 2
+text = "Save name"
+
+[node name="Keyboard" type="GridContainer" parent="GoodUI/Control/VBoxTop"]
+visible = false
+layout_mode = 2
+columns = 10
+
+[node name="Avatars" type="HBoxContainer" parent="GoodUI/Control/VBoxTop"]
+layout_mode = 2
+
+[node name="TunnelVR" type="Button" parent="GoodUI/Control/VBoxTop/Avatars"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "TunnelVR"
+
+[node name="TestKun" type="Button" parent="GoodUI/Control/VBoxTop/Avatars"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Test-Kun"
+
+[node name="TaliVali" type="Button" parent="GoodUI/Control/VBoxTop/Avatars"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "TaliVali"
 
 [node name="AvatarPIN" type="HBoxContainer" parent="GoodUI/Control/VBoxTop"]
 layout_mode = 2
@@ -183,7 +229,8 @@ text = "Clear"
 
 [node name="AvatarStatus" type="Label" parent="GoodUI/Control/VBoxTop"]
 layout_mode = 2
-text = "0000 TunnelVR · 0001 Test-Kun · 0002 TaliVali"
+text_overrun_behavior = 3
+text = "Choose an avatar for next launch"
 
 [node name="VBoxClients" type="VBoxContainer" parent="GoodUI/Control/VBoxTop" unique_id=1178644094]
 layout_mode = 2

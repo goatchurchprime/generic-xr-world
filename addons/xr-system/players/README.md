@@ -68,14 +68,35 @@ The payload size counts only the avatar bytes. The workbench measures the
 serialized frame including the timestamp, sequence and dictionary wrapper.
 Voice, setup messages and network transport overhead are excluded.
 
-## Local avatar selection
+## Local player profile
 
-In the networking scene, type four digits or use the keypad on the easy
-network panel. The fourth digit saves the choice for the next launch of
-either main scene. Enter `0000` for TunnelVR, `0001` for Test-Kun or `0002` for TaliVali. An unknown code leaves
-the previous choice intact. Only the selected ID is saved in
-`user://avatar.cfg`. The PIN is a local shortcut. Anyone who has the files
-can inspect them or change their local preference.
+In the networking scene, type a name of up to 32 characters and press
+**Save name** or Enter. **ABC** opens the controller keyboard. Use **Aa**
+to switch case. A saved name applies immediately to the nameplate and
+existing network configuration. Empty names are rejected.
+
+Choose **TunnelVR**, **Test-Kun** or **TaliVali** for the next launch of
+either main scene. Only available choices appear. The keypad still accepts
+`0000`, `0001` or `0002` respectively and any installed private PIN.
+An unknown PIN leaves the previous choice intact. Fixed-role scenes keep
+their assigned avatars.
+
+One local profile per application lives in `user://avatar.cfg`. The
+`[player]` section stores `avatar` and optional `name`. Existing avatar-only
+files keep their normal default names. Remove the name key while the app
+is closed to restore that behaviour. Older builds may discard the name
+when saving a PIN. Anyone with access to the files can inspect or change
+these preferences. The PIN is a shortcut and does not authenticate a player.
+
+To check legacy settings and relaunch on Linux, run from the project root.
+
+```sh
+export XDG_DATA_HOME="$(mktemp -d)"
+export GENERICXR_TEST_PROFILE="$XDG_DATA_HOME/godot/app_userdata/Generic XR World"
+for step in save reload; do
+    godot4 --headless --xr-mode off --audio-driver Dummy --script res://tests/player_profile.gd -- "$step" || break
+done
+```
 
 The two main scenes start with TunnelVR. Before networking reads the first
 child, the player container replaces that default if a local avatar is
