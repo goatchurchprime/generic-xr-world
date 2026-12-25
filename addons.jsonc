@@ -44,7 +44,7 @@
     "player-networking": {
       "url": "https://github.com/goatchurchprime/godot_multiplayer_networking_workbench.git",
       "source": "remote",
-      "checkout": "3895a0ef61de11b778f92f6a14cd5e488a07e271",
+      "checkout": "0031f9d66d724bc26e071d85da36609bda1f3f03",
       "subfolder": "addons/player-networking"
     }
   }

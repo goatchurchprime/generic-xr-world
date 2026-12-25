@@ -50,7 +50,9 @@ use the local mirror to review the pose.
 The [player guide](addons/xr-system/players/README.md) describes packed pose
 playback, the doppelganger, bandwidth measurements and late-join tests.
 Use matching player versions on all peers. The packed format is incompatible
-with earlier animation-track and dictionary recordings.
+with earlier pose recordings, including the previous packed format.
+A peer without the selected model sees TunnelVR with static hands driven by
+the two controller transforms. The remote camera drives the head.
 
 The RenIK tests use Test-Kun when TunnelVR is selected, without saving a new preference.
 Run the walking checks at 60 Hz. Both move the XR origin and check that the

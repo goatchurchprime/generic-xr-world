@@ -17,19 +17,25 @@ func _run() -> void:
 	var local: Node = players.local_player
 	for side in ["Left", "Right"]:
 		var hand := origin.get_node("XRController3D_" + side.to_lower() + "/" + side + "Hand")
-		var source := hand.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 		var skin: Skeleton3D = local.handlskel if side == "Left" else local.handrskel
+		var mesh: Node3D = skin.get_parent().get_parent()
+		var controller: Node3D = hand.get_parent()
+		var offset := Vector3(-0.01 if side == "Left" else 0.01, 0, 0.05)
+		var fingers := []
+		for bone in skin.get_bone_count():
+			fingers.append(skin.get_bone_pose(bone))
 		for amount in [0.0, 1.0]:
 			hand.force_grip_trigger(amount, amount)
+			controller.position.x += 0.03
 			await process_frame
-			for bone in source.get_bone_count():
-				var bone_name := source.get_bone_name(bone)
-				if bone_name.begins_with("Palm"):
-					continue
-				var expected := source.global_transform * source.get_bone_global_pose(bone)
-				var actual := skin.global_transform * skin.get_bone_global_pose(skin.find_bone(bone_name))
-				if expected.origin.distance_to(actual.origin) > 0.0001 or not expected.basis.is_equal_approx(actual.basis):
-					push_error("XR Tools hand mismatch at " + bone_name)
+			await process_frame
+			if not mesh.global_transform.is_equal_approx(controller.global_transform.translated_local(offset)):
+				push_error("Static hand did not follow " + side + " controller")
+				quit(1)
+				return
+			for bone in skin.get_bone_count():
+				if not skin.get_bone_pose(bone).is_equal_approx(fingers[bone]):
+					push_error("TunnelVR fingers moved with grip")
 					quit(1)
 					return
 

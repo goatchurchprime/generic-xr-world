@@ -45,6 +45,7 @@ var _flight: XRToolsMovementProvider
 var _walking_settings := {}
 
 
+var _core_pose := {}
 var _rotations: _Rotations
 @onready var _hips := _skeleton.find_bone("Hips")
 
@@ -211,6 +212,8 @@ func PF_processlocalavatarposition(delta: float) -> void:
 		_aa_mesh.set_blend_shape_value(_aa_index, clampf(amplitude * 2.0, 0.0, 1.0))
 	var space := arvrorigin.global_transform.orthonormalized()
 	global_transform = space
+	_core_pose = _Rotations._sample_core(_inputs, transform, visible,
+			twovoipmic.last_chunkmax if twovoipmic else 0.0)
 	var head: Variant = _head_target()
 	var left: Variant = _wrist_target(_inputs._hands[0])
 	var right: Variant = _wrist_target(_inputs._hands[1])
@@ -320,29 +323,27 @@ func _build_finger_links() -> void:
 
 
 func PF_capturepose() -> Dictionary:
-	var pose := {
-		"playspace": transform,
-		"visible": visible,
-		"hips": _skeleton.get_bone_pose_position(_hips),
-		"rotations": _rotations._capture(),
-	}
+	# A join snapshot can precede the first process tick after replacement.
+	if _core_pose.is_empty():
+		_core_pose = _Rotations._sample_core(_inputs, arvrorigin.global_transform, visible, 0.0)
+	var pose := _core_pose.duplicate()
+	pose.visible = visible
+	pose.hips = _skeleton.get_bone_pose_position(_hips)
+	pose.rotations = _rotations._capture()
 	if _aa_mesh:
 		pose.aa = _aa_mesh.get_blend_shape_value(_aa_index)
 	return pose
 
 
-# Playspace, hips, visibility byte, profile rotations and (TaliVali only) AA.
-const _HIPS_OFFSET := _Rotations._TRANSFORM_BYTES
-const _VISIBLE_OFFSET := _HIPS_OFFSET + _Rotations._VECTOR_BYTES
-const _BONES_OFFSET := _VISIBLE_OFFSET + 1
+# The humanoid extension follows the camera and controller core.
+const _HIPS_OFFSET := _Rotations._CORE_BYTES
+const _BONES_OFFSET := _HIPS_OFFSET + _Rotations._VECTOR_BYTES
 
 
 func PF_encodepose(pose: Dictionary, _force_keyframe := false) -> PackedByteArray:
-	var packet := PackedByteArray()
-	packet.resize(_BONES_OFFSET + _rotations._byte_count() + int(_aa_mesh != null))
-	_Rotations._write_transform(packet, 0, pose.playspace)
+	var size := _Rotations._VECTOR_BYTES + _rotations._byte_count() + int(_aa_mesh != null)
+	var packet := _Rotations._encode_core(pose, size)
 	_Rotations._write_vector(packet, _HIPS_OFFSET, pose.hips)
-	packet[_VISIBLE_OFFSET] = int(pose.visible)
 	_Rotations._pack(packet, _BONES_OFFSET, pose.rotations)
 	if _aa_mesh:
 		packet[-1] = roundi(clampf(pose.aa, 0.0, 1.0) * 255.0)
@@ -352,32 +353,29 @@ func PF_encodepose(pose: Dictionary, _force_keyframe := false) -> PackedByteArra
 func PF_decodepose(packet: Variant) -> Variant:
 	if not packet is PackedByteArray or packet.size() != _BONES_OFFSET + _rotations._byte_count() + int(_aa_mesh != null):
 		return null
-	var playspace := _Rotations._read_transform(packet, 0)
-	var hips := _Rotations._read_vector(packet, _HIPS_OFFSET)
-	if not playspace.is_finite() or not hips.is_finite() or packet[_VISIBLE_OFFSET] > 1:
+	var pose: Variant = _Rotations._decode_core(packet)
+	if pose == null:
 		return null
-	var rotations: Variant = _rotations._unpack(packet, _BONES_OFFSET)
-	if rotations == null:
+	pose.hips = _Rotations._read_vector(packet, _HIPS_OFFSET)
+	pose.rotations = _rotations._unpack(packet, _BONES_OFFSET)
+	if not pose.hips.is_finite() or pose.rotations == null:
 		return null
-	var pose := {"playspace": playspace, "hips": hips, "visible": bool(packet[_VISIBLE_OFFSET]), "rotations": rotations}
 	if _aa_mesh:
 		pose.aa = packet[-1] / 255.0
 	return pose
 
 
 func PF_interpolatepose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
-	var pose := {
-		"playspace": a.playspace.interpolate_with(b.playspace, t),
-		"visible": a.visible if t < 1.0 else b.visible,
-		"hips": a.hips.lerp(b.hips, t),
-		"rotations": _Rotations._interpolate(a.rotations, b.rotations, t),
-	}
+	var pose := _Rotations._interpolate_core(a, b, t)
+	pose.hips = a.hips.lerp(b.hips, t)
+	pose.rotations = _Rotations._interpolate(a.rotations, b.rotations, t)
 	if _aa_mesh:
 		pose.aa = lerpf(a.aa, b.aa, t)
 	return pose
 
 
 func PF_applypose(pose: Dictionary) -> void:
+	_core_pose = pose
 	transform = pose.playspace
 	visible = pose.visible
 	_skeleton.set_bone_pose_position(_hips, pose.hips)

@@ -82,7 +82,14 @@ func _run() -> void:
 			return _fail("Local mirror and remote head layers are incorrect")
 		if not audio.get_parent() is BoneAttachment3D or audio.get_parent().bone_name != &"Head":
 			return _fail("Remote voice is missing its head attachment")
-	var expected := initial * Transform3D(Basis(Vector3.UP, PI), Vector3.FORWARD)
+	# Quaternion quantization affects the initial anchor, never subsequent motion.
+	var ideal := initial * Transform3D(Basis(Vector3.UP, PI), Vector3.FORWARD)
+	var expected := double.transform
+	if expected.origin.distance_to(ideal.origin) > 0.0002:
+		return _fail("Doppelganger anchor position changed")
+	for axis in 3:
+		if expected.basis[axis].distance_to(ideal.basis[axis]) > 0.0002:
+			return _fail("Doppelganger anchor orientation changed")
 	sender.minframeseconds = 0.0
 	for i in 40:
 		origin.position.x += 0.025
@@ -121,17 +128,26 @@ func _check_midpoint(player: Node3D, double: Node3D) -> bool:
 	if a.has("aa"):
 		a.aa = 0.0
 		b.aa = 1.0
-	var groups := ["rotations"] if a.has("hips") else ["left_fingers", "right_fingers"]
+	var groups := ["rotations"] if a.has("hips") else []
 	if a.has("hips"):
 		b.hips.y += 0.2
 	else:
-		if a.left_fingers.size() != 19 or a.right_fingers.size() != 19:
+		if a.has("left_fingers") or a.has("right_fingers"):
 			return false
 		a.mouth = 0.0
 		b.mouth = 1.0
 	var live: Dictionary = double.PF_decodepose(bytes_to_var(var_to_bytes(player.PF_encodepose(a, false))))
 	for key in a:
-		if key not in groups and live[key] != a[key]:
+		if a[key] is Transform3D:
+			if not live[key].origin.is_equal_approx(a[key].origin):
+				return false
+			for axis in 3:
+				if live[key].basis[axis].distance_to(a[key].basis[axis]) > 0.0002:
+					return false
+		elif key == "mouth":
+			if absf(live.mouth - a.mouth) > 0.002:
+				return false
+		elif key not in groups and live[key] != a[key]:
 			return false
 	for key in groups:
 		for i in a[key].size():
@@ -146,10 +162,10 @@ func _check_midpoint(player: Node3D, double: Node3D) -> bool:
 			a[key][i] = Quaternion.IDENTITY
 			b[key][i] = Quaternion(Vector3.RIGHT, 0.4 if i % 2 else -0.4)
 	var packet: PackedByteArray = player.PF_encodepose(b, false)
-	var expected_bytes := 61 if b.has("hips") else 197
+	var expected_bytes := 86 if b.has("hips") else 74
 	for key in groups:
 		expected_bytes += b[key].size() * 6
-	var last_rotation := expected_bytes - 1
+	var last_rotation := expected_bytes - 1 if b.has("hips") else 71
 	if a.has("aa"):
 		expected_bytes += 1
 	if packet.size() != expected_bytes or double.PF_decodepose(packet.slice(1)) != null:

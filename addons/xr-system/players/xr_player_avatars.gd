@@ -106,6 +106,12 @@ func _switch(choice: Dictionary, pc: Node) -> String:
 	return "Avatar • " + str(choice.label)
 
 
+func resolve_remote_avatar_scene(path: String) -> String:
+	if not path.begins_with("res://") or not ResourceLoader.exists(path, "PackedScene"):
+		return _TUNNEL
+	return path
+
+
 func _select_at_startup() -> void:
 	if not _selectable:
 		return

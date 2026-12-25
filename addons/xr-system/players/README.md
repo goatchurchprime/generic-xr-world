@@ -5,33 +5,34 @@
 `PF_processlocalavatarposition(delta)` once per frame. Networking delegates
 that call to `PlayerFrameLocal` before sampling a complete pose.
 
-- [Test-Kun](assets/test_kun/README.md) is a built-in full-body option. Its local solver
+- [Test-Kun](assets/test_kun/README.md) is a full-body option. Its local solver
   follows head and hand targets and generates foot placement. RenIK solves
   in world space. The hips carry the result relative to the playspace. Finger offsets are sent
   through the existing avatar configuration.
 - [TaliVali](../../../avatars/public/talivali/README.md) uses the same RenIK player with an extra hock on each leg.
-- `three_point_player.tscn` is the default TunnelVR avatar and follows the observed head and hands directly.
+- `three_point_player.tscn` is the default TunnelVR avatar and follows the head camera and two controllers with static fingers.
 
 Each full-body scene has a plain Node3D root, an editable imported Model child
 and a head audio attachment. TunnelVR keeps its own camera and hand hierarchy.
 
 ## Pose playback
 
-- `PF_capturepose()` samples the playspace transform relative to PlayerAvatars
-  and visibility. TunnelVR adds head and wrist transforms, 19 rotations per
-  hand and mouth opening. RenIK players add hips translation and local bone
-  rotations in SkeletonProfileHumanoid order, skipping missing bones and eyes,
-  then the optional lowercase jaw. Spring bones stay local.
-- `PF_encodepose(pose, force_keyframe)` writes a single PackedByteArray.
-  Each transform uses 12 float32 values in basis-column and origin order.
-  RenIK writes playspace, hips position, a visibility byte and bone rotations.
-  TaliVali appends one unsigned byte for the `aa` blend shape (0–255).
-  Both peers must use the updated TaliVali format, including for join snapshots.
-  TunnelVR writes playspace, head, left and right hands, float32 mouth opening,
-  a visibility byte and left then right finger rotations. Each joint still uses
-  six bytes. Every sample is independent, including join snapshots.
-  `PF_decodepose(packet)` restores the complete pose before interpolation.
-  Both peers and recordings must use the same codec and bone order.
+- Every join snapshot and live sample starts with the same 74-byte core.
+  The four rigid transforms are playspace relative to PlayerAvatars, then
+  camera, left controller and right controller relative to playspace. Each
+  uses three float32 position components and a six-byte compressed quaternion.
+  Byte 72 is 0xA0 with visibility in bit 0, humanoid data in bit 1 and the
+  optional facial channel in bit 2. Byte 73 is mouth opening from 0 to 255.
+  Controller-to-mesh offsets belong to the renderer.
+- RenIK appends the hips position (three float32 values) and six bytes per
+  bone rotation in SkeletonProfileHumanoid order, skipping absent bones and
+  eyes, then the optional lowercase jaw. Spring bones stay local. TaliVali
+  appends one byte for the `aa` blend shape. Matching full-body rigs must
+  use the same bone order.
+- The receiver resolves a missing scene to TunnelVR on join and replacement.
+  TunnelVR reads the core and skips the body extension. An installed model
+  uses the full pose. All peers must use the new format. Play older recordings
+  with the matching older build.
 - The networking addon timestamps and queues complete poses.
   `PF_interpolatepose(a, b, t)` uses one fraction for the entire pose, linear
   positions and shortest-arc quaternion interpolation. Visibility steps at b.
@@ -75,8 +76,8 @@ In the networking scene, type a name of up to 32 characters and press
 to switch case. A saved name applies immediately to the nameplate and
 existing network configuration. Empty names are rejected.
 
-Choose **TunnelVR**, **Test-Kun** or **TaliVali** for the next launch of
-either main scene. Only available choices appear. The keypad still accepts
+Choose **TunnelVR**, **Test-Kun** or **TaliVali** to switch immediately
+and save the selection for the next launch. Only available choices appear. The keypad still accepts
 `0000`, `0001` or `0002` respectively and any installed private PIN.
 An unknown PIN leaves the previous choice intact. Fixed-role scenes keep
 their assigned avatars.
@@ -111,5 +112,6 @@ use. Git exclusions do not exclude files from Godot exports.
 A private `<id>/avatar.tscn` uses `renik_player.gd`, a humanoid
 `Model/Armature/GeneralSkeleton`, a separate `HeadMesh` for local hiding, a
 head audio attachment and humanoid bone names matching the profile above.
-All peers must have the same version of each participating avatar installed
-before connecting. There is no model transfer or account authentication.
+Peers without the private scene see TunnelVR. The scene path is visible to
+peers, but the model and PIN stay local. There is no private model transfer
+or account authentication.

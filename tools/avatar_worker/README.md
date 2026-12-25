@@ -43,3 +43,12 @@ Use the reviewed catalogue from the same pack build as the published objects.
 Reimporting may change IDs and hashes. Review new assets, their redistribution
 terms, scene dependencies and hashes before updating the catalogue and Worker
 together. A PCK is trusted game content. A remote peer cannot supply a pack URL.
+
+## Missing avatar test
+
+Run `python3 tools/avatar_worker/test_fallback.py PRIVATE_PCK AVATAR_ID CACHE_DIR`
+with a personal build, its local avatar directory ID, and a directory containing
+the two verified public PCKs. Keep private files outside the public build.
+The test runs the private host and public guest from separate temporary
+profiles on loopback port 34536. It checks the join snapshot, movement,
+voice attachment and names through live changes and a second guest connection.
