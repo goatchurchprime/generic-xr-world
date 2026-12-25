@@ -7,7 +7,7 @@ extends Node3D
 @onready var body_pipeline: Node = get_node_or_null(body_pipeline_path)
 
 
-const _VERSION := "0.2.0"
+const _VERSION := "0.2.1"
 const _PROTOCOL := 1
 
 
@@ -22,6 +22,12 @@ var _downloads := preload("res://addons/xr-system/players/avatar_packs.gd").new(
 var _remote_pending := {}
 var _startup_scene := _saved_scene()
 @onready var _selectable := local_player != null and local_player.name == &"TunnelVR"
+
+
+static func _apply_peer_info(player: Node, configuration: Dictionary) -> void:
+	player.set_meta(&"_genericxr_status", _version_label(configuration))
+	var token = configuration.get("genericxr_avatar_token")
+	player.set_meta(&"_avatar_token", token if token is int and token > 0 else 0)
 
 
 static func _version_label(configuration: Dictionary) -> String:

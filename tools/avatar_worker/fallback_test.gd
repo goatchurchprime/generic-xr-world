@@ -65,9 +65,15 @@ func _run() -> void:
 				print("Host step ", step, " payload ", data.size())
 				while guest.playername() != "Seen%d" % step:
 					await process_frame
+				var status: Label = xr._client_labels[guest].get_node("ClientStatus")
+				var expected := ["Fallback · TunnelVR", "Sees me as TaliVali", "Sees me as TunnelVR", "Fallback · TunnelVR"]
+				assert(status.text.ends_with(expected[step]), status.text)
+				assert(xr._panel.size.x <= xr._panel.get_viewport().size.x)
+				print("PASS wearer sees ", expected[step])
 			assert(guest.get_node("PlayerFrame")._received_count > 5)
 			while not pc.RemotePlayers.is_empty():
 				await process_frame
+			assert(xr._seen_by.is_empty())
 			print("PASS connection ", connection + 1)
 	else:
 		pc.premature_peerconnections = []

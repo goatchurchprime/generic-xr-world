@@ -34,10 +34,22 @@ func _run() -> void:
 		while pc.RemotePlayers.is_empty():
 			await process_frame
 		main.get_node("XRSystem/XROrigin3D").position.x = 3.0
+		var views: Array[String] = []
 		while not pc.RemotePlayers.is_empty():
+			var row: Node = xr._client_labels[pc.RemotePlayers[0]]
+			var text: String = row.get_node("ClientStatus").text
+			if text.contains("\n"):
+				var view := text.get_slice("\n", 1)
+				if view != "Awaiting reply" and (views.is_empty() or views.back() != view):
+					views.append(view)
 			if pc.RemotePlayers[0].playername() == "Switch" and pc.LocalPlayer.scene_file_path != Players._TUNNEL:
 				xr._panel.get_node("Avatars/TunnelVR").pressed.emit()
 			await process_frame
+		match OS.get_cmdline_user_args()[1]:
+			"shared": assert(views == ["Fallback · TunnelVR", "Sees me as TaliVali"], str(views))
+			"reject": assert(views == ["Fallback · TunnelVR"], str(views))
+			"switch": assert(views.back() == "Sees me as TunnelVR", str(views))
+			"cached": assert(views == ["Sees me as TaliVali"], str(views))
 	else:
 		assert(ResourceLoader.exists(Players._TALIVALI) == (mode == "cached"))
 		pc.premature_peerconnections = []
@@ -48,6 +60,7 @@ func _run() -> void:
 		var first: Node = pc.RemotePlayers[0]
 		assert(first.scene_file_path == (Players._TALIVALI if mode == "cached" else Players._TUNNEL))
 		var authority := first.get_multiplayer_authority()
+		var original_token: int = first.get_meta(&"_avatar_token")
 		if mode == "switch":
 			xr._save_name("Switch")
 		if mode == "shared":
@@ -72,6 +85,11 @@ func _run() -> void:
 		while absf(remote.PF_capturepose().playspace.origin.x - 3.0) >= 0.01 and Time.get_ticks_msec() < deadline:
 			await process_frame
 		assert(absf(remote.PF_capturepose().playspace.origin.x - 3.0) < 0.01)
+		if mode == "switch":
+			# An old reply must not change the wearer's new TunnelVR row.
+			assert(original_token != remote.get_meta(&"_avatar_token"))
+			xr.rpc_id(1, &"_avatar_seen", original_token, Players._TALIVALI)
+			await create_timer(0.2).timeout
 		if mode == "shared":
 			assert(pc.LocalPlayer.scene_file_path == Players._TALIVALI)
 		peer.close()

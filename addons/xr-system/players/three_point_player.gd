@@ -45,11 +45,12 @@ func PF_getavatarconfiguration(only_if_updated: bool) -> Variant:
 		"playername": current,
 		"genericxr_version": _Version._VERSION,
 		"genericxr_protocol": _Version._PROTOCOL,
+		"genericxr_avatar_token": get_instance_id(),
 	}
 
 
 func PF_applyavatarconfiguration(configuration: Dictionary) -> void:
-	set_meta(&"_genericxr_status", _Version._version_label(configuration))
+	_Version._apply_peer_info(self, configuration)
 	$HeadCam/NameplateLabel3D.text = configuration["playername"]
 
 

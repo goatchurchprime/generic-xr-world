@@ -50,7 +50,9 @@ def run(profile, mode):
 def pair(profile, guest, mode):
     log = profile / "host.log"
     with log.open("w") as output:
-        host = subprocess.Popen(**command(profile, "host", "remote_test.gd"),
+        server = command(profile, "host", "remote_test.gd")
+        server["args"].append(mode)
+        host = subprocess.Popen(**server,
                                 stdout=output, stderr=subprocess.STDOUT)
         try:
             for _ in range(200):

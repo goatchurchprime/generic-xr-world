@@ -285,13 +285,14 @@ func PF_getavatarconfiguration(only_if_updated: bool) -> Variant:
 		"playername": current,
 		"genericxr_version": _Version._VERSION,
 		"genericxr_protocol": _Version._PROTOCOL,
+		"genericxr_avatar_token": get_instance_id(),
 		"body_scale": _applied_body_scale,
 		"bone_positions": bone_positions,
 	}
 
 
 func PF_applyavatarconfiguration(configuration: Dictionary) -> void:
-	set_meta(&"_genericxr_status", _Version._version_label(configuration))
+	_Version._apply_peer_info(self, configuration)
 	assert(int(configuration.get("schema_version", 0)) == 1)
 	var body_scale := float(configuration["body_scale"])
 	assert(body_scale > 0.0)

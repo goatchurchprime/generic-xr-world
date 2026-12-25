@@ -12,6 +12,8 @@ var _players: _Players
 var _busy := false
 var _local_scene := ""
 var _client_labels := {}
+# A peer can replace its own avatar without changing what it sees of ours.
+var _seen_by := {}
 var _shift: Button
 @onready var _panel := $GoodUI/Control/VBoxTop
 @onready var _name_field: LineEdit = _panel.get_node("Identity/Name")
@@ -125,6 +127,9 @@ func _all_mounted() -> bool:
 
 
 func _ready() -> void:
+	multiplayer.peer_connected.connect(_forget_view)
+	multiplayer.peer_disconnected.connect(_forget_view)
+	multiplayer.server_disconnected.connect(func(): _seen_by.clear())
 	_pin.text_changed.connect(_on_pin_changed)
 	var row := _pin.get_parent()
 	row.get_node("Clear").pressed.connect(_pin.clear)
@@ -161,6 +166,47 @@ func jumpto(playernodename):
 func _on_network_gateway_xclientstatusesupdate():
 	print("_on_network_gateway_xclientstatusesupdate")
 	
+func _forget_view(peer_id: int) -> void:
+	_seen_by.erase(peer_id)
+
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func _avatar_seen(token: int, loaded_scene: String) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	var local: Node = NetworkGateway.PlayerConnections.LocalPlayer
+	if sender <= 0 or not is_instance_valid(local) or token != local.get_instance_id():
+		return
+	# Never use a reported path to load content or display arbitrary peer text.
+	var label := "View unknown"
+	if loaded_scene == local.scene_file_path:
+		match loaded_scene:
+			_Players._TUNNEL: label = "TunnelVR"
+			_Players._TALIVALI: label = "TaliVali"
+			_Players._TEST_KUN: label = "Test-Kun"
+			_: label = loaded_scene.get_base_dir().get_file().capitalize()
+		label = "Sees me as " + label
+	elif loaded_scene == _Players._TUNNEL:
+		label = "Fallback · TunnelVR"
+	_seen_by[sender] = [token, label]
+
+
+func _peer_view(player: Node) -> String:
+	var pc: Node = NetworkGateway.PlayerConnections
+	var id: int = player.get_node("PlayerFrame").networkID
+	var token: int = player.get_meta(&"_avatar_token", 0)
+	if not token:
+		return "View unknown"
+	# A downloaded replacement has a fresh node. A switch between missing
+	# models can reuse the same TunnelVR node with a new token.
+	if player.get_meta(&"_reported_token", 0) != token and id in multiplayer.get_peers():
+		if rpc_id(id, &"_avatar_seen", token, player.scene_file_path) == OK:
+			player.set_meta(&"_reported_token", token)
+	var report = _seen_by.get(id)
+	if report == null or report[0] != pc.LocalPlayer.get_instance_id():
+		return "Awaiting reply"
+	return report[1]
+
+
 func _process(_delta: float) -> void:
 	if _busy:
 		var progress := _players._downloads._progress(_local_scene)
@@ -175,9 +221,16 @@ func _process(_delta: float) -> void:
 		var version: String = player.get_meta(&"_genericxr_status", "Version unknown")
 		if player == NetworkGateway.PlayerConnections.LocalPlayer:
 			version = "You · v%s P%d" % [_Players._VERSION, _Players._PROTOCOL]
+		elif player in NetworkGateway.PlayerConnections.RemotePlayers:
+			version += "\n" + _peer_view(player)
 		if status.text != version:
 			status.text = version
-			status.modulate = Color.SALMON if version.begins_with("Incompatible") else Color.WHITE
+			if version.begins_with("Incompatible"):
+				status.modulate = Color.SALMON
+			elif version.ends_with("Fallback · TunnelVR"):
+				status.modulate = Color.GOLD
+			else:
+				status.modulate = Color.WHITE
 		var current: String = player.playername()
 		if label.text != current:
 			label.text = current
