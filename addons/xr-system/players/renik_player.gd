@@ -1,5 +1,6 @@
 extends Node3D
 
+const _Version = preload("res://addons/xr-system/players/xr_player_avatars.gd")
 const _Rotations = preload("res://addons/xr-system/players/pose_rotations.gd")
 
 ## Local RenIK solve and networked humanoid pose.
@@ -282,12 +283,15 @@ func PF_getavatarconfiguration(only_if_updated: bool) -> Variant:
 	return {
 		"schema_version": 1,
 		"playername": current,
+		"genericxr_version": _Version._VERSION,
+		"genericxr_protocol": _Version._PROTOCOL,
 		"body_scale": _applied_body_scale,
 		"bone_positions": bone_positions,
 	}
 
 
 func PF_applyavatarconfiguration(configuration: Dictionary) -> void:
+	set_meta(&"_genericxr_status", _Version._version_label(configuration))
 	assert(int(configuration.get("schema_version", 0)) == 1)
 	var body_scale := float(configuration["body_scale"])
 	assert(body_scale > 0.0)

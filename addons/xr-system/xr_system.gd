@@ -18,6 +18,15 @@ var locomotion_boost_active := false
 
 
 func _ready() -> void:
+	var visuals := $BaseXRPanel/Background/Margin/Rows/Visuals
+	var hands := visuals.get_node("Hands") as CheckButton
+	var skeleton := visuals.get_node("Skeleton") as CheckButton
+	hands.set_pressed_no_signal(right_controller.get_node("RightHand").visible)
+	hands.toggled.connect(left_controller.get_node("LeftHand").set_visible)
+	hands.toggled.connect(right_controller.get_node("RightHand").set_visible)
+	skeleton.set_pressed_no_signal($XROrigin3D/BodyDebugViews.visible)
+	skeleton.toggled.connect($XROrigin3D/BodyDebugViews.set_visible)
+
 	# Apply the authored UI selection before the first physics frame. The panel's
 	# deferred pass remains responsible for subsequent UI changes.
 	_set_fly_mode(locomotion_option.selected == 1)

@@ -163,6 +163,22 @@ theme_override_colors/font_color = Color(0.7, 0.82, 0.95, 1)
 theme_override_font_sizes/font_size = 18
 text = "Ground movement and gravity are active."
 
+[node name="Visuals" type="HBoxContainer" parent="Background/Margin/Rows"]
+layout_mode = 2
+
+[node name="Hands" type="CheckButton" parent="Background/Margin/Rows/Visuals"]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "XR Tools hands"
+
+[node name="Skeleton" type="CheckButton" parent="Background/Margin/Rows/Visuals"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Tracking skeleton"
+
 [node name="Hint" type="Label" parent="Background/Margin/Rows"]
 layout_mode = 2
 size_flags_vertical = 10

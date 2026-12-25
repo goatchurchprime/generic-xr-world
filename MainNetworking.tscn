@@ -6,6 +6,14 @@
 [ext_resource type="PackedScene" uid="uid://bfb0i6rif4hr7" path="res://World/WorldFrame.tscn" id="3_world"]
 [ext_resource type="PackedScene" uid="uid://lpvxqjvjmlke" path="res://World/LocalPoseMirror.tscn" id="5_pose_mirror"]
 
+[ext_resource type="Shader" path="res://World/Luminescence.gdshader" id="6_jelly"]
+
+[sub_resource type="ShaderMaterial" id="Material_jelly"]
+shader = ExtResource("6_jelly")
+
+[sub_resource type="QuadMesh" id="Quad_jelly"]
+size = Vector2(2, 2)
+
 [sub_resource type="QuadMesh" id="QuadMesh_iswro"]
 resource_local_to_scene = true
 size = Vector2(3, 2)
@@ -31,11 +39,27 @@ shape = SubResource("BoxShape3D_blu4r")
 
 [node name="XRMultiplayerSystem" parent="." unique_id=1915959476 instance=ExtResource("2_network")]
 
+[node name="Jellyfish" type="Button" parent="XRMultiplayerSystem/GoodUI/Control/VBoxTop/Avatars"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Jellyfish"
+
+[node name="Luminescence" type="MeshInstance3D" parent="."]
+visible = false
+material_override = SubResource("Material_jelly")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("Quad_jelly")
+
 [node name="WorldFrame" parent="." unique_id=1938975535 instance=ExtResource("3_world")]
 
 [node name="LocalPoseMirror" parent="." instance=ExtResource("5_pose_mirror")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.001811862, 1.1369461, -2.3)
 
+[connection signal="toggled" from="XRMultiplayerSystem/GoodUI/Control/VBoxTop/Avatars/Jellyfish" to="Luminescence" method="set_visible"]
+
+[editable path="XRMultiplayerSystem"]
 [editable path="XRSystem"]
 [editable path="XRSystem/XROrigin3D/PlayerBody"]
 [editable path="XRSystem/ViewportUIPanels"]

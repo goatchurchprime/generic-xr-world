@@ -51,8 +51,9 @@ func _setup_profile(players: Node) -> void:
 	var choices := _panel.get_node("Avatars")
 	choices.get_node("TestKun").visible = ResourceLoader.exists(_Players._TEST_KUN) or _players._downloads._packs.has(_Players._TEST_KUN)
 	choices.get_node("TaliVali").visible = ResourceLoader.exists(_Players._TALIVALI) or _players._downloads._packs.has(_Players._TALIVALI)
-	for i in choices.get_child_count():
-		choices.get_child(i).pressed.connect(_on_pin_changed.bind("000%d" % i))
+	choices.get_node("TunnelVR").pressed.connect(_on_pin_changed.bind("0000"))
+	choices.get_node("TestKun").pressed.connect(_on_pin_changed.bind("0001"))
+	choices.get_node("TaliVali").pressed.connect(_on_pin_changed.bind("0002"))
 	match players._startup_scene:
 		"": _status.text = "Avatar • TunnelVR"
 		_Players._TEST_KUN: _status.text = "Avatar • Test-Kun"
@@ -168,7 +169,15 @@ func _process(_delta: float) -> void:
 	for player in _client_labels:
 		if not is_instance_valid(player):
 			continue
-		var label: Label = _client_labels[player]
+		var row: Node = _client_labels[player]
+		var label := row.get_node("PlayerName") as Label
+		var status := row.get_node("ClientStatus") as Label
+		var version: String = player.get_meta(&"_genericxr_status", "Version unknown")
+		if player == NetworkGateway.PlayerConnections.LocalPlayer:
+			version = "You · v%s P%d" % [_Players._VERSION, _Players._PROTOCOL]
+		if status.text != version:
+			status.text = version
+			status.modulate = Color.SALMON if version.begins_with("Incompatible") else Color.WHITE
 		var current: String = player.playername()
 		if label.text != current:
 			label.text = current
@@ -191,6 +200,6 @@ func _on_player_avatars_child_order_changed():
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		# Renaming leaves the player node and the pose queue in place.
-		_client_labels[player] = label
+		_client_labels[player] = l
 		l.get_node("JumpTo").pressed.connect(func gg(): jumpto(player.get_name()))
 		$GoodUI/Control/VBoxTop/VBoxClients.add_child(l)

@@ -20,7 +20,7 @@
 [ext_resource type="PackedScene" path="res://addons/xr-system/base_xr_panel.tscn" id="16_base_panel"]
 [ext_resource type="Script" uid="uid://rkruy0fi5ixh" path="res://addons/xr-system/movement_fly.gd" id="17_movement_fly"]
 [ext_resource type="Script" uid="uid://b11ahu5abv6nx" path="res://addons/xr-system/tracking/xr_body_pipeline.gd" id="18_body_pipeline"]
-[ext_resource type="PackedScene" path="res://addons/xr-system/tracking/xr_body_stick_view.tscn" id="19_body_view"]
+[ext_resource type="PackedScene" uid="uid://dbuaymb4gwh84" path="res://addons/xr-system/tracking/xr_body_stick_view.tscn" id="19_body_view"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fculv"]
 albedo_color = Color(1, 1, 0.13725491, 1)
@@ -67,10 +67,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1355605, 0)
 
 [node name="XRController3D_left" type="XRController3D" parent="XROrigin3D" unique_id=361588131]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1938979, 1.0335946, -0.44095612)
-visible = false
 tracker = &"left_hand"
 
 [node name="LeftHand" parent="XROrigin3D/XRController3D_left" unique_id=555736176 instance=ExtResource("6_edwbp")]
+visible = false
 hand_material_override = SubResource("StandardMaterial3D_fculv")
 
 [node name="MovementDirect" parent="XROrigin3D/XRController3D_left" unique_id=1544958757 instance=ExtResource("7_vokqx")]
@@ -83,6 +83,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.20470023, 1.0419132, -0.433
 tracker = &"right_hand"
 
 [node name="RightHand" parent="XROrigin3D/XRController3D_right" unique_id=1917335889 instance=ExtResource("9_edwbp")]
+visible = false
 
 [node name="MovementTurn" parent="XROrigin3D/XRController3D_right" unique_id=1607688452 instance=ExtResource("9_lammh")]
 
@@ -116,12 +117,12 @@ observed_view_path = NodePath("../XROrigin3D/BodyDebugViews/ObservedBody")
 [node name="ViewportUIPanels" parent="." unique_id=1047696829 instance=ExtResource("14_g8siw")]
 visible = false
 script = ExtResource("15_evpfr")
-collision_layer = 1048577
 toggle_button = &"menu_button"
 alternate_toggle_button = &"by_button"
 starts_at = -1
 panel_width_metres = 0.52
 hand_offset = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, -0.3)
+collision_layer = 1048577
 
 [node name="Screen" parent="ViewportUIPanels" index="1"]
 mesh = SubResource("QuadMesh_vokqx")

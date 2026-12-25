@@ -7,6 +7,10 @@ extends Node3D
 @onready var body_pipeline: Node = get_node_or_null(body_pipeline_path)
 
 
+const _VERSION := "0.1.2"
+const _PROTOCOL := 1
+
+
 const _TUNNEL := "res://addons/xr-system/players/three_point_player.tscn"
 const _TEST_KUN := "res://addons/xr-system/players/assets/test_kun/test_kun_avatar.tscn"
 const _TALIVALI := "res://avatars/public/talivali/avatar.tscn"
@@ -18,6 +22,18 @@ var _downloads := preload("res://addons/xr-system/players/avatar_packs.gd").new(
 var _remote_pending := {}
 var _startup_scene := _saved_scene()
 @onready var _selectable := local_player != null and local_player.name == &"TunnelVR"
+
+
+static func _version_label(configuration: Dictionary) -> String:
+	var version = configuration.get("genericxr_version")
+	var protocol = configuration.get("genericxr_protocol")
+	if not version is String or version.is_empty() or version.length() > 20 or not version.replace(".", "").is_valid_int():
+		version = "?"
+	if not protocol is int:
+		return "Version unknown"
+	if protocol != _PROTOCOL:
+		return "Incompatible · v%s P%d" % [version, protocol]
+	return "Version unknown" if version == "?" else "v%s P%d" % [version, protocol]
 
 
 static func _saved_name() -> String:

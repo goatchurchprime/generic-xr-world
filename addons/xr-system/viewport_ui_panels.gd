@@ -41,6 +41,7 @@ func _ready() -> void:
 
 	visible = false
 	super._ready()
+	visibility_changed.connect(_refresh_panels)
 	show_panel(starts_at)
 
 
@@ -70,18 +71,29 @@ func _add_panels() -> void:
 
 func add_hand_panel(panel: SubViewport) -> void:
 	if panel and not _panels.has(panel):
+		panel.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_panels.append(panel)
+
+
+func _refresh_panels() -> void:
+	# Changing the displayed texture alone does not trigger XR Tools' visibility handler.
+	for panel in _panels:
+		var active := is_visible_in_tree() and _selected >= 0 and panel == _viewport
+		panel.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
+
 
 func show_panel(index: int) -> void:
 	if index < 0 or index >= _panels.size():
 		_selected = -1
 		visible = false
+		_refresh_panels()
 		panels_hidden.emit()
 		return
 
 	_selected = index
 	_select_viewport(_panels[_selected])
 	visible = true
+	_refresh_panels()
 	panel_changed.emit(_panels[_selected])
 
 

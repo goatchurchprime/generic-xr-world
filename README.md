@@ -39,6 +39,19 @@ public avatars on selection or when another player wears one. You can join
 with an empty cache. TunnelVR shows the other player during the download. Editor runs
 and regular exports continue to use installed models.
 Both settings are saved locally for this app.
+
+The client list shows the GenericXR version and protocol number (P). A different
+protocol displays **Incompatible**. A peer without version information shows
+**Version unknown**. These are warnings after avatar setup, and do not block a
+connection. Update `_VERSION` in `xr_player_avatars.gd` for new builds and bump
+`_PROTOCOL` when changing network compatibility.
+
+In MainNetworking, **Jellyfish** toggles a local stereo effect for this session.
+It starts off. The [Luminescence shader](World/Luminescence.gdshader) is adapted
+from [Martijn Steinrucken’s original](https://www.shadertoy.com/view/4sXBRn)
+via the [Sparks port](https://github.com/itsmeterada/sparks/blob/main/shared/shaders/jellyfish.frag.glsl)
+and retains its separate [CC BY-NC-SA 3.0 licence](https://creativecommons.org/licenses/by-nc-sa/3.0/).
+
 With no working OpenXR runtime, StartXR falls back to XRSimulator.
 
 The shared RenIK player uses head and wrist targets from OpenXR or the desktop simulator.

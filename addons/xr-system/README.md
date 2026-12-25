@@ -59,11 +59,16 @@ left (port), green for `-X`/anatomical right (starboard), dark gray for
 input rather than rotate it into a visually pleasing pose.
 
 `BodyDebugViews/ObservedBody` shows the captured joints. The avatar
-shows the solved pose.
+shows the solved pose. The base panel switches **Tracking skeleton** and
+**XR Tools hands** independently. Hiding either visual keeps the input skeleton,
+controller pointer and avatar pose active. The diagnostic joints may come from
+the controller hand model when measured optical joints are unavailable.
 
 Optional UI-producing components expose `SubViewport` nodes through the
 `xr_hand_panels` group. The controller-mounted presenter discovers that group,
 so this addon does not need to know which optional components are installed.
+The presenter renders only the selected viewport while visible. Hidden panels
+keep processing input-independent state such as network connections.
 
 The XR system publishes its own base panel through the same mechanism. It
 shows live FPS and frame time and provides project-default, performance,

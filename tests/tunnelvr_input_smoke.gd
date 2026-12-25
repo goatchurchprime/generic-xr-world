@@ -41,11 +41,34 @@ func _run() -> void:
 
 	var xr := main.get_node("XRMultiplayerSystem")
 	var panel := main.get_node("XRSystem/ViewportUIPanels")
-	var viewport := xr.get_node("GoodUI")
+	var viewport := xr.get_node("GoodUI") as SubViewport
 	var surface := panel.get_node("StaticBody3D") as StaticBody3D
+	var visuals := main.get_node("XRSystem/BaseXRPanel/Background/Margin/Rows/Visuals")
+	var debug := origin.get_node("BodyDebugViews") as Node3D
+	var right := origin.get_node("XRController3D_right/RightHand") as Node3D
+	# The controller and diagnostic joints remain active with the skin hidden.
+	assert(not right.visible and not right.is_visible_in_tree())
+	assert(not visuals.get_node("Hands").button_pressed)
+	assert(origin.get_node("XRController3D_right").visible and debug.visible)
+	visuals.get_node("Hands").button_pressed = true
+	assert(right.is_visible_in_tree())
+	visuals.get_node("Hands").button_pressed = false
+	assert(not right.visible and debug.visible)
+	visuals.get_node("Skeleton").button_pressed = false
+	assert(not debug.visible and not right.visible)
+	visuals.get_node("Hands").button_pressed = true
+	assert(right.visible and not debug.visible)
+	visuals.get_node("Hands").button_pressed = false
+	visuals.get_node("Skeleton").button_pressed = true
+	panel.show_panel(-1)
+	for item in panel._panels:
+		assert(item.render_target_update_mode == SubViewport.UPDATE_DISABLED)
 	for index in panel._panels.size():
 		panel.show_next_panel()
 		await physics_frame
+		for item in panel._panels:
+			var active: bool = item == panel._viewport
+			assert(item.render_target_update_mode == (SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED))
 		if panel._viewport == viewport:
 			break
 	var controller := origin.get_node("XRController3D_right")
@@ -63,6 +86,7 @@ func _run() -> void:
 		laser.global_transform = surface.global_transform * Transform3D(Basis.IDENTITY,
 				offset - laser.get_node("RayCast").position)
 		for frame in 5:
+			await process_frame
 			await physics_frame
 		if laser.get("last_target") != surface or viewport.gui_get_hovered_control() != button:
 			push_error("Pointer missed " + path)
@@ -78,5 +102,35 @@ func _run() -> void:
 		push_error("Network panel did not receive the clicks")
 		quit(1)
 		return
+	if DisplayServer.get_name() != "headless":
+		# Compare the field pixels, since the LineEdit can accept input even
+		# when its texture has stopped updating.
+		var region := Rect2i(code.get_global_rect())
+		await RenderingServer.frame_post_draw
+		var digits := viewport.get_texture().get_image().get_region(region).get_data()
+		panel.show_panel(-1)
+		code.clear()
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		assert(digits == viewport.get_texture().get_image().get_region(region).get_data())
+		panel.show_panel(panel._panels.find(viewport))
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		assert(digits != viewport.get_texture().get_image().get_region(region).get_data())
+		code.text = "26"
+	var jelly := ui.get_node("Avatars/Jellyfish") as Button
+	jelly.button_pressed = true
+	jelly.pressed.emit()
+	assert(code.text == "26" and players.local_player == local)
+	assert(main.get_node("Luminescence").visible)
+	panel.show_panel(-1)
+	for item in panel._panels:
+		assert(item.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+	panel.show_panel(panel._panels.find(viewport))
+	assert(viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
+	panel.hide()
+	assert(viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+	panel.show()
+	assert(viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS)
 	print("TunnelVR hand poses and close-range network panel trigger clicks passed")
 	quit(0)

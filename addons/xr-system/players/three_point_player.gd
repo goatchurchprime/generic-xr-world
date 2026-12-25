@@ -1,5 +1,6 @@
 extends Node3D
 
+const _Version = preload("res://addons/xr-system/players/xr_player_avatars.gd")
 const _Rotations = preload("res://addons/xr-system/players/pose_rotations.gd")
 
 @onready var arvrorigin = XRHelpers.get_xr_origin(get_node("/root/Main/XRSystem/XROrigin3D"))
@@ -40,10 +41,15 @@ func PF_getavatarconfiguration(only_if_updated: bool) -> Variant:
 		if current == _last_sent_name:
 			return null
 		_last_sent_name = current
-	return {"playername": current}
+	return {
+		"playername": current,
+		"genericxr_version": _Version._VERSION,
+		"genericxr_protocol": _Version._PROTOCOL,
+	}
 
 
 func PF_applyavatarconfiguration(configuration: Dictionary) -> void:
+	set_meta(&"_genericxr_status", _Version._version_label(configuration))
 	$HeadCam/NameplateLabel3D.text = configuration["playername"]
 
 

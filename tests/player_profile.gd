@@ -33,6 +33,18 @@ func _run() -> void:
 	var local: Node = main.get_node("PlayerAvatars").local_player
 	var xr := main.get_node("XRMultiplayerSystem")
 	var panel := xr.get_node("GoodUI/Control/VBoxTop") as Control
+	var config: Dictionary = local.PF_getavatarconfiguration(false)
+	var version := "v%s P%d" % [Players._VERSION, Players._PROTOCOL]
+	assert(Players._version_label(config) == version)
+	assert(panel.get_node("VBoxClients").get_child(0).get_node("ClientStatus").text == "You · " + version)
+	config.genericxr_protocol += 1
+	assert(Players._version_label(config).begins_with("Incompatible"))
+	assert(Players._version_label({"playername": "Legacy"}) == "Version unknown")
+	var jelly := main.get_node("Luminescence") as MeshInstance3D
+	assert(not jelly.visible)
+	for enabled in [true, false]:
+		panel.get_node("Avatars/Jellyfish").button_pressed = enabled
+		assert(jelly.visible == enabled)
 	var field := panel.get_node("Identity/Name") as LineEdit
 	if not save:
 		if local.scene_file_path != Players._TALIVALI or local.playername() != "Jo P" or field.text != "Jo P":
