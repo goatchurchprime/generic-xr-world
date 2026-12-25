@@ -10,7 +10,9 @@ void vertex() {
 	vec3 center = MODELVIEW_MATRIX[3].xyz;
 	// Match Godot's fixed-size billboard independently in each camera.
 	float scale = IS_MULTIVIEW ? length(center) : -center.z;
-	if (PROJECTION_MATRIX[3][3] != 0.0) {
+	// Stereo eye translations can give a perspective matrix nonzero [3][3].
+	// Only orthographic projection has clip W independent of view depth.
+	if (!IS_MULTIVIEW && abs(PROJECTION_MATRIX[2][3]) < 0.5) {
 		scale = abs(1.0 / PROJECTION_MATRIX[1][1]);
 	}
 	// Grow upwards from the layout's lower edge. Its offset from the

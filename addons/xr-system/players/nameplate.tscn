@@ -17,3 +17,19 @@ outline_modulate = Color(0.025, 0.035, 0.055, 1)
 text = "<name>"
 font_size = 48
 outline_size = 10
+
+[node name="FallbackDot" type="Label3D" parent="."]
+visible = false
+cast_shadow = 0
+ignore_occlusion_culling = true
+pixel_size = 0.00085
+billboard = 1
+no_depth_test = true
+fixed_size = true
+render_priority = 11
+outline_render_priority = 10
+modulate = Color(1, 0.67, 0.06, 1)
+outline_modulate = Color(0.025, 0.035, 0.055, 1)
+text = "●"
+font_size = 34
+outline_size = 8

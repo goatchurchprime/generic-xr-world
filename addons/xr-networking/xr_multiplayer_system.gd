@@ -3,6 +3,7 @@ extends Node3D
 @onready var NetworkGateway = $Viewport/NetworkGateway 
 
 
+const _FALLBACK := "Fallback · TunnelVR"
 const _Players = preload("res://addons/xr-system/players/xr_player_avatars.gd")
 @onready var _pin: LineEdit = $GoodUI/Control/VBoxTop/AvatarPIN/Code
 @onready var _status: Label = $GoodUI/Control/VBoxTop/AvatarStatus
@@ -186,7 +187,7 @@ func _avatar_seen(token: int, loaded_scene: String) -> void:
 			_: label = loaded_scene.get_base_dir().get_file().capitalize()
 		label = "Sees me as " + label
 	elif loaded_scene == _Players._TUNNEL:
-		label = "Fallback · TunnelVR"
+		label = _FALLBACK
 	_seen_by[sender] = [token, label]
 
 
@@ -219,15 +220,21 @@ func _process(_delta: float) -> void:
 		var label := row.get_node("PlayerName") as Label
 		var status := row.get_node("ClientStatus") as Label
 		var version: String = player.get_meta(&"_genericxr_status", "Version unknown")
+		var fallback := false
 		if player == NetworkGateway.PlayerConnections.LocalPlayer:
 			version = "You · v%s P%d" % [_Players._VERSION, _Players._PROTOCOL]
 		elif player in NetworkGateway.PlayerConnections.RemotePlayers:
-			version += "\n" + _peer_view(player)
+			var view := _peer_view(player)
+			fallback = view == _FALLBACK
+			version += "\n" + view
 		if status.text != version:
 			status.text = version
+			var marker := player.find_child("FallbackDot", true, false) as Label3D
+			if marker:
+				marker.visible = fallback
 			if version.begins_with("Incompatible"):
 				status.modulate = Color.SALMON
-			elif version.ends_with("Fallback · TunnelVR"):
+			elif fallback:
 				status.modulate = Color.GOLD
 			else:
 				status.modulate = Color.WHITE

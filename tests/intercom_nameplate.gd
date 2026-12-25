@@ -21,6 +21,8 @@ func _run() -> void:
 	var avatar := (load("res://avatars/public/talivali/avatar.tscn") as PackedScene).instantiate()
 	main.get_node("PlayerAvatars").add_child(avatar)
 	var label := avatar.find_child("NameplateLabel3D", true, false) as Label3D
+	assert(label.font is FontFile and label.font.generate_mipmaps)
+	assert(label.get_node("FallbackDot").font == label.font)
 	label.layers = 1 << 15
 	camera.cull_mask = label.layers
 	var overhead := main.get_node("%Overhead") as Camera3D
@@ -70,7 +72,37 @@ func _run() -> void:
 						player_name, distance, factor, size, expected, map_size, map_expected])
 					quit(1)
 					return
-	print("PASS nameplate distance, zoom, calibration and rename in both views")
+				if factor == 1.0 and distance in [30, 1]:
+					var dot := label.get_node("FallbackDot") as Label3D
+					dot.show()
+					for i in 2:
+						await RenderingServer.frame_post_draw
+					var marked := view.get_texture().get_image().get_used_rect()
+					var marked_map := plan.get_texture().get_image().get_used_rect()
+					dot.hide()
+					if marked.position != rect.position or marked.end.x <= rect.end.x \
+							or marked_map.position != map_rect.position or marked_map.end.x <= map_rect.end.x:
+						push_error("Fallback dot must extend only the right edge in both views")
+						quit(1)
+						return
+	# Model an eye projection with a small translation along the depth axis.
+	# This is a single-view test process. Only change its in-memory shader.
+	var shader := load("res://addons/xr-system/players/nameplate.gdshader") as Shader
+	var original := shader.code
+	shader.code = original.replace("IS_MULTIVIEW", "true").replace(
+		"void vertex() {", "void vertex() {\n PROJECTION_MATRIX[3][3] += 0.003;")
+	var widths: Array[int] = []
+	for depth in [10, 30, 100]:
+		camera.global_position = label.global_position + camera.global_basis.z * depth
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		widths.append(view.get_texture().get_image().get_used_rect().size.x)
+	shader.code = original
+	if widths.min() < 8 or widths.max() - widths.min() > 2:
+		push_error("Stereo nameplate widths changed with distance: %s" % [widths])
+		quit(1)
+		return
+	print("PASS nameplate distance, zoom, calibration, fallback dot, rename and stereo widths ", widths)
 	main.queue_free()
 	await process_frame
 	await process_frame

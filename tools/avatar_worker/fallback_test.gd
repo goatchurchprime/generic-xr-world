@@ -68,6 +68,9 @@ func _run() -> void:
 				var status: Label = xr._client_labels[guest].get_node("ClientStatus")
 				var expected := ["Fallback · TunnelVR", "Sees me as TaliVali", "Sees me as TunnelVR", "Fallback · TunnelVR"]
 				assert(status.text.ends_with(expected[step]), status.text)
+				var dot := guest.find_child("FallbackDot", true, false) as Label3D
+				assert(dot.visible == (step in [0, 3]))
+				assert(guest.playername() == "Seen%d" % step)
 				assert(xr._panel.size.x <= xr._panel.get_viewport().size.x)
 				print("PASS wearer sees ", expected[step])
 			assert(guest.get_node("PlayerFrame")._received_count > 5)

@@ -21,7 +21,7 @@ install matching 4.8 templates and check any custom template paths in your
 local export presets. On NixOS, select `godot_4_8` and
 `godot_4_8-export-templates-bin` explicitly if `godot_4` still selects 4.7.
 
-GenericXR 0.2.1 keeps the 0.1.2 add-on pins and network protocol 1. The
+GenericXR 0.2.2 keeps the 0.1.2 add-on pins and network protocol 1. The
 desktop download build uses the same published avatar packs as 0.1.2.
 
 ```sh
@@ -51,12 +51,16 @@ protocol displays **Incompatible**. A peer without version information shows
 connection. Update `_VERSION` in `xr_player_avatars.gd` for new builds and bump
 `_PROTOCOL` when changing network compatibility.
 
-In 0.2.1 each remote row also reports how that peer sees you. **Sees me as**
+Each remote row also reports how that peer sees you. **Sees me as**
 names the loaded model. **Fallback · TunnelVR** means they loaded TunnelVR
 in place of your chosen avatar. This can change when a download completes.
 **Awaiting reply** means the current choice is unconfirmed. **View unknown**
 covers older peers and unrecognised replies. The report describes the scene
 the peer loaded and cannot confirm what is on their screen.
+
+An amber dot beside another player's name means they see you as the TunnelVR
+fallback. It clears when they load your avatar. Choosing TunnelVR yourself
+doesn't trigger the dot.
 
 In MainNetworking, **Jellyfish** toggles a local stereo effect for this session.
 It starts off. The [Luminescence shader](World/Luminescence.gdshader) is adapted
