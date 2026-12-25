@@ -16,8 +16,13 @@ the GodotEnv version and every addon release or commit.
 
 ## Desktop clone and run
 
-Install Godot 4.7.2, the .NET 8 SDK, Git, and an unzip utility. From a fresh
-clone:
+Use Godot 4.8 stable, the .NET 8 SDK, Git and an unzip utility. For exports,
+install matching 4.8 templates and check any custom template paths in your
+local export presets. On NixOS, select `godot_4_8` and
+`godot_4_8-export-templates-bin` explicitly if `godot_4` still selects 4.7.
+
+GenericXR 0.2.0 keeps the 0.1.2 add-on pins and network protocol 1. The
+desktop download build uses the same published avatar packs as 0.1.2.
 
 ```sh
 git clone https://github.com/goatchurchprime/generic-xr-world.git

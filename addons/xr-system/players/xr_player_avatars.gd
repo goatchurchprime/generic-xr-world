@@ -7,7 +7,7 @@ extends Node3D
 @onready var body_pipeline: Node = get_node_or_null(body_pipeline_path)
 
 
-const _VERSION := "0.1.2"
+const _VERSION := "0.2.0"
 const _PROTOCOL := 1
 
 

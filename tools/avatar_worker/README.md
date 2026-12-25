@@ -19,7 +19,7 @@ Packages stay mounted for the process lifetime. There is no automatic eviction.
 ## Build and test
 
 Use the same dependencies as the [pack demo](../avatar_demo/README.md), plus
-Node.js 22 or newer. Set GODOT to the Godot 4.7.2 executable. From the repo root
+Node.js 22 or newer. Set GODOT to the Godot 4.8 stable executable. From the repo root
 run the following commands for the local fixture. The two matching hash-named
 PCKs need to be in `exports/avatar_demo/http/`.
 

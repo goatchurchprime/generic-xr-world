@@ -1,7 +1,7 @@
 # GenericXR local avatar packs
 
 Run these commands from the GenericXRWorld root. This opt-in Linux x86-64
-demo uses the normal installed add-ons, Python 3.11+, Godot 4.7.2 and its Linux
+demo uses the normal installed add-ons, Python 3.11+, Godot 4.8 stable and its Linux
 export template. Set GODOT to the editor executable if it isn't named godot4.
 Normal F5 and platform exports continue to bundle their avatars.
 
