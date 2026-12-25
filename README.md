@@ -21,7 +21,7 @@ install matching 4.8 templates and check any custom template paths in your
 local export presets. On NixOS, select `godot_4_8` and
 `godot_4_8-export-templates-bin` explicitly if `godot_4` still selects 4.7.
 
-GenericXR 0.2.2 keeps the 0.1.2 add-on pins and network protocol 1. The
+GenericXR 0.2.3 keeps the 0.1.2 add-on pins and network protocol 1. The
 desktop download build uses the same published avatar packs as 0.1.2.
 
 ```sh
@@ -31,6 +31,13 @@ dotnet tool restore
 dotnet tool run godotenv addons install
 godot4 --editor --path .
 ```
+
+## Diagnosing frame stalls
+
+Search the Godot log for `XR_STALL`. The [XR system guide](addons/xr-system/README.md#frame-stalls)
+explains the timings and how to label work in a consuming world. Run
+`GODOT=godot4 python3 tests/test_frame_stalls.py` after importing the project
+to check detection, recovery and shutdown with an isolated desktop profile.
 
 ## Local avatar and tracking
 

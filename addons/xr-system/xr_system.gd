@@ -17,6 +17,38 @@ extends Node3D
 var locomotion_boost_active := false
 
 
+const _StallMonitor = preload("res://addons/xr-system/frame_stall_monitor.gd")
+var _stalls: _StallMonitor
+
+
+func _enter_tree() -> void:
+	_stalls = _StallMonitor.new()
+	_stalls._start(get_tree())
+
+
+func _exit_tree() -> void:
+	_stalls._stop(get_tree())
+	_stalls = null
+
+
+## Start a named, synchronous main-thread section. End it before any await.
+func begin_stall_section(label: StringName) -> void:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		push_error("XR stall sections are main-thread only")
+		return
+	if _stalls:
+		_stalls._begin(label)
+
+
+## Close the innermost section. Nested times are inclusive.
+func end_stall_section() -> void:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		push_error("XR stall sections are main-thread only")
+		return
+	if _stalls:
+		_stalls._end()
+
+
 func _ready() -> void:
 	var visuals := $BaseXRPanel/Background/Margin/Rows/Visuals
 	var hands := visuals.get_node("Hands") as CheckButton

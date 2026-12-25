@@ -72,8 +72,20 @@ func _ensure(scene: String, parent: Node) -> bool:
 		ok = response[0] == HTTPRequest.RESULT_SUCCESS and response[1] == 200
 	request.queue_free()
 	_requests.erase(scene)
+	# Time only synchronous work after the download has completed.
+	var xr := parent.get_node_or_null("XRSystem")
+	if xr:
+		xr.begin_stall_section(&"avatar.verify")
 	# Never replace a cache entry with an incomplete or untrusted response.
-	if not ok or FileAccess.get_sha256(temp) != pack.sha256 or DirAccess.rename_absolute(temp, path) != OK:
+	ok = ok and FileAccess.get_sha256(temp) == pack.sha256 and DirAccess.rename_absolute(temp, path) == OK
+	if xr:
+		xr.end_stall_section()
+	if not ok:
 		DirAccess.remove_absolute(temp)
 		return false
-	return _mount_verified(pack, path)
+	if xr:
+		xr.begin_stall_section(&"avatar.mount")
+	var mounted := _mount_verified(pack, path)
+	if xr:
+		xr.end_stall_section()
+	return mounted

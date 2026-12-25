@@ -35,10 +35,13 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	var xr := get_parent()
+	xr.begin_stall_section(&"xr.tracking")
 	observation_timestamp_usec = Time.get_ticks_usec()
 	_tracking._sample()
 	auxiliary_observations = _tracking._write_diagnostics(observed_body, observation_timestamp_usec)
 	_report_steam_frame_observation_changes()
+	xr.end_stall_section()
 	body_observation_ready.emit(
 		observed_body,
 		_body_scene_transform(observed_body),

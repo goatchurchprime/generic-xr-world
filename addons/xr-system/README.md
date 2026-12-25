@@ -87,3 +87,44 @@ author its initial state by overriding the existing controls below the
 `QualityOption.selected` chooses the rendering preset. Runtime changes to
 those selected values are applied by the panel without a separate settings
 object to synchronize.
+
+## Frame stalls
+
+Each XRSystem monitors wall time between consecutive SceneTree process frames.
+Search standard output or Godot's log (`user://logs/godot.log` when file logging
+is enabled) for `XR_STALL`. Frame 0 covers startup from XRSystem entering the
+tree. Use `unix_ms` at report time to compare with compositor or streaming logs.
+
+- `complete` records gaps of at least 50 ms on recovery, with a breakdown by
+  phase and the previous eight gaps in milliseconds, oldest first.
+- `live` reports the active section stack once per ongoing gap after 250 ms.
+  A low-priority watchdog samples every 20 ms. Match the local `frame` number
+  to the completed entry. A suspended process or a starved watchdog can miss
+  the live report.
+
+For example, a world with XRSystem as a child can time its mesh builder.
+
+```gdscript
+var xr := get_node("XRSystem")
+xr.begin_stall_section(&"cave.triangulate")
+var triangles = triangulate_passage(points)
+xr.end_stall_section()
+```
+
+Use fixed labels on the main thread. Pair every begin with an end, including
+early returns. Close the section before any await and start another after
+resuming. The monitor clears unfinished sections at the next frame boundary.
+GenericXR already labels tracking, avatar startup, cache mounting, verification,
+loading and replacement.
+
+Read `mesh=72.0ms/3x/max24.0ms` as three calls taking 72 ms together, with
+24 ms in the longest call. Nested sections include their children, so adding
+them double-counts time. Extra labels beyond twelve share the `other` bucket.
+A large total with a small maximum suggests spreading calls over frames.
+For a single long call, look for data-only work to move to a worker and
+measure the remaining scene changes separately.
+
+Phases show elapsed time since Godot's process, pre-draw, post-draw and
+physics signals. They include waits. A long draw phase alone cannot establish
+GPU saturation. If the headset freezes while application frames continue,
+check SteamVR and Steam Link timing alongside the application log.

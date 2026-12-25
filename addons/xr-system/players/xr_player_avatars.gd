@@ -3,11 +3,12 @@ extends Node3D
 ## Owns networking player representations independently of XR acquisition.
 @export var body_pipeline_path := NodePath("../XRSystem/BodyPipeline")
 
+@onready var _xr := get_node_or_null("../XRSystem")
 @onready var local_player: Node = get_child(0) if get_child_count() > 0 else null
 @onready var body_pipeline: Node = get_node_or_null(body_pipeline_path)
 
 
-const _VERSION := "0.2.2"
+const _VERSION := "0.2.3"
 const _PROTOCOL := 1
 
 
@@ -113,14 +114,22 @@ func _switch(choice: Dictionary, pc: Node) -> String:
 		return "Avatar unavailable. Select again to retry."
 	if pc.LocalPlayerFrame.bawaitingspawninfofromserver:
 		return "Joining room. Try again after spawning."
+	if _xr:
+		_xr.begin_stall_section(&"avatar.load")
 	var scene := load(path) as PackedScene
+	if _xr:
+		_xr.end_stall_section()
 	if not scene or not scene.can_instantiate():
 		return "Cannot load avatar"
 	if not _save_setting("avatar", choice.id):
 		return "Could not save avatar"
 	if local_player.scene_file_path != path:
 		var current_name: String = local_player.playername()
+		if _xr:
+			_xr.begin_stall_section(&"avatar.replace_local")
 		local_player = pc.replace_local_avatar(path)
+		if _xr:
+			_xr.end_stall_section()
 		move_child(local_player, 0)
 		_apply_name(local_player, current_name)
 		_set_local_visibility()
@@ -145,14 +154,22 @@ func _fetch_remote(path: String) -> void:
 	if ready_to_use and is_inside_tree() and is_instance_valid(local_player):
 		var frame := local_player.get_node_or_null("PlayerFrame")
 		if frame and frame.PlayerConnections:
+			if _xr:
+				_xr.begin_stall_section(&"avatar.replace_remote")
 			frame.PlayerConnections.retry_remote_avatar_scene(path)
+			if _xr:
+				_xr.end_stall_section()
 
 
 func _select_at_startup() -> void:
 	if not _selectable:
 		return
 	if not _downloads._packs.is_empty():
+		if _xr:
+			_xr.begin_stall_section(&"avatar.mount_cache")
 		_downloads._mount_cached()
+		if _xr:
+			_xr.end_stall_section()
 		_startup_scene = _saved_scene()
 	if not _startup_scene.is_empty() and ResourceLoader.exists(_startup_scene):
 		var scene := load(_startup_scene) as PackedScene
@@ -194,7 +211,11 @@ func _set_local_visibility() -> void:
 
 
 func _ready() -> void:
+	if _xr:
+		_xr.begin_stall_section(&"avatar.startup")
 	_select_at_startup()
+	if _xr:
+		_xr.end_stall_section()
 	process_priority = -50
 	if local_player and local_player.has_method("PF_initlocalplayer"):
 		local_player.PF_initlocalplayer()
