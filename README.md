@@ -35,7 +35,8 @@ On the easy networking panel, enter a display name and press **Save name**.
 Use **ABC** for the controller keyboard. Other players see the change immediately.
 Choose TunnelVR, Test-Kun or TaliVali by button or PIN to switch while playing.
 The [desktop download build](tools/avatar_worker/README.md) fetches missing
-public avatars on selection and prepares both before multiplayer. Editor runs
+public avatars on selection or when another player wears one. You can join
+with an empty cache. TunnelVR shows the other player during the download. Editor runs
 and regular exports continue to use installed models.
 Both settings are saved locally for this app.
 With no working OpenXR runtime, StartXR falls back to XRSimulator.

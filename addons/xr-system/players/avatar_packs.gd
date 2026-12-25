@@ -5,8 +5,7 @@ const _CACHE := "user://avatar_packs/"
 const _CATALOGUE := "res://desktop_avatars.json"
 var _server := ""
 var _packs := {}
-var _request: HTTPRequest
-var _current: Dictionary
+var _requests := {}
 
 
 func _init() -> void:
@@ -36,16 +35,21 @@ func _mount_verified(pack: Dictionary, path: String) -> bool:
 	return ResourceLoader.exists(pack.scene)
 
 
-func _progress() -> String:
-	if not is_instance_valid(_request):
+func _progress(scene: String) -> String:
+	var request: HTTPRequest = _requests.get(scene)
+	if not request:
 		return ""
-	return "Downloading %s  %d%%" % [_current.name, 100.0 * _request.get_downloaded_bytes() / _current.size]
+	return "Downloading %s  %d%%" % [_packs[scene].name, 100.0 * request.get_downloaded_bytes() / _packs[scene].size]
 
 
 func _ensure(scene: String, parent: Node) -> bool:
 	if ResourceLoader.exists(scene):
 		return true
-	if not _packs.has(scene) or is_instance_valid(_request):
+	if _requests.has(scene):
+		# The initiating waiter verifies and mounts synchronously on completion.
+		await _requests[scene].request_completed
+		return ResourceLoader.exists(scene)
+	if not _packs.has(scene):
 		return false
 	if DirAccess.make_dir_recursive_absolute(_CACHE) != OK:
 		return false
@@ -53,21 +57,21 @@ func _ensure(scene: String, parent: Node) -> bool:
 	var filename: String = pack.sha256 + ".pck"
 	var path := _CACHE + filename
 	var temp := path + ".%d.part" % OS.get_process_id()
-	_current = pack
-	_request = HTTPRequest.new()
-	parent.add_child(_request)
-	_request.use_threads = true
-	_request.timeout = 180.0
-	_request.accept_gzip = false
-	_request.max_redirects = 0
-	_request.download_file = temp
-	_request.body_size_limit = pack.size
+	var request := HTTPRequest.new()
+	_requests[scene] = request
+	parent.add_child(request)
+	request.use_threads = true
+	request.timeout = 180.0
+	request.accept_gzip = false
+	request.max_redirects = 0
+	request.download_file = temp
+	request.body_size_limit = pack.size
 	var ok := false
-	if _request.request(_server + "/" + filename) == OK:
-		var response: Array = await _request.request_completed
+	if request.request(_server + "/" + filename) == OK:
+		var response: Array = await request.request_completed
 		ok = response[0] == HTTPRequest.RESULT_SUCCESS and response[1] == 200
-	_request.queue_free()
-	_request = null
+	request.queue_free()
+	_requests.erase(scene)
 	# Never replace a cache entry with an incomplete or untrusted response.
 	if not ok or FileAccess.get_sha256(temp) != pack.sha256 or DirAccess.rename_absolute(temp, path) != OK:
 		DirAccess.remove_absolute(temp)

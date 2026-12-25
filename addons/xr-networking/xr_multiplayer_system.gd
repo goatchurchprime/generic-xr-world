@@ -10,7 +10,7 @@ const _Players = preload("res://addons/xr-system/players/xr_player_avatars.gd")
 
 var _players: _Players
 var _busy := false
-var _prepare: Button
+var _local_scene := ""
 var _client_labels := {}
 var _shift: Button
 @onready var _panel := $GoodUI/Control/VBoxTop
@@ -48,14 +48,6 @@ func _setup_profile(players: Node) -> void:
 		_status.text = ""
 		return
 	_players = players
-	if not _players._downloads._packs.is_empty() and not _all_mounted():
-		# Advanced protocol controls can connect as well as the WebRTC shortcut.
-		NetworkGateway.hide()
-		_prepare = Button.new()
-		_prepare.text = "Download public avatars for multiplayer"
-		_prepare.pressed.connect(_prepare_multiplayer)
-		$Viewport.add_child(_prepare)
-		_prepare.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	var choices := _panel.get_node("Avatars")
 	choices.get_node("TestKun").visible = ResourceLoader.exists(_Players._TEST_KUN) or _players._downloads._packs.has(_Players._TEST_KUN)
 	choices.get_node("TaliVali").visible = ResourceLoader.exists(_Players._TALIVALI) or _players._downloads._packs.has(_Players._TALIVALI)
@@ -121,43 +113,14 @@ func _on_pin_changed(code: String) -> void:
 	if choice.is_empty():
 		_status.text = "Unknown PIN"
 		return
+	_local_scene = choice.scene
 	_busy = true
 	_status.text = await _players._switch(choice, NetworkGateway.PlayerConnections)
 	_busy = false
-	_unlock_gateway()
 
 
 func _all_mounted() -> bool:
 	return ResourceLoader.exists(_Players._TEST_KUN) and ResourceLoader.exists(_Players._TALIVALI)
-
-
-func _unlock_gateway() -> void:
-	if not _prepare:
-		return
-	if _all_mounted():
-		_prepare.queue_free()
-		_prepare = null
-		NetworkGateway.show()
-	else:
-		_prepare.text = "Download public avatars for multiplayer"
-
-
-func _prepare_multiplayer() -> bool:
-	if not _prepare:
-		return true
-	if _busy:
-		return false
-	_busy = true
-	for scene in [_Players._TEST_KUN, _Players._TALIVALI]:
-		if not await _players._downloads._ensure(scene, self):
-			_busy = false
-			_status.text = "Download failed. Connect again to retry."
-			_prepare.text = "Download failed. Retry"
-			return false
-	_busy = false
-	_unlock_gateway()
-	_status.text = "Public avatars ready"
-	return true
 
 
 func _ready() -> void:
@@ -178,13 +141,6 @@ func _on_web_rtc_connect_toggled(toggled_on):
 		$GoodUI/Control/VBoxTop/HBox/WebRTCConnect.set_pressed_no_signal(false)
 		return
 	assert (NetworkGateway.ProtocolOptions.selected == NetworkGateway.NETWORK_PROTOCOL.WEBRTC_MQTTSIGNAL)
-	if toggled_on:
-		var button := _panel.get_node("HBox/WebRTCConnect") as Button
-		if not await _prepare_multiplayer():
-			button.set_pressed_no_signal(false)
-			return
-		if not button.button_pressed:
-			return
 	NetworkGateway.simple_webrtc_connect($GoodUI/Control/VBoxTop/HBox/RoomName.text if toggled_on else null)
 
 func _input(event):
@@ -206,11 +162,9 @@ func _on_network_gateway_xclientstatusesupdate():
 	
 func _process(_delta: float) -> void:
 	if _busy:
-		var progress := _players._downloads._progress()
+		var progress := _players._downloads._progress(_local_scene)
 		if not progress.is_empty():
 			_status.text = progress
-			if _prepare:
-				_prepare.text = progress
 	for player in _client_labels:
 		if not is_instance_valid(player):
 			continue

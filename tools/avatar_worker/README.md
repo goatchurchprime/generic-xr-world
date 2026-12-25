@@ -2,10 +2,13 @@
 
 The Linux x86-64 download build opens MainNetworking with TunnelVR included.
 Select a public avatar on the network panel to download and wear it. Selecting
-the same button retries a failed download. WebRTC Connect prepares both packs
-before signalling. The advanced panel has a separate preparation button until
-both packs are mounted. This lets the pinned networking addon instantiate
-incoming avatars synchronously. Use matching public builds for multiplayer.
+the same button retries a failed download. Joining requires no downloads.
+A remote player appears as TunnelVR while a missing public pack downloads.
+Once verified, the pack is mounted and the networking addon retries each
+player still waiting for that scene with their latest pose. A failed download
+or unavailable private avatar leaves TunnelVR in place. Switching away or
+disconnecting cancels the replacement. The download can still fill the cache.
+Simultaneous requests for one avatar share a single transfer.
 
 The build shares the normal Generic XR World profile. It verifies cached packs
 against the embedded SHA-256 catalogue on launch and uses TunnelVR if the saved
@@ -25,6 +28,10 @@ node tools/avatar_worker/test.mjs
 python3 tools/avatar_worker/build.py http://127.0.0.1:18765
 python3 tools/avatar_worker/test.py
 ```
+
+The test runs two headless players on loopback ENet. It delays the Worker
+response to check movement, a switch during download, rejection of corrupt
+content and shared requests. A second connection uses the cached pack.
 
 For the deployed build use `https://genericxr-avatars.julian-586.workers.dev`
 in place of the loopback URL and

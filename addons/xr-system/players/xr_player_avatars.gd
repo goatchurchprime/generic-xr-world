@@ -15,6 +15,7 @@ const _PINS := "res://avatars/private/pins.tres"
 
 
 var _downloads := preload("res://addons/xr-system/players/avatar_packs.gd").new()
+var _remote_pending := {}
 var _startup_scene := _saved_scene()
 @onready var _selectable := local_player != null and local_player.name == &"TunnelVR"
 
@@ -107,9 +108,22 @@ func _switch(choice: Dictionary, pc: Node) -> String:
 
 
 func resolve_remote_avatar_scene(path: String) -> String:
-	if not path.begins_with("res://") or not ResourceLoader.exists(path, "PackedScene"):
-		return _TUNNEL
-	return path
+	if path.begins_with("res://") and ResourceLoader.exists(path, "PackedScene"):
+		return path
+	# Only local catalogue entries may trigger HTTP. Finish spawning before retry.
+	if _downloads._packs.has(path) and not _remote_pending.has(path):
+		_remote_pending[path] = true
+		_fetch_remote.call_deferred(path)
+	return _TUNNEL
+
+
+func _fetch_remote(path: String) -> void:
+	var ready_to_use := await _downloads._ensure(path, get_parent())
+	_remote_pending.erase(path)
+	if ready_to_use and is_inside_tree() and is_instance_valid(local_player):
+		var frame := local_player.get_node_or_null("PlayerFrame")
+		if frame and frame.PlayerConnections:
+			frame.PlayerConnections.retry_remote_avatar_scene(path)
 
 
 func _select_at_startup() -> void:

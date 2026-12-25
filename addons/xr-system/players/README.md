@@ -45,7 +45,14 @@ and a head audio attachment. TunnelVR keeps its own camera and hand hierarchy.
 
 ## Network setup and movement
 
-The scene path stays in the outer setup record. Both avatar types put
+The scene path stays in the outer setup record. When the scene is missing,
+the resolver returns TunnelVR immediately. The desktop download build uses
+the local catalogue to fetch a known public pack, then calls
+`PlayerConnections.retry_remote_avatar_scene(path)` after mounting it.
+The workbench retains the advertised setup and latest pose for each live
+fallback. A later setup supersedes the previous request.
+
+Both avatar types put
 `playername` in the configuration. Full-body scenes also include `body_scale`
 and the complete set of fitted bone positions that differ from the imported
 rests. Removing an override restores that bone to rest. Hips position is
