@@ -1,15 +1,9 @@
-extends Node
+extends "res://addons/xr-networking/communicator/camera_session.gd"
 
 const _PORT := 35493
 const _AVATAR := "res://avatars/public/talivali/avatar.tscn"
 @onready var _screen := get_node_or_null("../XRSystem/XROrigin3D/Screen") as MeshInstance3D
-@onready var _gateway := $"../XRMultiplayerSystem/Viewport/NetworkGateway"
-@onready var _pc: Node = _gateway.PlayerConnections
 @onready var _camera := get_node_or_null("%Camera") as Camera3D
-var _sequence := 0
-var _last_pose := Transform3D.IDENTITY
-var _last_sent := -1000
-var _feeds := {}
 var _selected := 0
 var _looking := false
 var _small_view := Rect2i()
@@ -80,37 +74,9 @@ func _release_mouse() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _local_link() -> void:
-	if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
-		return
-	_gateway.initialstatenormal(_gateway.NETWORK_PROTOCOL.ENET, _gateway.NETWORK_OPTIONS.NETWORK_OFF)
-	_pc.ensure_multiplayersignals_connected()
-	var host := _screen != null or get_parent().is_in_group("communicator_host")
-	var link := ENetMultiplayerPeer.new()
-	var error: Error
-	if host:
-		link.set_bind_ip("127.0.0.1")
-		error = link.create_server(_PORT)
-	else:
-		error = link.create_client("127.0.0.1", _PORT)
-	if error != OK:
-		_status = error_string(error)
-		if _screen:
-			_screen.get_node("Status").text = _status
-		return
-	if not host:
-		_pc.premature_peerconnections = []
-		if has_node("%Connect"):
-			%Connect.disabled = true
-		# This loopback link bypasses the gateway's own connection controls.
-		_gateway.ProtocolOptions.disabled = true
-		_gateway.NetworkOptions.visible = false
-		_gateway.NetworkOptions_portnumber.visible = false
-		if has_node("%NetworkWindow"):
-			%NetworkWindow.title = "Network and voice  •  Local ENet 127.0.0.1:%d" % _PORT
-		_status = "Joining local XR…"
-	multiplayer.multiplayer_peer = link
-	if host:
-		_pc._connected_to_server()
+	_status = preload("res://intercom/loopback.gd")._connect_local(self, _screen != null, _PORT)
+	if _screen and _status:
+		_screen.get_node("Status").text = _status
 
 func _lost() -> void:
 	_feeds.clear()
@@ -124,10 +90,6 @@ func _lost() -> void:
 	_status = "No local host • Press H in VR, then join again"
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer and _pc.LocalPlayerFrame.networkID == 0:
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-
-func _remove_feed(id: int) -> void:
-	if _feeds.erase(id):
-		_rebuild_picker()
 
 func _rebuild_picker() -> void:
 	if not has_node("%Feeds"):
@@ -143,24 +105,7 @@ func _rebuild_picker() -> void:
 			%Feeds.select(%Feeds.item_count - 1)
 
 func _accept_camera(player: Node3D) -> bool:
-	return player.scene_file_path == _AVATAR
-
-@rpc("any_peer", "call_remote", "unreliable")
-func rpc_camera(sequence: int, local_pose: Transform3D) -> void:
-	if _screen or sequence <= 0 or not local_pose.is_finite() or local_pose.origin.length() > 100.0 \
-			or not is_equal_approx(local_pose.basis.determinant(), 1.0) \
-			or not local_pose.basis.orthonormalized().is_equal_approx(local_pose.basis):
-		return
-	var id := multiplayer.get_remote_sender_id()
-	var player: Node3D = _pc.PlayersNode.get_node_or_null(_pc.playernamefromnetworkid(id))
-	if not player or not _accept_camera(player):
-		return
-	var fresh := not _feeds.has(id)
-	if not fresh and sequence <= _feeds[id].sequence:
-		return
-	_feeds[id] = {"player": player, "sequence": sequence, "pose": local_pose, "received": Time.get_ticks_msec()}
-	if fresh:
-		_rebuild_picker()
+	return not _screen and player.scene_file_path == _AVATAR
 
 func _process(delta: float) -> void:
 	if _screen:
@@ -196,15 +141,6 @@ func _send_camera() -> void:
 	if not count:
 		return
 	_broadcast_camera(_screen.get_parent().global_transform.affine_inverse() * _screen.get_node("Preview/Camera").global_transform)
-
-func _broadcast_camera(pose: Transform3D) -> void:
-	var now := Time.get_ticks_msec()
-	if now - _last_sent < (500 if pose.is_equal_approx(_last_pose) else 34):
-		return
-	_sequence += 1
-	_last_sent = now
-	_last_pose = pose
-	rpc_camera.rpc(_sequence, pose)
 
 func _fly(enabled: bool) -> void:
 	_pc.LocalPlayer._flying = enabled

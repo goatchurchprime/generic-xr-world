@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://intercom/overhead.gd" id="plan"]
+
+[node name="Plan" type="TextureRect"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+script = ExtResource("plan")
+
+[node name="Map" type="SubViewport" parent="."]
+unique_name_in_owner = true
+size = Vector2i(900, 500)
+disable_input = true
+
+[node name="Overhead" type="Camera3D" parent="Map"]
+unique_name_in_owner = true
+position = Vector3(0, 60, 0)
+rotation_degrees = Vector3(-90,0,0)
+projection = 1
+size = 5.5
+cull_mask = 524289

@@ -21,3 +21,21 @@ Older peers omit the token and receive no acknowledgement RPC.
 Only the transport sender's row can change. The wearer compares the reply
 with the current local instance and scene. The reported path is never loaded.
 The workbench, pose stream and protocol number are unchanged.
+
+## Communicator
+
+Instance `communicator/Communicator.tscn` as `Main/Intercom` after the
+standard XRSystem, PlayerAvatars and XRMultiplayerSystem siblings. Both
+peers need this node at the same path for the camera pose RPC. Supply a
+`plan_scene` PackedScene rooted in a Control. The communicator instantiates
+it once and fits it to the Plan page. The host application owns its camera,
+input, document lifetime and conversion from world to drawing coordinates.
+The read-only `follow_target` is the local player or the selected remote
+avatar while following. It may be unavailable during startup.
+
+Set `desktop_mode` before entering the tree to start maximized on Plan with
+camera sharing off. Otherwise the tablet starts in Call with the camera on.
+Drag the Camera title bar to move the inset. Its relative position survives
+resizing and switching between tablet and desktop. No setting is saved.
+The communicator takes over the wrist UI and the local audio listener.
+Transport setup and example plans stay in the consuming project.

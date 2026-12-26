@@ -2,7 +2,7 @@ extends Node3D
 
 # Keep the panel fixed in playspace between grabs. The front camera looks
 # out towards the owner, in the opposite direction to the panel's -Z.
-@onready var _rig := $"../XRSystem"
+@onready var _rig := $"../../XRSystem"
 @onready var _hand: XRController3D = _rig.right_controller
 @onready var _laser: XRToolsFunctionPointer = _hand.get_node("FunctionPointer")
 @onready var _pickup: XRToolsFunctionPickup = _hand.get_node("FunctionPickup")
@@ -20,7 +20,6 @@ func _ready() -> void:
 		material.albedo_texture = device.get_node("Viewport").get_texture()
 	%ToggleTablet.pressed.connect(_toggle_tablet)
 	_rig.left_controller.button_pressed.connect(_on_button)
-	_recall()
 
 func _on_button(button: StringName) -> void:
 	if button == &"menu_button" or button == &"by_button":
