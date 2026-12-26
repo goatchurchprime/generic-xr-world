@@ -77,3 +77,13 @@ offset_bottom = 41.0
 focus_mode = 0
 text = "Jump to"
 tooltip_text = "Move your avatar next to this player"
+
+[node name="Follow" type="Button" parent="."]
+visible = false
+offset_left = 7.0
+offset_top = 48.0
+offset_right = 141.0
+offset_bottom = 82.0
+focus_mode = 0
+text = "Follow"
+tooltip_text = "Track this player on the plan or release the view"

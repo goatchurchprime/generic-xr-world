@@ -93,14 +93,15 @@ func _run() -> void:
 		assert(session._origin.global_position.distance_to(before) < 0.05)
 		await _point(tablet, session.get_node("%FollowPlan"))
 		await process_frame
-		assert(overhead.position.distance_to(before + Vector3.UP * 60) < 0.05)
+		assert(session.follow_target == null and session.get_node("%Hint").text.begins_with("Free view"))
+		assert(overhead.position.distance_to(peer.global_position + Vector3.UP * 60) < 0.05)
 		await _point(tablet, tile.get_node("Jump"))
 		await create_timer(0.7).timeout
 		assert(session._origin.global_position.distance_to(before) > 0.5)
 		print("PASS plan overlay, follow, return and physical jump")
 		await _point(tablet, session.get_node("%CloseInset"))
 		await process_frame
-		assert(not session.get_node("%Inset").visible and not session._following)
+		assert(not session.get_node("%Inset").visible and session.follow_target == null)
 		await _point(tablet, session.get_node("%Apps/Call"))
 		await process_frame
 		await _point(tablet, tile)
@@ -146,6 +147,15 @@ func _run() -> void:
 		await process_frame
 		var own: Button = session._tiles[avatar]
 		assert(not own.get_node("Picture").visible)
+		await _point(tablet, own)
+		await process_frame
+		assert(own.get_node("Follow").text == "Following ✓")
+		await _point(tablet, own.get_node("Follow"))
+		assert(session.follow_target == null)
+		await _point(tablet, own.get_node("Follow"))
+		assert(session.follow_target == avatar)
+		await _point(tablet, own)
+		assert(session.follow_target == avatar)
 		if role == "Desktop":
 			assert(session._tiles[pc.RemotePlayers[0]].get_node("Picture").visible)
 			await create_timer(0.6).timeout

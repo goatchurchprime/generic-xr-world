@@ -167,8 +167,22 @@ button_group = SubResource("apps")
 theme_override_styles/pressed = SubResource("active")
 focus_mode = 0
 
+[node name="Extra" type="Button" parent="Tablet/Viewport/Communicator/Layout/Body/Apps"]
+visible = false
+custom_minimum_size = Vector2(0,44)
+toggle_mode = true
+button_group = SubResource("apps")
+theme_override_styles/pressed = SubResource("active")
+focus_mode = 0
+
 [node name="Page" type="Control" parent="Tablet/Viewport/Communicator/Layout/Body"]
 size_flags_horizontal = 3
+clip_contents = true
+
+[node name="Extra" type="Control" parent="Tablet/Viewport/Communicator/Layout/Body/Page"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
 clip_contents = true
 
 [node name="Plan" type="Control" parent="Tablet/Viewport/Communicator/Layout/Body/Page"]

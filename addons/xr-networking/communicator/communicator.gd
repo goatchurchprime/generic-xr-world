@@ -1,12 +1,15 @@
 extends "res://addons/xr-networking/communicator/camera_session.gd"
 
 @export var plan_scene: PackedScene
+@export var app_scene: PackedScene
 @export var desktop_mode := false
 var follow_target: Node3D:
 	get:
-		if _following and is_instance_valid(_promoted) and _promoted in _pc.RemotePlayers:
-			return _promoted
-		return _pc.LocalPlayer
+		if _follow_self:
+			return _pc.LocalPlayer
+		if is_instance_valid(_peer_target) and _peer_target in _pc.RemotePlayers:
+			return _peer_target
+		return null
 
 var _dragging := false
 var _inset_fraction := Vector2(1, 0)
@@ -27,7 +30,8 @@ var _inset_fraction := Vector2(1, 0)
 const _TILE := preload("res://addons/xr-networking/communicator/CallTile.tscn")
 var _tiles := {}
 var _promoted: Node3D
-var _following := false
+var _follow_self := true
+var _peer_target: Node3D
 var _next_thumb_us := 0
 var _thumb_index := 0
 var _app := &"Plan"
@@ -82,9 +86,15 @@ func _ready() -> void:
 	_tablet.visibility_changed.connect(_update_rendering)
 	%Minimize.pressed.connect(_toggle)
 	%Minimize.visible = desktop_mode
+	if app_scene:
+		var app := app_scene.instantiate() as Control
+		%Extra.add_child(app)
+		app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		%Apps.get_node("Extra").text = String(app.name).capitalize()
+		%Apps.get_node("Extra").show()
 	for button in %Apps.get_children():
 		button.pressed.connect(_open.bind(button.name))
-	%FollowPlan.pressed.connect(func(): _following = not _following)
+	%FollowPlan.pressed.connect(_toggle_follow)
 	%CloseInset.pressed.connect(_clear_focus)
 	var clients := $"../XRMultiplayerSystem/GoodUI/Control/VBoxTop/VBoxClients"
 	clients.child_entered_tree.connect(_hide_profile_jump)
@@ -167,11 +177,13 @@ func _open(app: StringName) -> void:
 	_app = app
 	%Apps.get_node(NodePath(app)).button_pressed = true
 	%Plan.visible = app == &"Plan"
+	%Extra.visible = app == &"Extra"
 	%CallPage.visible = app == &"Call"
 	_panel = _panels.get(app)
 	%Scroll.visible = _panel != null
 	%Hint.text = {
-		&"Plan": "Centred on you   •   Home to recall tablet",
+		&"Plan": "",
+		&"Extra": %Apps.get_node("Extra").text,
 		&"Call": "Select a tile to enlarge or restore   •   Hide view affects only you",
 		&"Network": "Connection, microphone and voice controls",
 		&"Profile": "Change your name or avatar   •   Changes save to your local profile",
@@ -243,10 +255,12 @@ func _process(_delta: float) -> void:
 		_clear_focus()
 	if _app == &"Plan":
 		%Inset.visible = _promoted != null
-		%FollowPlan.visible = _promoted != _body
-		%FollowPlan.text = "Follow me" if _following else "Follow"
-		var who: String = _promoted.playername() if _following else "you"
-		%Hint.text = "Centred on %s   •   Home to recall tablet" % who
+		%FollowPlan.text = _follow_text(_promoted)
+		var target := follow_target
+		var status := "Free view"
+		if target:
+			status = "Following you" if target == _body else "Following %s" % target.playername()
+		%Hint.text = status + "   •   Home to recall tablet"
 	if _app == &"Call" or (_app == &"Plan" and _promoted):
 		_update_call(pose)
 	%Status.text = "%s   •   %s" % [_body.playername(), "%d remote" % _pc.RemotePlayers.size() if _pc.RemotePlayers else "Solo"]
@@ -260,14 +274,27 @@ func _promote(player: Node3D) -> void:
 		_clear_focus()
 	else:
 		_promoted = player
-		if player == _body:
-			_following = false
+
+func stop_following() -> void:
+	_follow_self = false
+	_peer_target = null
+
+func _toggle_follow() -> void:
+	if not is_instance_valid(_promoted):
+		return
+	if follow_target == _promoted:
+		stop_following()
+	else:
+		_follow_self = _promoted == _body
+		_peer_target = null if _follow_self else _promoted
+
+func _follow_text(player: Node3D) -> String:
+	return "Following ✓" if player and player == follow_target else "Follow"
 
 func _clear_focus() -> void:
 	if is_instance_valid(_promoted) and _tiles.has(_promoted):
 		_tiles[_promoted].get_node("View").render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_promoted = null
-	_following = false
 
 func _jump(player: Node3D) -> void:
 	if is_instance_valid(player) and player == _promoted and player in _pc.RemotePlayers:
@@ -310,6 +337,7 @@ func _update_call(pose: Transform3D) -> void:
 			%Tiles.add_child(new_tile)
 			new_tile.get_node("Picture").texture = new_tile.get_node("View").get_texture()
 			new_tile.pressed.connect(_promote.bind(player))
+			new_tile.get_node("Follow").pressed.connect(_toggle_follow)
 			new_tile.get_node("Jump").pressed.connect(_jump.bind(player))
 			_tiles[player] = new_tile
 		var tile: Button = _tiles[player]
@@ -348,6 +376,9 @@ func _update_call(pose: Transform3D) -> void:
 				camera_pose = player.global_transform * feed.pose
 		var hide := tile.get_node("Hide") as Button
 		tile.get_node("Jump").visible = player == _promoted and not local
+		var follow := tile.get_node("Follow") as Button
+		follow.visible = not inset and player == _promoted
+		follow.text = _follow_text(player)
 		hide.visible = live
 		hide.text = "Show view" if hide.button_pressed else "Hide view"
 		live = live and not hide.button_pressed

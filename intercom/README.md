@@ -28,7 +28,7 @@ the VR simulator to release its mouse before switching windows.
 - **Plan** looks straight down on your avatar. Scroll to zoom. Its centre
   follows your playspace by default. Select a player in Call and return
   to Plan to keep their camera in the corner. Drag its Camera title bar to move it. **Follow** tracks their
-  position on the map without moving you. **Follow me** returns to you.
+  position on the map without moving you. Press **Following ✓** to stop. Select your own tile and press **Follow** to return to yourself.
   Changing the selected remote player while following switches the map
   target. Closing the inset or losing the selection returns to you.
 - **To tablet** or **Tab** returns to your own eyes with the same app

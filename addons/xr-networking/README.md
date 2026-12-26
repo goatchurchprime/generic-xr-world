@@ -31,7 +31,10 @@ peers need this node at the same path for the camera pose RPC. Supply a
 it once and fits it to the Plan page. The host application owns its camera,
 input, document lifetime and conversion from world to drawing coordinates.
 The read-only `follow_target` is the local player or the selected remote
-avatar while following. It may be unavailable during startup.
+avatar while following. It is null in free view or before a player is ready.
+Plans call `stop_following()` on manual pan. Camera selection is independent.
+An optional `app_scene` Control fills a separate page. Its root node name
+supplies the app button caption.
 
 Set `desktop_mode` before entering the tree to start maximized on Plan with
 camera sharing off. Otherwise the tablet starts in Call with the camera on.
