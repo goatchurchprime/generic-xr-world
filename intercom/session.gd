@@ -98,12 +98,14 @@ func _local_link() -> void:
 		return
 	if not _screen:
 		_pc.premature_peerconnections = []
-		%Connect.disabled = true
+		if has_node("%Connect"):
+			%Connect.disabled = true
 		# This loopback link bypasses the gateway's own connection controls.
 		_gateway.ProtocolOptions.disabled = true
 		_gateway.NetworkOptions.visible = false
 		_gateway.NetworkOptions_portnumber.visible = false
-		%NetworkWindow.title = "Network and voice  •  Local ENet 127.0.0.1:%d" % _PORT
+		if has_node("%NetworkWindow"):
+			%NetworkWindow.title = "Network and voice  •  Local ENet 127.0.0.1:%d" % _PORT
 		_status = "Joining local XR…"
 	multiplayer.multiplayer_peer = link
 	if _screen:

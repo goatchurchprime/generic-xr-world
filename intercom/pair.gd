@@ -15,6 +15,6 @@ func _ready() -> void:
 	args.append_array(["res://intercom/PairedDesktop.tscn", "--", str(OS.get_process_id())])
 	var pid := OS.create_instance(args)
 	if pid < 0:
-		push_error("Could not launch the desktop. Run IntercomDesktop.tscn and click Join local XR.")
+		push_error("Could not launch the desktop. Run intercom/PairedDesktop.tscn for offline mode.")
 	else:
 		print("Intercom desktop PID ", pid)

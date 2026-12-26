@@ -1,7 +1,217 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://IntercomDesktop.tscn" id="desktop"]
-[ext_resource type="Script" path="res://intercom/paired_desktop.gd" id="client"]
+[ext_resource type="Script" path="res://intercom/paired_desktop.gd" id="launcher"]
+[ext_resource type="Script" path="res://intercom/communicator.gd" id="apps"]
+[ext_resource type="PackedScene" path="res://addons/xr-system/xr_system.tscn" id="xr"]
+[ext_resource type="PackedScene" path="res://addons/xr-system/players/xr_player_avatars.tscn" id="players"]
+[ext_resource type="PackedScene" path="res://addons/xr-networking/xr_multiplayer_system.tscn" id="network"]
+[ext_resource type="PackedScene" path="res://World/WorldFrame.tscn" id="world"]
 
-[node name="Main" instance=ExtResource("desktop")]
-script = ExtResource("client")
+[sub_resource type="StyleBoxFlat" id="shell"]
+bg_color = Color(0.035, 0.066, 0.105, 1)
+content_margin_left = 15.0
+content_margin_right = 15.0
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="active"]
+bg_color = Color(0.10, 0.38, 0.39, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="ButtonGroup" id="apps"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("launcher")
+
+[node name="XRSystem" parent="." instance=ExtResource("xr")]
+
+[node name="PlayerAvatars" parent="." instance=ExtResource("players")]
+
+[node name="XRMultiplayerSystem" parent="." instance=ExtResource("network")]
+
+[node name="WorldFrame" parent="." instance=ExtResource("world")]
+
+[node name="WalkCamera" type="Camera3D" parent="."]
+current = true
+fov = 58.0
+cull_mask = 1
+
+[node name="Listener" type="AudioListener3D" parent="."]
+
+[node name="Intercom" type="Node" parent="."]
+script = ExtResource("apps")
+
+[node name="Communicator" type="PanelContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("shell")
+
+[node name="Layout" type="VBoxContainer" parent="Communicator"]
+theme_override_constants/separation = 10
+
+[node name="Bar" type="HBoxContainer" parent="Communicator/Layout"]
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Communicator/Layout/Bar"]
+theme_override_colors/font_color = Color(0.38,0.94,0.83,1)
+theme_override_font_sizes/font_size = 18
+text = "COMMUNICATOR"
+
+[node name="Status" type="Label" parent="Communicator/Layout/Bar"]
+unique_name_in_owner = true
+clip_text = true
+size_flags_horizontal = 3
+horizontal_alignment = 1
+
+[node name="Minimize" type="Button" parent="Communicator/Layout/Bar"]
+unique_name_in_owner = true
+text = "Minimize  ·  Tab"
+custom_minimum_size = Vector2(150,38)
+
+[node name="Body" type="HBoxContainer" parent="Communicator/Layout"]
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Apps" type="VBoxContainer" parent="Communicator/Layout/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(146,0)
+theme_override_constants/separation = 8
+
+[node name="Plan" type="Button" parent="Communicator/Layout/Body/Apps"]
+text = "Plan"
+custom_minimum_size = Vector2(0,44)
+toggle_mode = true
+button_group = SubResource("apps")
+theme_override_styles/pressed = SubResource("active")
+focus_mode = 0
+
+[node name="Call" type="Button" parent="Communicator/Layout/Body/Apps"]
+text = "Call"
+custom_minimum_size = Vector2(0,44)
+toggle_mode = true
+button_group = SubResource("apps")
+theme_override_styles/pressed = SubResource("active")
+focus_mode = 0
+
+[node name="Network" type="Button" parent="Communicator/Layout/Body/Apps"]
+text = "Network & voice"
+custom_minimum_size = Vector2(0,44)
+toggle_mode = true
+button_group = SubResource("apps")
+theme_override_styles/pressed = SubResource("active")
+focus_mode = 0
+
+[node name="Profile" type="Button" parent="Communicator/Layout/Body/Apps"]
+text = "Avatar"
+custom_minimum_size = Vector2(0,44)
+toggle_mode = true
+button_group = SubResource("apps")
+theme_override_styles/pressed = SubResource("active")
+focus_mode = 0
+
+[node name="World" type="Button" parent="Communicator/Layout/Body/Apps"]
+text = "XR & movement"
+custom_minimum_size = Vector2(0,44)
+toggle_mode = true
+button_group = SubResource("apps")
+theme_override_styles/pressed = SubResource("active")
+focus_mode = 0
+
+[node name="Page" type="Control" parent="Communicator/Layout/Body"]
+size_flags_horizontal = 3
+clip_contents = true
+
+[node name="Plan" type="SubViewportContainer" parent="Communicator/Layout/Body/Page"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+stretch = true
+
+[node name="Map" type="SubViewport" parent="Communicator/Layout/Body/Page/Plan"]
+size = Vector2i(900, 500)
+disable_input = true
+
+[node name="Overhead" type="Camera3D" parent="Communicator/Layout/Body/Page/Plan/Map"]
+unique_name_in_owner = true
+position = Vector3(0, 60, 0)
+rotation_degrees = Vector3(-90,0,0)
+projection = 1
+size = 5.5
+cull_mask = 1
+
+[node name="CallPage" type="VBoxContainer" parent="Communicator/Layout/Body/Page"]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Feeds" type="OptionButton" parent="Communicator/Layout/Body/Page/CallPage"]
+unique_name_in_owner = true
+
+[node name="Waiting" type="Label" parent="Communicator/Layout/Body/Page/CallPage"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.72,0.84,0.91,1)
+text = "Waiting for a VR camera\nRun IntercomPair with F6 to try a local call."
+
+[node name="Picture" type="TextureRect" parent="Communicator/Layout/Body/Page/CallPage"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 5
+
+[node name="View" type="SubViewport" parent="Communicator/Layout/Body/Page/CallPage/Picture"]
+unique_name_in_owner = true
+size = Vector2i(960,540)
+disable_input = true
+
+[node name="Camera" type="Camera3D" parent="Communicator/Layout/Body/Page/CallPage/Picture/View"]
+unique_name_in_owner = true
+fov = 58.0
+cull_mask = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Communicator/Layout/Body/Page"]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="PanelSurface" type="TextureRect" parent="Communicator/Layout/Body/Page/Scroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 4
+size_flags_vertical = 0
+mouse_filter = 1
+
+[node name="Hint" type="Label" parent="Communicator/Layout"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.72,0.84,0.91,1)
+clip_text = true
+
+[node name="Restore" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 255.0
+offset_bottom = 58.0
+text = "Open communicator  ·  Tab"
+
+[node name="WalkHint" type="Label" parent="."]
+visible = false
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -50.0
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+theme_override_constants/outline_size = 6
+horizontal_alignment = 1
+text = "WASD to walk     •     Hold right mouse to look     •     Tab to open communicator"
