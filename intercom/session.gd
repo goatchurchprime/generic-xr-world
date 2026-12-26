@@ -84,9 +84,10 @@ func _local_link() -> void:
 		return
 	_gateway.initialstatenormal(_gateway.NETWORK_PROTOCOL.ENET, _gateway.NETWORK_OPTIONS.NETWORK_OFF)
 	_pc.ensure_multiplayersignals_connected()
+	var host := _screen != null or get_parent().is_in_group("communicator_host")
 	var link := ENetMultiplayerPeer.new()
 	var error: Error
-	if _screen:
+	if host:
 		link.set_bind_ip("127.0.0.1")
 		error = link.create_server(_PORT)
 	else:
@@ -96,7 +97,7 @@ func _local_link() -> void:
 		if _screen:
 			_screen.get_node("Status").text = _status
 		return
-	if not _screen:
+	if not host:
 		_pc.premature_peerconnections = []
 		if has_node("%Connect"):
 			%Connect.disabled = true
@@ -108,7 +109,7 @@ func _local_link() -> void:
 			%NetworkWindow.title = "Network and voice  •  Local ENet 127.0.0.1:%d" % _PORT
 		_status = "Joining local XR…"
 	multiplayer.multiplayer_peer = link
-	if _screen:
+	if host:
 		_pc._connected_to_server()
 
 func _lost() -> void:
@@ -129,6 +130,8 @@ func _remove_feed(id: int) -> void:
 		_rebuild_picker()
 
 func _rebuild_picker() -> void:
+	if not has_node("%Feeds"):
+		return
 	%Feeds.clear()
 	if not _feeds.has(_selected):
 		_selected = 0
@@ -139,6 +142,9 @@ func _rebuild_picker() -> void:
 		if id == _selected:
 			%Feeds.select(%Feeds.item_count - 1)
 
+func _accept_camera(player: Node3D) -> bool:
+	return player.scene_file_path == _AVATAR
+
 @rpc("any_peer", "call_remote", "unreliable")
 func rpc_camera(sequence: int, local_pose: Transform3D) -> void:
 	if _screen or sequence <= 0 or not local_pose.is_finite() or local_pose.origin.length() > 100.0 \
@@ -147,12 +153,12 @@ func rpc_camera(sequence: int, local_pose: Transform3D) -> void:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	var player: Node3D = _pc.PlayersNode.get_node_or_null(_pc.playernamefromnetworkid(id))
-	if not player or player.scene_file_path != _AVATAR:
+	if not player or not _accept_camera(player):
 		return
 	var fresh := not _feeds.has(id)
 	if not fresh and sequence <= _feeds[id].sequence:
 		return
-	_feeds[id] = {"player": player, "sequence": sequence, "pose": local_pose}
+	_feeds[id] = {"player": player, "sequence": sequence, "pose": local_pose, "received": Time.get_ticks_msec()}
 	if fresh:
 		_rebuild_picker()
 
@@ -189,8 +195,10 @@ func _send_camera() -> void:
 	_screen.get_node("Status").text = "LOCAL   /   %d connected   •   Grip to move" % count
 	if not count:
 		return
+	_broadcast_camera(_screen.get_parent().global_transform.affine_inverse() * _screen.get_node("Preview/Camera").global_transform)
+
+func _broadcast_camera(pose: Transform3D) -> void:
 	var now := Time.get_ticks_msec()
-	var pose: Transform3D = _screen.get_parent().global_transform.affine_inverse() * _screen.get_node("Preview/Camera").global_transform
 	if now - _last_sent < (500 if pose.is_equal_approx(_last_pose) else 34):
 		return
 	_sequence += 1

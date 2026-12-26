@@ -1,13 +1,21 @@
 extends Node3D
 
+var _seat := 0
+
 func _enter_tree() -> void:
 	# Choose a full body for this experiment without changing the saved profile.
-	$PlayerAvatars._startup_scene = $PlayerAvatars._TEST_KUN
+	var args := OS.get_cmdline_user_args()
+	if args.size() == 2 and args[0].to_int() > 0 and args[1] in ["2", "3", "4"]:
+		_seat = args[1].to_int()
+	$PlayerAvatars._startup_scene = $PlayerAvatars._TALIVALI if _seat == 3 else $PlayerAvatars._TEST_KUN
 
 func _ready() -> void:
 	get_window().title = "GenericXR • Communicator"
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 1 or args[0].to_int() <= 0:
+	if _seat:
+		get_window().title = "GenericXR • P%d desktop" % _seat
+		$Intercom._set_seat(_seat)
+	elif args.size() != 1 or args[0].to_int() <= 0:
 		return
 	multiplayer.connection_failed.connect(_close)
 	multiplayer.server_disconnected.connect(_close)

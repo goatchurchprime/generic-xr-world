@@ -1,48 +1,79 @@
 extends "res://intercom/session.gd"
 
-# The desktop shares the intercom camera receiver, never the drone pose.
+# Both players use the same live display. Only desktop can maximize it.
 @onready var _rig := $"../XRSystem"
 @onready var _origin := _rig.get_node("XROrigin3D") as XROrigin3D
 @onready var _sim := _origin.get_node("XRSimulator")
-@onready var _shell := $"../Communicator"
-@onready var _walk := $"../WalkCamera" as Camera3D
+@onready var _tablet := $"../Tablet"
+@onready var _display := $"../Tablet/Viewport" as SubViewport
+@onready var _full := $"../Maximized" as TextureRect
+@onready var _host := get_parent().is_in_group("communicator_host")
 @onready var _listener := $"../Listener" as AudioListener3D
 @onready var _panels := {
 	&"Network": $"../XRMultiplayerSystem/Viewport",
 	&"Profile": $"../XRMultiplayerSystem/GoodUI",
 	&"World": $"../XRSystem/BaseXRPanel",
 }
+const _TILE := preload("res://intercom/CallTile.tscn")
+var _tiles := {}
+var _promoted: Node3D
+var _following := false
+var _next_thumb_us := 0
+var _thumb_index := 0
 var _app := &"Plan"
 var _panel: SubViewport
-var _pitch := -0.18
+var _maximized := false
 var _body: Node3D
 var _scroll_positions := {}
 
 func _ready() -> void:
 	process_priority = 80
 	$"../XRMultiplayerSystem".set_process_input(false)
-	_sim.set_process(false)
-	_sim.set_process_input(false)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_walk.make_current()
+	# The original component viewports stay in their owners. Their wrist
+	# presenter must not cycle them or change their update modes here.
+	var presenter := _rig.get_node("ViewportUIPanels")
+	presenter.toggle_button = &""
+	presenter.alternate_toggle_button = &""
+	presenter.show_panel(-1)
+	presenter.set_physics_process(false)
+	_rig.camera.make_current()
+	_rig.camera.set_cull_mask_value(20, false)
 	_listener.make_current()
-	# Hide controller models and rays, keeping the tracked hand poses.
-	_rig.left_controller.hide()
-	_rig.right_controller.hide()
-	_rig.camera.position = Vector3(0, 1.55, 0)
-	for controller in [_rig.left_controller, _rig.right_controller]:
-		controller.position = Vector3(signf(controller.position.x) * 0.31, 0.98, -0.24)
-		var tracker := XRServer.get_tracker(controller.tracker) as XRControllerTracker
-		if tracker:
-			tracker.set_pose(controller.pose, controller.transform, Vector3.ZERO, Vector3.ZERO, XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+	for visual in _origin.find_children("*", "GeometryInstance3D", true, false):
+		if visual.layers == 1:
+			visual.layers = 2
+	if _sim.enabled:
+		# Raise the whole simulated rig together so the wrist stays in reach.
+		var lift := 1.55 - float(_rig.camera.position.y)
+		_rig.camera.position.y += lift
+		for hand in [_rig.left_controller, _rig.right_controller]:
+			hand.position.y += lift - 0.10
+			var tracker := XRServer.get_tracker(hand.tracker) as XRControllerTracker
+			if tracker:
+				tracker.set_pose(hand.pose, hand.transform, Vector3.ZERO, Vector3.ZERO, XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+	%Plan.texture = %Map.get_texture()
+	%Plan.resized.connect(_size_map)
+	_full.texture = _display.get_texture()
+	_full.resized.connect(_resize)
+	_full.gui_input.connect(_forward)
+	_full.mouse_entered.connect(_display.notify_mouse_entered)
+	_full.mouse_exited.connect(_display.notify_mouse_exited)
 	multiplayer.peer_disconnected.connect(_remove_feed)
-	%Feeds.item_selected.connect(func(i: int): _selected = %Feeds.get_item_id(i))
-	%Picture.texture = %View.get_texture()
+	%ShareCamera.button_pressed = _host
+	%ShareCamera.toggled.connect(_camera_changed)
+	_camera_changed(_host)
+	_tablet.visibility_changed.connect(_update_rendering)
 	%Minimize.pressed.connect(_toggle)
-	%Restore.pressed.connect(_toggle)
+	%Minimize.visible = not _host
 	for button in %Apps.get_children():
 		button.pressed.connect(_open.bind(button.name))
 	%Plan.gui_input.connect(_zoom)
+	%FollowPlan.pressed.connect(func(): _following = not _following)
+	%CloseInset.pressed.connect(_clear_focus)
+	var clients := $"../XRMultiplayerSystem/GoodUI/Control/VBoxTop/VBoxClients"
+	clients.child_entered_tree.connect(_hide_profile_jump)
+	for row in clients.get_children():
+		_hide_profile_jump(row)
 	%PanelSurface.gui_input.connect(_panel_input)
 	%PanelSurface.mouse_entered.connect(func():
 		if _panel:
@@ -51,14 +82,52 @@ func _ready() -> void:
 		if _panel:
 			_panel.notify_mouse_exited())
 	get_window().focus_exited.connect(_release_mouse)
-	_open(&"Plan")
+	_open(&"Call" if _host else &"Plan")
+	_set_maximized(not _host)
+
+func _hide_profile_jump(row: Node) -> void:
+	if row.has_node("JumpTo"):
+		row.get_node("JumpTo").hide()
+
+func _size_map() -> void:
+	%Map.size = Vector2i(%Plan.size).maxi(2)
+
+func _resize() -> void:
+	_display.size = Vector2i(_full.size).maxi(2) if _maximized else Vector2i(1152, 648)
+
+func _forward(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_display.push_input(event, true)
+		_full.accept_event()
 
 func _toggle() -> void:
-	_release_mouse()
-	_shell.visible = not _shell.visible
-	%Restore.visible = not _shell.visible
-	$"../WalkHint".visible = %Restore.visible
-	_open(_app)
+	if not _host:
+		_set_maximized(not _maximized)
+
+func _set_maximized(enabled: bool) -> void:
+	_maximized = enabled
+	_full.visible = enabled
+	# Suppress the covered camera pass, leaving the app cameras and network live.
+	get_viewport().disable_3d = enabled
+	for device in [_tablet, $"../Wrist"]:
+		device.visible = not enabled
+		device.get_node("Pointer/CollisionShape3D").set_deferred("disabled", enabled)
+	if not enabled:
+		_tablet._set_visible_on_wrist(true)
+	_update_rendering()
+	%Minimize.text = "To tablet  ·  Tab" if enabled else "Maximize  ·  Tab"
+	_resize()
+	if _sim.enabled:
+		_sim.set_process(not enabled)
+		_sim.set_process_input(not enabled)
+		if enabled:
+			for tracker in [_sim.left_tracker, _sim.right_tracker]:
+				tracker.set_input("primary", Vector2.ZERO)
+				tracker.set_input("grip", 0.0)
+				tracker.set_input("trigger", 0.0)
+				tracker.set_input("grip_click", false)
+				tracker.set_input("trigger_click", false)
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if enabled else Input.MOUSE_MODE_CAPTURED
 
 func _open(app: StringName) -> void:
 	if _panel:
@@ -69,25 +138,36 @@ func _open(app: StringName) -> void:
 	%Apps.get_node(NodePath(app)).button_pressed = true
 	%Plan.visible = app == &"Plan"
 	%CallPage.visible = app == &"Call"
-	%View.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if _shell.visible and %CallPage.visible else SubViewport.UPDATE_DISABLED
 	_panel = _panels.get(app)
 	%Scroll.visible = _panel != null
 	%Hint.text = {
-		&"Plan": "Centred on you   •   Wheel to zoom   •   Minimize to walk",
-		&"Call": "Live view from the VR player's intercom",
+		&"Plan": "Centred on you   •   Wheel to zoom   •   Home to recall tablet",
+		&"Call": "Select a tile to enlarge or restore   •   Hide view affects only you",
 		&"Network": "Connection, microphone and voice controls",
 		&"Profile": "Change your name or avatar   •   Changes save to your local profile",
 		&"World": "Locomotion, tracking and rendering   •   Scroll for more controls",
 	}[app]
-	if _panel and _shell.visible:
+	if _panel:
 		_panel.gui_embed_subwindows = true
 		if app == &"Profile":
 			_panel.size = Vector2i(740, 520)
 		%PanelSurface.texture = _panel.get_texture()
-		_panel.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		var saved: Vector2i = _scroll_positions.get(app, Vector2i.ZERO)
 		%Scroll.set_deferred("scroll_horizontal", saved.x)
 		%Scroll.set_deferred("scroll_vertical", saved.y)
+
+	_update_rendering()
+
+func _update_rendering() -> void:
+	var active: bool = _maximized or _tablet.visible
+	var mode := SubViewport.UPDATE_WHEN_VISIBLE if active else SubViewport.UPDATE_DISABLED
+	_display.render_target_update_mode = mode
+	%Map.render_target_update_mode = mode if _app == &"Plan" else SubViewport.UPDATE_DISABLED
+	if _panel:
+		_panel.render_target_update_mode = mode
+	if not active or _app != &"Call":
+		for tile in _tiles.values():
+			tile.get_node("View").render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 func _panel_input(event: InputEvent) -> void:
 	if _panel and event is InputEventMouse:
@@ -101,49 +181,200 @@ func _zoom(event: InputEvent) -> void:
 			%Overhead.size = clampf(%Overhead.size * (0.8 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.25), 2, 50)
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.keycode == KEY_TAB and event.pressed and not event.echo:
-		_toggle()
-		get_viewport().set_input_as_handled()
-	elif not _shell.visible:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
-			_looking = event.pressed
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _looking else Input.MOUSE_MODE_VISIBLE
-		if _looking and event is InputEventMouseMotion:
-			_origin.rotate_y(-event.relative.x * 0.003)
-			_pitch = clampf(_pitch - event.relative.y * 0.003, -1.0, 0.18)
-	elif _panel and (event is InputEventKey or event is InputEventShortcut):
-		_panel.push_input(event, true)
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_TAB and not _host:
+			_toggle()
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode == KEY_HOME and not _maximized:
+			_tablet._recall()
+			get_viewport().set_input_as_handled()
+			return
+	if _maximized and (event is InputEventKey or event is InputEventShortcut):
+		if _panel:
+			_panel.push_input(event, true)
+		else:
+			_display.push_input(event, true)
 		get_viewport().set_input_as_handled()
 
-func _physics_process(_delta: float) -> void:
-	var move := Vector2.ZERO
-	var rise := 0.0
-	if not _shell.visible and get_window().has_focus():
-		move = Vector2(_axis(KEY_D, KEY_A), _axis(KEY_W, KEY_S)).limit_length()
-		rise = _axis(KEY_E, KEY_Q)
-	if _sim.left_tracker and _sim.right_tracker:
-		_sim.left_tracker.set_input("primary", move)
-		_sim.right_tracker.set_input("primary", Vector2(0, rise))
+func _accept_camera(player: Node3D) -> bool:
+	return player in _pc.RemotePlayers
 
 func _process(_delta: float) -> void:
 	if not is_instance_valid(_body) or _body != _pc.LocalPlayer:
 		_body = _pc.LocalPlayer
-		# Third-person cameras need the head normally hidden in first person.
+		# The overhead and call views can see our head. First person cannot.
 		for part in ["HeadCam", "Model/Armature/GeneralSkeleton/Head", "Model/Armature/GeneralSkeleton/HeadMesh", "Model/Armature/GeneralSkeleton/HeadDetail"]:
-			var mesh := _body.get_node_or_null(part) as Node3D
+			var mesh := _body.get_node_or_null(part) as VisualInstance3D
 			if mesh:
+				mesh.layers = 1 << 19
+				for child in mesh.find_children("*", "VisualInstance3D", true, false):
+					child.layers = mesh.layers
 				mesh.show()
-	var focus := _origin.global_position + Vector3.UP * 1.0
-	%Overhead.position = focus + Vector3.UP * 60.0
-	_walk.global_basis = _origin.global_basis * Basis(Vector3.RIGHT, _pitch)
-	_walk.global_position = focus + _walk.global_basis.z * 3.2
 	_listener.global_transform = _rig.camera.global_transform
-	var live := _feeds.has(_selected)
-	%Picture.visible = live
-	%Waiting.visible = not live
-	%Feeds.visible = live
-	if live:
-		var feed: Dictionary = _feeds[_selected]
-		if is_instance_valid(feed.player):
-			_camera.global_transform = feed.player.global_transform * feed.pose
+	var pose: Transform3D = _tablet._pose.rotated_local(Vector3.UP, PI)
+	if %ShareCamera.button_pressed and _pc.LocalPlayerFrame.networkID > 0 and _pc.RemotePlayers:
+		_broadcast_camera(pose)
+	if not _maximized and not _tablet.visible:
+		return
+	if not is_instance_valid(_promoted) or (_promoted != _body and _promoted not in _pc.RemotePlayers):
+		_clear_focus()
+	if _app == &"Plan":
+		%Inset.visible = _promoted != null
+		%FollowPlan.visible = _promoted != _body
+		%FollowPlan.text = "Follow me" if _following else "Follow"
+		var target: Vector3 = _promoted.global_position if _following else _origin.global_position
+		%Overhead.position = target + Vector3.UP * 60.0
+		var who: String = _promoted.playername() if _following else "you"
+		%Hint.text = "Centred on %s   •   Wheel to zoom   •   Home to recall tablet" % who
+	if _app == &"Call" or (_app == &"Plan" and _promoted):
+		_update_call(pose)
 	%Status.text = "%s   •   %s" % [_body.playername(), "%d remote" % _pc.RemotePlayers.size() if _pc.RemotePlayers else "Solo"]
+
+func _set_seat(seat: int) -> void:
+	var player: Node = _pc.LocalPlayer
+	if seat == 1:
+		player.add_to_group(&"three_spawn_spots")
+	player.set_meta(&"avatar_name", "P%d · %s" % [seat, player.playername()])
+	%ShareCamera.button_pressed = seat in [1, 3]
+	_open(&"Call")
+
+func _camera_changed(enabled: bool) -> void:
+	%ShareCamera.text = "Camera on  ·  Turn off" if enabled else "Camera off  ·  Turn on"
+	_last_sent = -1000
+
+func _promote(player: Node3D) -> void:
+	if _promoted == player:
+		_clear_focus()
+	else:
+		_promoted = player
+		if player == _body:
+			_following = false
+
+func _clear_focus() -> void:
+	if is_instance_valid(_promoted) and _tiles.has(_promoted):
+		_tiles[_promoted].get_node("View").render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_promoted = null
+	_following = false
+
+func _jump(player: Node3D) -> void:
+	if is_instance_valid(player) and player == _promoted and player in _pc.RemotePlayers:
+		$"../XRMultiplayerSystem".jumpto(player.name)
+
+func _schedule_thumbnails(views: Array[SubViewport]) -> void:
+	if views.is_empty():
+		_next_thumb_us = 0
+		return
+	var now := Time.get_ticks_usec()
+	if now < _next_thumb_us:
+		return
+	# Spread one round over 100 ms. Never catch up with multiple draws in one frame.
+	_thumb_index %= views.size()
+	views[_thumb_index].render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	_thumb_index += 1
+	var interval := roundi(100000.0 / views.size())
+	_next_thumb_us = maxi(_next_thumb_us + interval, now + 1) if _next_thumb_us else now + interval
+
+func _update_call(pose: Transform3D) -> void:
+	# The roster includes peers who have never sent a camera.
+	var players := [_body]
+	players.append_array(_pc.RemotePlayers)
+	for player in _tiles.keys():
+		if not is_instance_valid(player) or player not in players:
+			_tiles[player].queue_free()
+			_tiles.erase(player)
+	var thumbnails: Array[SubViewport] = []
+	var inset := _app == &"Plan"
+	var count := players.size()
+	var thumb := 0
+	var columns := ceili(sqrt(count))
+	var rows := ceili(float(count) / columns)
+	var cell: Vector2 = (%Tiles.size + Vector2(8, 8)) / Vector2(columns, rows)
+	var now := Time.get_ticks_msec()
+	for i in players.size():
+		var player: Node3D = players[i]
+		if not _tiles.has(player):
+			var new_tile := _TILE.instantiate()
+			%Tiles.add_child(new_tile)
+			new_tile.get_node("Picture").texture = new_tile.get_node("View").get_texture()
+			new_tile.pressed.connect(_promote.bind(player))
+			new_tile.get_node("Jump").pressed.connect(_jump.bind(player))
+			_tiles[player] = new_tile
+		var tile: Button = _tiles[player]
+		var view := tile.get_node("View") as SubViewport
+		if inset and player != _promoted:
+			view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			continue
+		var parent: Control = %FocusSlot if inset else %Tiles
+		if tile.get_parent() != parent:
+			tile.reparent(parent, false)
+		var thumbnail := _promoted != null and player != _promoted
+		var space: Vector2 = %Tiles.size
+		if inset:
+			tile.position = Vector2.ZERO
+			tile.size = %FocusSlot.size
+		elif _promoted and count > 1:
+			var strip := floorf(space.x * 0.25)
+			var height := (space.y + 8) / (count - 1)
+			if thumbnail:
+				tile.position = Vector2(space.x - strip, height * thumb)
+				tile.size = Vector2(strip, height - 8)
+				thumb += 1
+			else:
+				tile.position = Vector2.ZERO
+				tile.size = Vector2(space.x - strip - 8, space.y)
+		else:
+			tile.position = Vector2(i % columns, floori(float(i) / columns)) * cell
+			tile.size = (cell - Vector2(8, 8)).max(Vector2.ONE)
+		var local := player == _body
+		var live: bool = %ShareCamera.button_pressed
+		var camera_pose := _origin.global_transform * pose
+		if not local:
+			var feed: Dictionary = _feeds.get(player.get_node("PlayerFrame").networkID, {})
+			live = not feed.is_empty() and feed.player == player and now - feed.received < 1500
+			if live:
+				camera_pose = player.global_transform * feed.pose
+		var hide := tile.get_node("Hide") as Button
+		tile.get_node("Jump").visible = player == _promoted and not local
+		hide.visible = live
+		hide.text = "Show view" if hide.button_pressed else "Hide view"
+		live = live and not hide.button_pressed
+		tile.get_node("Picture").visible = live
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		if live and player == _promoted:
+			view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+		elif live:
+			thumbnails.append(view)
+		if live:
+			var width := clampi(ceili(minf(tile.size.x, tile.size.y * 16.0 / 9.0) / 16), 10, 60)
+			view.size = Vector2i(16, 9) * width
+			view.get_node("Camera").global_transform = camera_pose
+		var caption := tile.get_node("Caption") as Label
+		var font_size := 16 if thumbnail or inset else 22
+		if caption.get_theme_font_size("font_size") != font_size:
+			caption.add_theme_font_size_override("font_size", font_size)
+		caption.text = player.playername() + ("  (you)" if local else "")
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if live else VERTICAL_ALIGNMENT_CENTER
+		_speech(tile, player, local, now)
+	_schedule_thumbnails(thumbnails)
+
+func _speech(tile: Button, player: Node3D, local: bool, now: int) -> void:
+	var loud: bool
+	if local:
+		var mic := _pc.get_node("VBox/RecordingFeature/TwoVoipMic")
+		loud = mic.currentlytalking and mic.last_chunkmax > 0.01
+	else:
+		# TwoVoIP finalises outputrms only at the end of a talk burst.
+		var speaker := player.get_node("PlayerFrame/TwoVoipSpeaker")
+		var energy: float = speaker.outputsumsquares
+		var frames: int = speaker.tailframenumber
+		var samples := frames - int(tile.get_meta("frames", 0))
+		loud = speaker.inopusstream and samples > 0 and energy - float(tile.get_meta("energy", 0.0)) > samples * 0.0001
+		tile.set_meta("frames", frames)
+		tile.set_meta("energy", energy)
+	if loud:
+		tile.set_meta("until", now + 240)
+	var rim := tile.get_node("Speaking") as Panel
+	rim.visible = now < int(tile.get_meta("until", 0))
+	if rim.visible:
+		rim.modulate.a = 0.75 + 0.25 * sin(now * 0.014)

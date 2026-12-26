@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://intercom/PairedDesktop.tscn" id="vr"]
+[ext_resource type="Script" path="res://intercom/pair.gd" id="launcher"]
+
+[node name="Main" groups=["communicator_host", "communicator_four"] instance=ExtResource("vr")]
+script = ExtResource("launcher")

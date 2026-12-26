@@ -7,6 +7,9 @@
 [ext_resource type="PackedScene" path="res://addons/xr-networking/xr_multiplayer_system.tscn" id="network"]
 [ext_resource type="PackedScene" path="res://World/WorldFrame.tscn" id="world"]
 
+[ext_resource type="Script" path="res://addons/godot-xr-tools/objects/viewport_2d_in_3d_body.gd" id="pointer"]
+[ext_resource type="Script" path="res://intercom/tablet.gd" id="tablet"]
+
 [sub_resource type="StyleBoxFlat" id="shell"]
 bg_color = Color(0.035, 0.066, 0.105, 1)
 content_margin_left = 15.0
@@ -23,6 +26,35 @@ corner_radius_bottom_right = 6
 
 [sub_resource type="ButtonGroup" id="apps"]
 
+[sub_resource type="QuadMesh" id="TabletMesh"]
+size = Vector2(0.8, 0.45)
+
+[sub_resource type="BoxShape3D" id="TabletShape"]
+size = Vector3(0.8, 0.45, 0.008)
+
+[sub_resource type="StandardMaterial3D" id="TabletMaterial"]
+resource_local_to_scene = true
+shading_mode = 0
+texture_filter = 3
+
+[sub_resource type="QuadMesh" id="WristMesh"]
+size = Vector2(0.135, 0.045)
+
+[sub_resource type="BoxShape3D" id="WristShape"]
+size = Vector3(0.135, 0.045, 0.008)
+
+[sub_resource type="StandardMaterial3D" id="WristMaterial"]
+resource_local_to_scene = true
+shading_mode = 0
+texture_filter = 3
+
+[sub_resource type="BoxMesh" id="Case"]
+size = Vector3(0.825,0.475,0.018)
+
+[sub_resource type="StandardMaterial3D" id="CaseMaterial"]
+shading_mode = 0
+albedo_color = Color(0.12,0.24,0.29,1)
+
 [node name="Main" type="Node3D"]
 script = ExtResource("launcher")
 
@@ -34,17 +66,46 @@ script = ExtResource("launcher")
 
 [node name="WorldFrame" parent="." instance=ExtResource("world")]
 
-[node name="WalkCamera" type="Camera3D" parent="."]
-current = true
-fov = 58.0
-cull_mask = 1
-
 [node name="Listener" type="AudioListener3D" parent="."]
 
 [node name="Intercom" type="Node" parent="."]
 script = ExtResource("apps")
 
-[node name="Communicator" type="PanelContainer" parent="."]
+[node name="Tablet" type="Node3D" parent="."]
+script = ExtResource("tablet")
+
+[node name="Viewport" type="SubViewport" parent="Tablet"]
+disable_3d = true
+gui_embed_subwindows = true
+size = Vector2i(1152, 648)
+render_target_update_mode = 2
+
+[node name="Display" type="MeshInstance3D" parent="Tablet"]
+layers = 262144
+cast_shadow = 0
+mesh = SubResource("TabletMesh")
+material_override = SubResource("TabletMaterial")
+
+[node name="Pointer" type="AnimatableBody3D" parent="Tablet"]
+collision_layer = 1048576
+collision_mask = 0
+sync_to_physics = false
+script = ExtResource("pointer")
+screen_size = Vector2(0.8, 0.45)
+viewport_size = Vector2(1152, 648)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Tablet/Pointer"]
+position = Vector3(0,0,-0.004)
+shape = SubResource("TabletShape")
+
+[node name="Case" type="MeshInstance3D" parent="Tablet"]
+position = Vector3(0,0,-0.01)
+mesh = SubResource("Case")
+material_override = SubResource("CaseMaterial")
+layers = 262144
+cast_shadow = 0
+
+[node name="Communicator" type="PanelContainer" parent="Tablet/Viewport"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -52,38 +113,38 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("shell")
 
-[node name="Layout" type="VBoxContainer" parent="Communicator"]
+[node name="Layout" type="VBoxContainer" parent="Tablet/Viewport/Communicator"]
 theme_override_constants/separation = 10
 
-[node name="Bar" type="HBoxContainer" parent="Communicator/Layout"]
+[node name="Bar" type="HBoxContainer" parent="Tablet/Viewport/Communicator/Layout"]
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Communicator/Layout/Bar"]
+[node name="Title" type="Label" parent="Tablet/Viewport/Communicator/Layout/Bar"]
 theme_override_colors/font_color = Color(0.38,0.94,0.83,1)
 theme_override_font_sizes/font_size = 18
 text = "COMMUNICATOR"
 
-[node name="Status" type="Label" parent="Communicator/Layout/Bar"]
+[node name="Status" type="Label" parent="Tablet/Viewport/Communicator/Layout/Bar"]
 unique_name_in_owner = true
 clip_text = true
 size_flags_horizontal = 3
 horizontal_alignment = 1
 
-[node name="Minimize" type="Button" parent="Communicator/Layout/Bar"]
+[node name="Minimize" type="Button" parent="Tablet/Viewport/Communicator/Layout/Bar"]
 unique_name_in_owner = true
-text = "Minimize  ·  Tab"
+text = "To tablet  ·  Tab"
 custom_minimum_size = Vector2(150,38)
 
-[node name="Body" type="HBoxContainer" parent="Communicator/Layout"]
+[node name="Body" type="HBoxContainer" parent="Tablet/Viewport/Communicator/Layout"]
 size_flags_vertical = 3
 theme_override_constants/separation = 14
 
-[node name="Apps" type="VBoxContainer" parent="Communicator/Layout/Body"]
+[node name="Apps" type="VBoxContainer" parent="Tablet/Viewport/Communicator/Layout/Body"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(146,0)
 theme_override_constants/separation = 8
 
-[node name="Plan" type="Button" parent="Communicator/Layout/Body/Apps"]
+[node name="Plan" type="Button" parent="Tablet/Viewport/Communicator/Layout/Body/Apps"]
 text = "Plan"
 custom_minimum_size = Vector2(0,44)
 toggle_mode = true
@@ -91,7 +152,7 @@ button_group = SubResource("apps")
 theme_override_styles/pressed = SubResource("active")
 focus_mode = 0
 
-[node name="Call" type="Button" parent="Communicator/Layout/Body/Apps"]
+[node name="Call" type="Button" parent="Tablet/Viewport/Communicator/Layout/Body/Apps"]
 text = "Call"
 custom_minimum_size = Vector2(0,44)
 toggle_mode = true
@@ -99,7 +160,7 @@ button_group = SubResource("apps")
 theme_override_styles/pressed = SubResource("active")
 focus_mode = 0
 
-[node name="Network" type="Button" parent="Communicator/Layout/Body/Apps"]
+[node name="Network" type="Button" parent="Tablet/Viewport/Communicator/Layout/Body/Apps"]
 text = "Network & voice"
 custom_minimum_size = Vector2(0,44)
 toggle_mode = true
@@ -107,7 +168,7 @@ button_group = SubResource("apps")
 theme_override_styles/pressed = SubResource("active")
 focus_mode = 0
 
-[node name="Profile" type="Button" parent="Communicator/Layout/Body/Apps"]
+[node name="Profile" type="Button" parent="Tablet/Viewport/Communicator/Layout/Body/Apps"]
 text = "Avatar"
 custom_minimum_size = Vector2(0,44)
 toggle_mode = true
@@ -115,7 +176,7 @@ button_group = SubResource("apps")
 theme_override_styles/pressed = SubResource("active")
 focus_mode = 0
 
-[node name="World" type="Button" parent="Communicator/Layout/Body/Apps"]
+[node name="World" type="Button" parent="Tablet/Viewport/Communicator/Layout/Body/Apps"]
 text = "XR & movement"
 custom_minimum_size = Vector2(0,44)
 toggle_mode = true
@@ -123,95 +184,135 @@ button_group = SubResource("apps")
 theme_override_styles/pressed = SubResource("active")
 focus_mode = 0
 
-[node name="Page" type="Control" parent="Communicator/Layout/Body"]
+[node name="Page" type="Control" parent="Tablet/Viewport/Communicator/Layout/Body"]
 size_flags_horizontal = 3
 clip_contents = true
 
-[node name="Plan" type="SubViewportContainer" parent="Communicator/Layout/Body/Page"]
+[node name="Plan" type="TextureRect" parent="Tablet/Viewport/Communicator/Layout/Body/Page"]
 unique_name_in_owner = true
 anchor_right = 1.0
 anchor_bottom = 1.0
-stretch = true
+expand_mode = 1
 
-[node name="Map" type="SubViewport" parent="Communicator/Layout/Body/Page/Plan"]
+[node name="Map" type="SubViewport" parent="Tablet/Viewport/Communicator/Layout/Body/Page/Plan"]
+unique_name_in_owner = true
 size = Vector2i(900, 500)
 disable_input = true
 
-[node name="Overhead" type="Camera3D" parent="Communicator/Layout/Body/Page/Plan/Map"]
+[node name="Overhead" type="Camera3D" parent="Tablet/Viewport/Communicator/Layout/Body/Page/Plan/Map"]
 unique_name_in_owner = true
 position = Vector3(0, 60, 0)
 rotation_degrees = Vector3(-90,0,0)
 projection = 1
 size = 5.5
-cull_mask = 1
+cull_mask = 524289
 
-[node name="CallPage" type="VBoxContainer" parent="Communicator/Layout/Body/Page"]
+[node name="Inset" type="PanelContainer" parent="Tablet/Viewport/Communicator/Layout/Body/Page/Plan"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -310.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 222.0
+theme_override_styles/panel = SubResource("shell")
+
+[node name="Layout" type="VBoxContainer" parent="Tablet/Viewport/Communicator/Layout/Body/Page/Plan/Inset"]
+
+[node name="FocusSlot" type="Control" parent="Tablet/Viewport/Communicator/Layout/Body/Page/Plan/Inset/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 152)
+size_flags_vertical = 3
+
+[node name="Actions" type="HBoxContainer" parent="Tablet/Viewport/Communicator/Layout/Body/Page/Plan/Inset/Layout"]
+
+[node name="FollowPlan" type="Button" parent="Tablet/Viewport/Communicator/Layout/Body/Page/Plan/Inset/Layout/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Follow"
+tooltip_text = "Change who the plan tracks without moving your avatar"
+
+[node name="CloseInset" type="Button" parent="Tablet/Viewport/Communicator/Layout/Body/Page/Plan/Inset/Layout/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 36)
+focus_mode = 0
+text = "Close"
+
+[node name="CallPage" type="VBoxContainer" parent="Tablet/Viewport/Communicator/Layout/Body/Page"]
 unique_name_in_owner = true
 visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Feeds" type="OptionButton" parent="Communicator/Layout/Body/Page/CallPage"]
+[node name="ShareCamera" type="Button" parent="Tablet/Viewport/Communicator/Layout/Body/Page/CallPage"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 38)
+size_flags_horizontal = 0
+toggle_mode = true
+theme_override_styles/pressed = SubResource("active")
+text = "Camera off"
 
-[node name="Waiting" type="Label" parent="Communicator/Layout/Body/Page/CallPage"]
-unique_name_in_owner = true
-size_flags_vertical = 3
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.72,0.84,0.91,1)
-text = "Waiting for a VR camera\nRun IntercomPair with F6 to try a local call."
-
-[node name="Picture" type="TextureRect" parent="Communicator/Layout/Body/Page/CallPage"]
+[node name="Tiles" type="Control" parent="Tablet/Viewport/Communicator/Layout/Body/Page/CallPage"]
 unique_name_in_owner = true
 size_flags_vertical = 3
-expand_mode = 1
-stretch_mode = 5
 
-[node name="View" type="SubViewport" parent="Communicator/Layout/Body/Page/CallPage/Picture"]
-unique_name_in_owner = true
-size = Vector2i(960,540)
-disable_input = true
-
-[node name="Camera" type="Camera3D" parent="Communicator/Layout/Body/Page/CallPage/Picture/View"]
-unique_name_in_owner = true
-fov = 58.0
-cull_mask = 1
-
-[node name="Scroll" type="ScrollContainer" parent="Communicator/Layout/Body/Page"]
+[node name="Scroll" type="ScrollContainer" parent="Tablet/Viewport/Communicator/Layout/Body/Page"]
 unique_name_in_owner = true
 visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="PanelSurface" type="TextureRect" parent="Communicator/Layout/Body/Page/Scroll"]
+[node name="PanelSurface" type="TextureRect" parent="Tablet/Viewport/Communicator/Layout/Body/Page/Scroll"]
 unique_name_in_owner = true
 size_flags_horizontal = 4
 size_flags_vertical = 0
 mouse_filter = 1
 
-[node name="Hint" type="Label" parent="Communicator/Layout"]
+[node name="Hint" type="Label" parent="Tablet/Viewport/Communicator/Layout"]
 unique_name_in_owner = true
 theme_override_colors/font_color = Color(0.72,0.84,0.91,1)
 clip_text = true
 
-[node name="Restore" type="Button" parent="."]
-unique_name_in_owner = true
-visible = false
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 255.0
-offset_bottom = 58.0
-text = "Open communicator  ·  Tab"
 
-[node name="WalkHint" type="Label" parent="."]
-visible = false
-anchors_preset = 12
-anchor_top = 1.0
+[node name="Wrist" type="Node3D" parent="."]
+
+[node name="Viewport" type="SubViewport" parent="Wrist"]
+disable_3d = true
+gui_embed_subwindows = true
+size = Vector2i(300, 100)
+render_target_update_mode = 2
+
+[node name="Display" type="MeshInstance3D" parent="Wrist"]
+layers = 262144
+cast_shadow = 0
+mesh = SubResource("WristMesh")
+material_override = SubResource("WristMaterial")
+
+[node name="Pointer" type="AnimatableBody3D" parent="Wrist"]
+collision_layer = 1048576
+collision_mask = 0
+sync_to_physics = false
+script = ExtResource("pointer")
+screen_size = Vector2(0.135, 0.045)
+viewport_size = Vector2(300, 100)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Wrist/Pointer"]
+position = Vector3(0,0,-0.004)
+shape = SubResource("WristShape")
+
+[node name="ToggleTablet" type="Button" parent="Wrist/Viewport"]
+unique_name_in_owner = true
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -50.0
-theme_override_colors/font_outline_color = Color(0,0,0,1)
-theme_override_constants/outline_size = 6
-horizontal_alignment = 1
-text = "WASD to walk     •     Hold right mouse to look     •     Tab to open communicator"
+theme_override_font_sizes/font_size = 38
+theme_override_styles/normal = SubResource("active")
+text = "Hide tablet"
+
+[node name="Maximized" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+visible = false

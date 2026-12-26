@@ -7,31 +7,72 @@ the host on 127.0.0.1, UDP 35493. No H or Join click is needed. The editor
 debugger controls the host. F8 stops it and the paired desktop exits when
 it detects the host has gone. F5 still runs the regular project.
 
-## Desktop communicator
+## Four-player test
+
+Run **IntercomFour.tscn** with **F6** and one editor instance. Close the
+pair first because the launchers use the same loopback port. All four
+players open Call. P1 is the VR host and P2–P4 are desktop windows.
+P1 and P3 use TaliVali with cameras on. P2 and P4 use Test-Kun with
+cameras off. Seat names and startup choices apply only to this run.
+The host assigns three starting positions in join order, 2 m either side
+of the usual first spot. The sequence repeats after three joins and does
+not track vacated positions. F8 stops the host and closes the desktops.
+
+## Shared first-person communicator
 
 For a solo session run **intercom/PairedDesktop.tscn** with F6. It opens
-offline. In either launch the desktop starts as Test-Kun. The player stays
+offline. In solo and pair modes the desktop starts as Test-Kun. The player stays
 in the world while the communicator fills the window. Press **Esc** in
 the VR simulator to release its mouse before switching windows.
 
 - **Plan** looks straight down on your avatar. Scroll to zoom. Its centre
-  follows your playspace even when you are alone.
-- **Minimize** or **Tab** reveals a third-person view of the same avatar.
-  Walk with **WASD**, hold **right mouse** to turn and look, then press
-  **Tab** to return to the last app.
-- **Call** shows the VR player's intercom camera. Your body and voice stay
-  at your own position. Moving the VR camera changes only the picture.
+  follows your playspace by default. Select a player in Call and return
+  to Plan to keep their camera in the top right. **Follow** tracks their
+  position on the map without moving you. **Follow me** returns to you.
+  Changing the selected remote player while following switches the map
+  target. Closing the inset or losing the selection returns to you.
+- **To tablet** or **Tab** returns to your own eyes with the same app
+  open on the tablet. Press **Tab** again to maximize on desktop.
+  The VR host starts in first person on the **Call** page.
+- Use the right trigger on **Hide tablet** on your left wrist. Press
+  **Show tablet** to bring it back in front of you. The left menu or
+  B/Y button also toggles it. **Home** recalls it directly.
+  Grip the tablet with the right ray to move it. Release to leave it
+  fixed relative to the playspace. The right stick adjusts depth.
+- In the simulator use **WASD** to walk and the mouse to look. Hold **E**
+  to move the right controller, adding **Shift** to aim. With **E** held,
+  left click triggers and right click grips.
+- **Call** shows one tile per player, including your own preview. Select
+  a tile to enlarge it. Choose another thumbnail to switch speakers, or
+  select the enlarged tile again for the grid. The green border pulses
+  during speech. **Jump to** on the enlarged remote tile or its Plan inset
+  moves your avatar next to that player using the existing jump action.
+- The grid and side thumbnails target 10 updates per second per picture.
+  Each client renders at most one thumbnail per frame, so rates drop if
+  too many are visible. The selected picture runs at full frame rate.
+  Plan reuses that picture and suspends the rest.
+- **Hide view** stops rendering that picture for you alone. **Show view**
+  restores it. This also works for your self-preview. It leaves outgoing
+  camera sharing, pose traffic and audio alone.
+- In solo and pair modes the desktop camera starts off and the VR host camera starts on. Hiding
+  the tablet or changing pages leaves the camera setting alone. Use the
+  camera button in Call to stop sharing the camera pose. After 1.5 seconds
+  without an update, peers replace the view with your name. A network
+  interruption can do the same. Both peers need this version for expiry.
+  The camera is rendered from avatar poses locally. Turning it off leaves
+  your avatar visible in the world and your microphone setting unchanged.
 - **Network & voice** uses the network panel, including mic gain and device
   selection. In the pair the launcher owns the loopback connection.
 - **Avatar** uses the existing profile controls. Changing your avatar or
   name explicitly updates the shared local profile used by F5. Opening
   the experiment alone does not write a choice.
 - **XR & movement** shows the XR settings panel, including Reset RenIK
-  and locomotion mode. Scroll down for lower controls. In flight use
-  **Q** to descend and **E** to rise.
+  and locomotion mode. Scroll down for lower controls.
 
-The plan and the call are local views of the same world. Other players
-see your avatar, not your app screen. The VR hand panels remain available.
+The tablet and maximized view share one display. Switching apps disables
+rendering of the previous app's viewport. Maximizing also disables the
+first-person 3D pass. Tracking, voice, simulation and networking continue.
+Peers see your avatar. Tablet contents are local.
 
 ## Original standalone drone experiment
 
@@ -44,8 +85,8 @@ the picture to enlarge and restore it. **Intercom** brings it back after
 closing. **Network** opens the network and voice panel. The local link
 owns the connection controls while connected.
 
-For camera controls in the F6 pair see step 3. For a standalone drone
-session run the VR host separately and use F6 on IntercomDesktop.tscn.
+For a standalone drone session run the VR host separately and use F6 on
+IntercomDesktop.tscn.
 
 1. Open IntercomVR.tscn in Godot and press F6. Press **H** in the game to
    host on loopback (UDP 35493). The screen shows the framing even offline.
@@ -80,8 +121,8 @@ views use the same 16:9 framing and 58 degree vertical field of view.
 Run `godot --headless --xr-mode off --audio-driver Dummy --script tests/communicator.gd`
 to exercise the solo scene. For the paired check, start that command with
 `-- VR` appended, then a second process with `-- Desktop`. The test checks
-movement on the remote peer, camera reception, returning to the active
-app and centring. It drives the simulated stick directly.
+movement on the remote peer, camera defaults, hiding during a call,
+expiry, tile promotion, Plan follow, jumping and returning to the active app. It drives the simulated stick directly.
 
 Run `godot --headless --xr-mode off --audio-driver Dummy --script tests/intercom_pair.gd -- VR`
 and within 15 seconds run the same command with **Desktop** in place of **VR**.

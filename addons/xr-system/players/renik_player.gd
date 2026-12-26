@@ -25,6 +25,7 @@ const _FINGERS := {
 
 @onready var _nameplate: Label3D = $Model/Armature/GeneralSkeleton/BoneAttachment3D/NameplateLabel3D
 @onready var _skeleton: Skeleton3D = $Model/Armature/GeneralSkeleton
+var _spawn_slot := 0
 var _aa_mesh: MeshInstance3D
 var _aa_index := -1
 var _finger_links: Array[Dictionary] = [{}, {}]
@@ -394,6 +395,10 @@ func PF_doppelgangerpose(pose: Dictionary, initial_pose: Dictionary) -> Dictiona
 
 func PF_spawninfo_fornewplayer():
 	var spawnpos = transform.origin + Vector3(1,0,-1.5)
+	if is_in_group(&"three_spawn_spots"):
+		# Joins can arrive before any remote avatar has finished spawning.
+		spawnpos.x += [0.0, -2.0, 2.0][_spawn_slot]
+		_spawn_slot = (_spawn_slot + 1) % 3
 	var spawnrot = transform.basis.get_rotation_quaternion()*Quaternion(Vector3(0,1,0), deg_to_rad(45))
 	return { "spawnpointtransform":Transform3D(spawnrot, spawnpos) }
 

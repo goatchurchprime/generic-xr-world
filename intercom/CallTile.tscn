@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxFlat" id="background"]
+bg_color = Color(0.075, 0.129, 0.187, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="rim"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.26, 1, 0.76, 1)
+
+[node name="Tile" type="Button"]
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("background")
+theme_override_styles/hover = SubResource("background")
+theme_override_styles/pressed = SubResource("background")
+
+[node name="Picture" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="View" type="SubViewport" parent="."]
+size = Vector2i(640,360)
+disable_input = true
+render_target_update_mode = 0
+
+[node name="Camera" type="Camera3D" parent="View"]
+fov = 58.0
+cull_mask = 524289
+
+[node name="Caption" type="Label" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+offset_bottom = -12.0
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+theme_override_colors/font_outline_color = Color(0.01,0.04,0.07,1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 23
+
+[node name="Speaking" type="Panel" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("rim")
+
+[node name="Hide" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -114.0
+offset_top = 7.0
+offset_right = -7.0
+offset_bottom = 41.0
+focus_mode = 0
+toggle_mode = true
+text = "Hide view"
+
+[node name="Jump" type="Button" parent="."]
+visible = false
+offset_left = 7.0
+offset_top = 7.0
+offset_right = 103.0
+offset_bottom = 41.0
+focus_mode = 0
+text = "Jump to"
+tooltip_text = "Move your avatar next to this player"
