@@ -16,7 +16,7 @@ func _ready() -> void:
 func _clear() -> bool:
 	var armed := false
 	for button in _tools.get_children():
-		if button.button_pressed:
+		if button.toggle_mode and button.button_pressed:
 			button.button_pressed = false
 			armed = true
 	return armed
@@ -28,7 +28,7 @@ func _escape() -> void:
 		var key := InputEventKey.new()
 		key.keycode = KEY_ESCAPE
 		key.pressed = pressed
-		_viewport.push_input(key, true)
+		_viewport.push_input.call_deferred(key, true)
 
 func _cancel() -> void:
 	_clear()
@@ -66,6 +66,21 @@ func _report_mouse_down(at: Vector2) -> void:
 	button.global_position = at
 	button.pressed = true
 	button.button_mask = 1 << (button.button_index - 1)
+	# A Tree activates its existing selection on a double press. Give it
+	# the first click too. A drawing canvas must receive just one point.
+	var tree := _viewport.gui_get_hovered_control() as Tree
+	if button.double_click and tree:
+		var local := tree.get_global_transform_with_canvas().affine_inverse() * at
+		var row := tree.get_item_at_position(local)
+		var col := tree.get_column_at_position(local)
+		if row and col >= 0 and row.get_cell_mode(col) == TreeItem.CELL_MODE_STRING:
+			var first := button.duplicate() as InputEventMouseButton
+			first.double_click = false
+			_viewport.push_input(first, true)
+			var release := first.duplicate() as InputEventMouseButton
+			release.pressed = false
+			release.button_mask = 0
+			_viewport.push_input(release, true)
 	_last_hit = at
 	_gesture = button
 	_viewport.push_input(button, true)

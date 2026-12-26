@@ -1,5 +1,12 @@
 extends "res://tests/communicator.gd"
 
+class Keys extends Node:
+	var escapes := 0
+
+	func _unhandled_key_input(event: InputEvent) -> void:
+		if event.keycode == KEY_ESCAPE and event.pressed:
+			escapes += 1
+
 func _run() -> void:
 	create_timer(15).timeout.connect(func(): quit(1))
 	var main = load("res://intercom/PairedDesktop.tscn").instantiate()
@@ -45,9 +52,35 @@ func _run() -> void:
 		assert(buttons[0].double_click == (name == "Double"))
 		assert(buttons[0].button_index == {"Pan":3, "ZoomIn":4, "ZoomOut":5}.get(name, 1))
 		print("PASS gesture ", name if name else "ordinary left click")
+	var tree := Tree.new()
+	plan.add_child(tree)
+	tree.hide_root = true
+	tree.size = Vector2(300, 170)
+	var parent := tree.create_item()
+	var target := tree.create_item(parent)
+	target.set_text(0, "First")
+	tree.create_item(parent).select(0)
+	var activated := []
+	tree.item_activated.connect(func(): activated.append(tree.get_selected()))
+	await _point(tablet, tools.get_node("Double"))
+	var row_hit = tree.get_global_rect().position + tree.get_item_area_rect(target, 0).get_center()
+	var uv = row_hit / body.viewport_size - Vector2(0.5, 0.5)
+	hit = tablet.to_global(Vector3(uv.x * body.screen_size.x, -uv.y * body.screen_size.y, 0))
+	XRToolsPointerEvent.entered(laser, body, hit)
+	XRToolsPointerEvent.moved(laser, body, hit, hit)
+	XRToolsPointerEvent.pressed(laser, body, hit)
+	XRToolsPointerEvent.released(laser, body, hit)
+	XRToolsPointerEvent.exited(laser, body, hit)
+	assert(activated == [target])
+	print("PASS activate the pointed Tree row")
+	var keys := Keys.new()
+	plan.add_child(keys)
 	await _point(tablet, tools.get_node("Ctrl"))
 	await _point(tablet, tools.get_node("Esc"))
-	assert(not tools.get_node("Ctrl").button_pressed)
+	assert(not tools.get_node("Ctrl").button_pressed and keys.escapes == 0)
+	await _point(tablet, tools.get_node("Esc"))
+	await process_frame
+	assert(keys.escapes == 1)
 	await _point(tablet, tools.get_node("Pan"))
 	session._open(&"Call")
 	assert(not tools.visible and not tools.get_node("Pan").button_pressed)
