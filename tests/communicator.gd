@@ -4,7 +4,7 @@ extends SceneTree
 func _initialize() -> void:
 	_run.call_deferred()
 
-func _point(device: Node3D, button: Button) -> void:
+func _point(device: Node3D, button: Control) -> void:
 	var body := device.get_node("Pointer")
 	var pixel := button.get_global_rect().get_center()
 	var uv: Vector2 = pixel / body.viewport_size - Vector2(0.5, 0.5)

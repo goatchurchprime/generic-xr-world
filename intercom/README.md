@@ -132,3 +132,14 @@ remote visibility, spatial voice position and reacquisition. Run
 with a graphical renderer for the pixel-size test.
 
 Run `godot --xr-mode off --audio-driver Dummy --resolution 1152x648 --script tests/intercom_plan.gd` for plan navigation and camera window checks.
+
+### Tablet mouse controls
+
+On the physical tablet, open Plan and tap **Ctrl** or **Shift** (or both)
+to modify the next gesture. **Right**, **Double**, **Pan** (middle drag),
+**Zoom +** and **Zoom −** (one wheel tick) are mutually exclusive. Point at
+the intended target and squeeze the trigger. The highlighted buttons clear
+after release. **Esc** clears an armed choice or sends Escape to the plan.
+Stowing the tablet or leaving Plan clears the controls. The maximized
+desktop keeps normal keyboard and mouse input. The embedded app decides
+which gestures it uses. GenericXR's example overhead accepts wheel zoom.
