@@ -24,6 +24,18 @@ func _send_audio(mic: Node) -> void:
 			sent += 1
 		await process_frame
 
+func _filtered(source: AudioStreamQPlayer3D) -> bool:
+	var bus := AudioServer.get_bus_index(source.effect_bus_name)
+	assert(source.owns_effect_bus and bus > 0)
+	var count := 0
+	var enabled := false
+	for slot in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, slot) is AudioEffectEQ6:
+			count += 1
+			enabled = AudioServer.is_bus_effect_enabled(bus, slot)
+	assert(count <= 1)
+	return enabled
+
 func _run() -> void:
 	var host := OS.get_cmdline_user_args()[0] == "VR"
 	var main = load("res://intercom/PairedDesktop.tscn").instantiate()
@@ -58,14 +70,14 @@ func _run() -> void:
 	assert(effect.receiver_position.is_equal_approx(ear.global_position))
 	assert(stream == source.stream and source.unit_size == 20.0)
 	if not host:
-		assert(source.top_level)
+		assert(source.top_level and _filtered(source))
 		assert(effect.source_position.is_equal_approx(ear.to_global(Vector3(0, 0, -0.76))))
 		var mouth := peer.get_node("HeadCam/MouthSign") as Node3D
 		assert(mouth.global_position.distance_to(peer.get_node("HeadCam").global_position) < 0.15)
 		print("PASS maximized Plan and three-point mouth graphic")
 		session._open(&"Network")
 		await create_timer(0.2).timeout
-		assert(not source.top_level)
+		assert(not source.top_level and not _filtered(source))
 		session._open(&"Plan")
 		# Wait for the host to finish checking camera-off routing.
 		while session._feeds.is_empty():
@@ -80,7 +92,7 @@ func _run() -> void:
 		quit()
 		return
 
-	assert(not source.top_level)
+	assert(not source.top_level and not _filtered(source))
 	var head := source.get_parent() as Node3D
 	var mouth_transform: Transform3D = source.transform
 	session._open(&"Call")
@@ -96,18 +108,33 @@ func _run() -> void:
 	await create_timer(0.2).timeout
 	assert(rim.visible)
 	print("PASS speaking on Call")
-	var on_screen := tablet.to_local(effect.source_position)
-	assert(on_screen.x > 0.1 and on_screen.x < 0.4 and absf(on_screen.z) < 0.001)
+	var bezel := Vector3(0, -0.231, 0)
+	assert(_filtered(source) and tablet.to_local(effect.source_position).distance_to(bezel) < 0.001)
 	tile.get_node("Hide").button_pressed = true
 	await create_timer(0.2).timeout
-	assert(not source.top_level and source.transform.is_equal_approx(mouth_transform))
+	assert(not source.top_level and not _filtered(source) and source.transform.is_equal_approx(mouth_transform))
 	assert(not rim.visible and voice.inopusstream)
 	print("PASS hidden picture sends voice to mouth and clears border")
 	tile.get_node("Hide").button_pressed = false
 	session._promote(peer)
+	await create_timer(0.2).timeout
+	assert(rim.visible and tablet.to_local(effect.source_position).distance_to(bezel) < 0.001)
 	session._open(&"Plan")
 	await create_timer(0.2).timeout
-	assert(rim.visible and tablet.to_local(effect.source_position).x > 0.1)
+	var picture: Rect2 = session._voice_picture(peer)
+	var fixed: Vector3 = effect.source_position
+	session._inset_fraction = Vector2(0, 1)
+	session._place_inset()
+	await create_timer(0.2).timeout
+	assert(picture.get_center().distance_to(session._voice_picture(peer).get_center()) > 100)
+	assert(rim.visible and fixed.distance_to(effect.source_position) < 0.001)
+	var pose: Transform3D = tablet._pose
+	tablet._pose = pose.translated(Vector3(0.2, 0, 0)).rotated_local(Vector3.FORWARD, 0.3)
+	await create_timer(0.2).timeout
+	assert(fixed.distance_to(effect.source_position) > 0.1)
+	assert(tablet.to_local(effect.source_position).distance_to(bezel) < 0.001)
+	tablet._pose = pose
+	print("PASS bezel follows tablet translation and rotation, independent of picture layout")
 	print("PASS speaking on Plan inset")
 	session._clear_focus()
 	await create_timer(0.2).timeout
@@ -116,7 +143,7 @@ func _run() -> void:
 	session._promote(peer)
 	await create_timer(0.2).timeout
 	var inset_position := tablet.to_local(effect.source_position)
-	assert(source.top_level)
+	assert(source.top_level and _filtered(source))
 
 	var start: Vector3 = session._origin.global_position
 	var direction := ear.global_position.direction_to(head.to_global(mouth_transform.origin))
@@ -124,7 +151,7 @@ func _run() -> void:
 		session._origin.global_position += head.to_global(mouth_transform.origin) - ear.global_position - direction * distance
 		await create_timer(0.25).timeout
 		var routed: bool = distance == 0.72 or distance == 1.2
-		assert(source.top_level == routed and voice.inopusstream and rim.visible == routed)
+		assert(_filtered(source) == routed and source.top_level == routed and voice.inopusstream and rim.visible == routed)
 		var expected := tablet.to_global(inset_position) if routed else head.to_global(mouth_transform.origin)
 		assert(effect.source_position.distance_to(expected) < 0.01)
 		assert(voice.audioplayeropus == source and source.stream == stream and source.steam_hrtf == effect)
@@ -132,7 +159,7 @@ func _run() -> void:
 	session._origin.global_position = start
 	session._tablet._toggle_tablet()
 	await create_timer(0.4).timeout
-	assert(not source.top_level and source.transform.is_equal_approx(mouth_transform))
+	assert(not source.top_level and not _filtered(source) and source.transform.is_equal_approx(mouth_transform))
 	assert(effect.source_position.distance_to(head.to_global(mouth_transform.origin)) < 0.01)
 	print("PASS stow restores original head bone offset")
 	for distance in [10.0, 20.0, 40.0]:

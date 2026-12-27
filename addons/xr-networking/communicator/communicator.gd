@@ -29,6 +29,7 @@ var _inset_fraction := Vector2(1, 0)
 }
 const _TILE := preload("res://addons/xr-networking/communicator/CallTile.tscn")
 const _VOICE_MARGIN := 0.15
+var _speaker_eq := AudioEffectEQ6.new()
 var _mouth_transforms: Dictionary[Node3D, Transform3D] = {}
 var _tiles := {}
 var _promoted: Node3D
@@ -43,6 +44,12 @@ var _body: Node3D
 var _scroll_positions := {}
 
 func _ready() -> void:
+	# Small speaker colour, with the speech midrange close to unity.
+	_speaker_eq.set_band_gain_db(0, -9.0)
+	_speaker_eq.set_band_gain_db(1, -7.0)
+	_speaker_eq.set_band_gain_db(2, -2.0)
+	_speaker_eq.set_band_gain_db(4, 1.0)
+	_speaker_eq.set_band_gain_db(5, -3.5)
 	process_priority = 80
 	$"../XRMultiplayerSystem".set_process_input(false)
 	# The original component viewports stay in their owners. Their wrist
@@ -293,15 +300,27 @@ func _voice_picture(player: Node3D) -> Rect2:
 		return Rect2()
 	return picture.get_global_rect().intersection(Rect2(Vector2.ZERO, Vector2(_display.size)))
 
-func _voice_position(picture: Rect2) -> Vector3:
-	var offset := Vector3.ZERO
-	if picture.has_area():
-		var uv := picture.get_center() / Vector2(_display.size) - Vector2(0.5, 0.5)
-		var size: Vector2 = _tablet.get_node("Pointer").screen_size
-		offset = Vector3(uv.x * size.x, -uv.y * size.y, 0)
+func _voice_position() -> Vector3:
 	if _maximized:
-		return _listener.to_global(offset + Vector3(0, 0, -0.76))
-	return _tablet.to_global(offset)
+		return _listener.to_global(Vector3(0, 0, -0.76))
+	# Centre of the bottom bezel, between the 450 mm screen and 475 mm case.
+	return _tablet.to_global(Vector3(0, -0.231, 0))
+
+func _set_speaker_eq(source: Node3D, enabled: bool) -> void:
+	var player := source as AudioStreamQPlayer3D
+	if not player or not player.owns_effect_bus:
+		return
+	# Other peers leaving can shift bus indices. Bypass on handoff so that
+	# switching back and forth doesn't rebuild the spatial effects chain.
+	var bus := AudioServer.get_bus_index(player.effect_bus_name)
+	if bus <= 0:
+		return
+	for slot in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, slot) == _speaker_eq:
+			AudioServer.set_bus_effect_enabled(bus, slot, enabled)
+			return
+	if enabled:
+		AudioServer.add_bus_effect(bus, _speaker_eq)
 
 func _update_voices() -> void:
 	for player in _pc.RemotePlayers:
@@ -323,7 +342,7 @@ func _route_voice(source: Node3D, picture: Rect2) -> void:
 		return
 	var mouth: Transform3D = _mouth_transforms.get(source, source.transform)
 	var head := source.get_parent() as Node3D
-	var target := _voice_position(picture)
+	var target := _voice_position()
 	var ear := _listener.global_position
 	var advantage := ear.distance_to(head.to_global(mouth.origin)) - ear.distance_to(target)
 	if routed and advantage < -_VOICE_MARGIN:
@@ -334,10 +353,12 @@ func _route_voice(source: Node3D, picture: Rect2) -> void:
 			_mouth_transforms[source] = mouth
 			source.tree_exiting.connect(_restore_voice.bind(source))
 			source.top_level = true
+			_set_speaker_eq(source, true)
 		source.global_position = target
 
 func _restore_voice(source: Node3D) -> void:
 	source.tree_exiting.disconnect(_restore_voice.bind(source))
+	_set_speaker_eq(source, false)
 	source.top_level = false
 	source.transform = _mouth_transforms[source]
 	_mouth_transforms.erase(source)
