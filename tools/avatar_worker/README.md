@@ -59,3 +59,66 @@ the two verified public PCKs. Keep private files outside the public build.
 The test runs the private host and public guest from separate temporary
 profiles on loopback port 34536. It checks the join snapshot, movement,
 voice attachment and names through live changes and a second guest connection.
+
+## Private WebRTC test
+
+The private test uses matching GenericXR 0.2.4 desktop clients. Only the
+wearer starts with the reviewed Freakhound runtime pack. Both clients need
+its trusted catalogue entry. The public catalogue and Worker remain separate.
+The normal editor, public download build and headset builds do not include
+the test catalogue.
+
+The wearer's process opts in with `GENERICXR_AVATAR_ISSUER`. This authorises
+automatic grants to **all connected matching WebRTC viewers** reporting
+TunnelVR fallback for the current avatar. Use an isolated room with trusted
+participants. Room names and avatar PINs do not authenticate viewers.
+
+The existing fallback acknowledgement can arrive before the viewer's avatar
+setup. Once both are available, the wearer sends the reviewed SHA-256 as the
+plain text body of an authenticated `POST /grant`. The private Worker returns a
+five-minute bearer ticket. The reliable `_avatar_grant(token, sha256, ticket)`
+RPC goes only to that viewer. It checks the sender and active avatar token and
+can only fetch a locally trusted private digest from the fixed Worker origin.
+The viewer sends the ticket in the Authorization header of `GET /packs/<sha256>`.
+The existing downloader verifies the pack before mounting and retries only
+avatars still waiting for that scene. Switching or reconnecting can retry a
+failed grant. The viewer's connection row shows download percentage.
+
+Anyone holding a ticket can reuse it until expiry. Recipients can retain or
+copy cached files indefinitely. Removing issuer access prevents future grants.
+Rotating the signing key invalidates outstanding tickets. Neither action
+removes previously downloaded models.
+
+### Preparing the fixture
+
+Use the existing `tools/avatar_demo/pack.gd` with the private scene and a
+private output path. Review the scene, imports and redistribution permissions.
+Upload only that runtime pack to `private/<sha256>.pck` in private R2. Deploy
+`private.mjs` separately as `genericxr-private` with an AVATARS binding to
+the bucket, PACK_HASH set to the reviewed digest and two independent random
+secrets named ISSUER and SIGNING_KEY. Keep both outside the project. The
+wearer needs only ISSUER. The public Worker has no access route for this key.
+
+For the isolated test export use the desktop staging procedure in `build.py`.
+Before export, append one entry to the staging copy of `desktop_avatars.json`
+using the existing pack fields. Use name `Freakhound`, scene
+`res://avatars/private/freakhound/avatar.tscn`, sha256 and size from the exact
+uploaded bytes and uids from the packer's JSON sidecar. Leave the model and
+PIN file out of the client. Keep the private catalogue out of `packs.json`.
+Reimporting assets may require a new review and a new digest.
+
+Run the local Worker tests and the live two-process test with Godot 4.8,
+Mosquitto and the installed desktop add-ons.
+
+```sh
+node tools/avatar_worker/test_private.mjs
+GODOT=godot4 python3 tools/avatar_worker/test_private.py \
+  exports/fh-test/client/GenericXR.pck exports/fh-test/fh.pck \
+  "$HOME/.config/genericxr/freakhound-issuer"
+```
+
+The test creates temporary profiles and a loopback MQTT broker. It seeds the
+wearer's cache, verifies live WebRTC fallback, progress, skeleton, cache hash
+and acknowledgement, then switches away and back. It restarts without issuer
+access to check the cache and tries a fresh viewer with invalid authorisation.
+The test selects the wearer's model directly without distributing a PIN.

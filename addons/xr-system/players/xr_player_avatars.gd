@@ -8,7 +8,7 @@ extends Node3D
 @onready var body_pipeline: Node = get_node_or_null(body_pipeline_path)
 
 
-const _VERSION := "0.2.3"
+const _VERSION := "0.2.4"
 const _PROTOCOL := 1
 
 
@@ -27,6 +27,7 @@ var _startup_scene := _saved_scene()
 
 static func _apply_peer_info(player: Node, configuration: Dictionary) -> void:
 	player.set_meta(&"_genericxr_status", _version_label(configuration))
+	player.set_meta(&"_supports_grant", configuration.get("genericxr_version") == _VERSION and configuration.get("genericxr_protocol") == _PROTOCOL)
 	var token = configuration.get("genericxr_avatar_token")
 	player.set_meta(&"_avatar_token", token if token is int and token > 0 else 0)
 
@@ -142,14 +143,16 @@ func resolve_remote_avatar_scene(path: String) -> String:
 	if path.begins_with("res://") and ResourceLoader.exists(path, "PackedScene"):
 		return path
 	# Only local catalogue entries may trigger HTTP. Finish spawning before retry.
+	if path.begins_with(_downloads._PRIVATE_PREFIX):
+		return _TUNNEL
 	if _downloads._packs.has(path) and not _remote_pending.has(path):
 		_remote_pending[path] = true
 		_fetch_remote.call_deferred(path)
 	return _TUNNEL
 
 
-func _fetch_remote(path: String) -> void:
-	var ready_to_use := await _downloads._ensure(path, get_parent())
+func _fetch_remote(path: String, ticket := "") -> void:
+	var ready_to_use := await _downloads._ensure(path, get_parent(), ticket)
 	_remote_pending.erase(path)
 	if ready_to_use and is_inside_tree() and is_instance_valid(local_player):
 		var frame := local_player.get_node_or_null("PlayerFrame")

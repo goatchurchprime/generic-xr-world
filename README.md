@@ -21,7 +21,7 @@ install matching 4.8 templates and check any custom template paths in your
 local export presets. On NixOS, select `godot_4_8` and
 `godot_4_8-export-templates-bin` explicitly if `godot_4` still selects 4.7.
 
-GenericXR 0.2.3 keeps the 0.1.2 add-on pins and network protocol 1. The
+GenericXR 0.2.4 keeps the 0.1.2 add-on pins and network protocol 1. The
 desktop download build uses the same published avatar packs as 0.1.2.
 
 ```sh
@@ -51,6 +51,9 @@ public avatars on selection or when another player wears one. You can join
 with an empty cache. TunnelVR shows the other player during the download. Editor runs
 and regular exports continue to use installed models.
 Both settings are saved locally for this app.
+
+The [private WebRTC test](tools/avatar_worker/README.md#private-webrtc-test)
+uses an isolated desktop catalogue and short-lived Cloudflare grants for Freakhound.
 
 The client list shows the GenericXR version and protocol number (P). A different
 protocol displays **Incompatible**. A peer without version information shows

@@ -1,6 +1,8 @@
 extends RefCounted
 
-# Only the desktop download build contains this trusted catalogue.
+# Only reviewed desktop catalogues can enable these paths. No peer-supplied URLs.
+const _PRIVATE := "https://genericxr-private.julian-586.workers.dev"
+const _PRIVATE_PREFIX := "res://avatars/private/"
 const _CACHE := "user://avatar_packs/"
 const _CATALOGUE := "res://desktop_avatars.json"
 var _server := ""
@@ -42,7 +44,26 @@ func _progress(scene: String) -> String:
 	return "Downloading %s  %d%%" % [_packs[scene].name, 100.0 * request.get_downloaded_bytes() / _packs[scene].size]
 
 
-func _ensure(scene: String, parent: Node) -> bool:
+func _issue(parent: Node, digest: String) -> String:
+	var issuer := OS.get_environment("GENERICXR_AVATAR_ISSUER")
+	if issuer.is_empty():
+		return ""
+	var request := HTTPRequest.new()
+	parent.add_child(request)
+	request.max_redirects = 0
+	request.timeout = 15.0
+	request.body_size_limit = 128
+	var ticket := ""
+	var headers := PackedStringArray(["Authorization: Bearer " + issuer, "Content-Type: text/plain"])
+	if request.request(_PRIVATE + "/grant", headers, HTTPClient.METHOD_POST, digest) == OK:
+		var result: Array = await request.request_completed
+		if result[0] == HTTPRequest.RESULT_SUCCESS and result[1] == 200:
+			ticket = result[3].get_string_from_ascii()
+	request.queue_free()
+	return ticket
+
+
+func _ensure(scene: String, parent: Node, ticket := "") -> bool:
 	if ResourceLoader.exists(scene):
 		return true
 	if _requests.has(scene):
@@ -50,6 +71,9 @@ func _ensure(scene: String, parent: Node) -> bool:
 		await _requests[scene].request_completed
 		return ResourceLoader.exists(scene)
 	if not _packs.has(scene):
+		return false
+	var private_pack := scene.begins_with(_PRIVATE_PREFIX)
+	if private_pack and ticket.is_empty():
 		return false
 	if DirAccess.make_dir_recursive_absolute(_CACHE) != OK:
 		return false
@@ -67,7 +91,12 @@ func _ensure(scene: String, parent: Node) -> bool:
 	request.download_file = temp
 	request.body_size_limit = pack.size
 	var ok := false
-	if request.request(_server + "/" + filename) == OK:
+	var url := _server + "/" + filename
+	var headers := PackedStringArray()
+	if private_pack:
+		url = _PRIVATE + "/packs/" + str(pack.sha256)
+		headers.append("Authorization: Bearer " + ticket)
+	if request.request(url, headers) == OK:
 		var response: Array = await request.request_completed
 		ok = response[0] == HTTPRequest.RESULT_SUCCESS and response[1] == 200
 	request.queue_free()

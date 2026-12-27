@@ -188,7 +188,51 @@ func _avatar_seen(token: int, loaded_scene: String) -> void:
 		label = "Sees me as " + label
 	elif loaded_scene == _Players._TUNNEL:
 		label = _FALLBACK
-	_seen_by[sender] = [token, label]
+	var previous = _seen_by.get(sender)
+	if previous == null or previous.token != token or previous.label != label:
+		_seen_by[sender] = {"token": token, "label": label, "offered": false}
+
+
+func _remote(id: int) -> Node:
+	for player in NetworkGateway.PlayerConnections.RemotePlayers:
+		if player.get_node("PlayerFrame").networkID == id:
+			return player
+	return null
+
+
+func _offer_private(id: int, path: String, report: Dictionary) -> void:
+	var downloads := _players._downloads
+	if not path.begins_with(downloads._PRIVATE_PREFIX) or not downloads._packs.has(path):
+		return
+	var session := multiplayer.multiplayer_peer
+	var digest: String = downloads._packs[path].sha256
+	var ticket := await downloads._issue(self, digest)
+	# A switch, reconnect or replacement can happen while Cloudflare responds.
+	if ticket.is_empty() or session != multiplayer.multiplayer_peer or id not in multiplayer.get_peers():
+		return
+	if not is_same(_seen_by.get(id), report) or _remote(id) == null:
+		return
+	if is_instance_valid(_players.local_player) and _players.local_player.get_instance_id() == report.token:
+		rpc_id(id, &"_avatar_grant", report.token, digest, ticket)
+
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func _avatar_grant(token: int, sha256: String, ticket: String) -> void:
+	if not _players or not multiplayer.multiplayer_peer is WebRTCMultiplayerPeer:
+		return
+	var peer := _remote(multiplayer.get_remote_sender_id())
+	if not peer or peer.scene_file_path != _Players._TUNNEL or token <= 0 or peer.get_meta(&"_avatar_token", 0) != token:
+		return
+	if ticket.length() != 108 or not ticket.replace(".", "").is_valid_hex_number(false):
+		return
+	var downloads := _players._downloads
+	for path: String in downloads._packs:
+		if path.begins_with(downloads._PRIVATE_PREFIX) and downloads._packs[path].sha256 == sha256:
+			if not ResourceLoader.exists(path) and not _players._remote_pending.has(path):
+				_players._remote_pending[path] = true
+				peer.set_meta(&"_receiving_pack", path)
+				_players._fetch_remote(path, ticket)
+			return
 
 
 func _peer_view(player: Node) -> String:
@@ -203,9 +247,16 @@ func _peer_view(player: Node) -> String:
 		if rpc_id(id, &"_avatar_seen", token, player.scene_file_path) == OK:
 			player.set_meta(&"_reported_token", token)
 	var report = _seen_by.get(id)
-	if report == null or report[0] != pc.LocalPlayer.get_instance_id():
+	if report == null or report.token != pc.LocalPlayer.get_instance_id():
 		return "Awaiting reply"
-	return report[1]
+	# The viewer can report fallback before its own avatar arrives here.
+	# Mark the report itself to issue only once even across duplicate ACKs.
+	if (report.label == _FALLBACK and not report.offered and _players
+			and player.get_meta(&"_supports_grant", false)
+			and multiplayer.multiplayer_peer is WebRTCMultiplayerPeer):
+		report.offered = true
+		_offer_private(id, pc.LocalPlayer.scene_file_path, report)
+	return report.label
 
 
 func _process(_delta: float) -> void:
@@ -227,6 +278,10 @@ func _process(_delta: float) -> void:
 			var view := _peer_view(player)
 			fallback = view == _FALLBACK
 			version += "\n" + view
+			if _players and player.has_meta(&"_receiving_pack"):
+				var progress := _players._downloads._progress(player.get_meta(&"_receiving_pack"))
+				if not progress.is_empty():
+					version = progress + "\n" + view
 		if status.text != version:
 			status.text = version
 			var marker := player.find_child("FallbackDot", true, false) as Label3D
