@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Run only with an isolated user directory, first with -- save and then -- reload.
+# Run only with an isolated user directory, run -- save, -- reload and -- override in order.
 const Players = preload("res://addons/xr-system/players/xr_player_avatars.gd")
 
 
@@ -15,7 +15,7 @@ func _fail(message: String) -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 1 or args[0] not in ["save", "reload"] or OS.get_environment("GENERICXR_TEST_PROFILE") != OS.get_user_data_dir():
+	if args.size() != 1 or args[0] not in ["save", "reload", "override"] or OS.get_environment("GENERICXR_TEST_PROFILE") != OS.get_user_data_dir():
 		return _fail("Point GENERICXR_TEST_PROFILE at the isolated test profile")
 	var save := args[0] == "save"
 	var profile := ConfigFile.new()
@@ -27,10 +27,22 @@ func _run() -> void:
 		if profile.save(Players._PROFILE) != OK:
 			return _fail("Could not create legacy profile")
 	var main := (load("res://MainNetworking.tscn") as PackedScene).instantiate()
+	var players := main.get_node("PlayerAvatars") as Players
+	if args[0] == "override":
+		assert(players._startup_scene == Players._TALIVALI)
+		players._startup_scene = Players._TEST_KUN
+		# An installed catalogue entry exercises cache mounting without HTTP.
+		players._downloads._packs[Players._TEST_KUN] = {"scene": Players._TEST_KUN}
 	root.add_child(main)
 	for i in 10:
 		await process_frame
 	var local: Node = main.get_node("PlayerAvatars").local_player
+	if args[0] == "override":
+		if local.scene_file_path != Players._TEST_KUN or Players._saved_scene() != Players._TALIVALI:
+			return _fail("Catalogue changed the world selection or saved avatar")
+		print("PASS world startup selection with catalogue and saved avatar")
+		quit()
+		return
 	var xr := main.get_node("XRMultiplayerSystem")
 	var panel := xr.get_node("GoodUI/Control/VBoxTop") as Control
 	var config: Dictionary = local.PF_getavatarconfiguration(false)

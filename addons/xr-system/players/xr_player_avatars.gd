@@ -173,7 +173,9 @@ func _select_at_startup() -> void:
 		_downloads._mount_cached()
 		if _xr:
 			_xr.end_stall_section()
-		_startup_scene = _saved_scene()
+		# A world may already have selected a role-specific avatar before ready.
+		if _startup_scene.is_empty():
+			_startup_scene = _saved_scene()
 	if not _startup_scene.is_empty() and ResourceLoader.exists(_startup_scene):
 		var scene := load(_startup_scene) as PackedScene
 		if scene and scene.can_instantiate():
