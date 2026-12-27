@@ -262,7 +262,7 @@ custom_minimum_size = Vector2(130, 40)
 size_flags_horizontal = 3
 focus_mode = 0
 value = 25.0
-tooltip_text = "Local speakerphone only. Move right for a thinner voice. Avatar voices stay natural."
+tooltip_text = "Local speakerphone only. Above 25%, turn up the walkie-talkie effect. Avatar voices stay natural."
 
 [node name="ToneValue" type="Label" parent="Tablet/Viewport/Communicator/Layout/Body/Page/CallPage/CallControls"]
 unique_name_in_owner = true

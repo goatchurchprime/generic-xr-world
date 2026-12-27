@@ -27,13 +27,23 @@ func _send_audio(mic: Node) -> void:
 func _filtered(source: AudioStreamQPlayer3D) -> bool:
 	var bus := AudioServer.get_bus_index(source.effect_bus_name)
 	assert(source.owns_effect_bus and bus > 0)
-	var count := 0
-	var enabled := false
-	for slot in AudioServer.get_bus_effect_count(bus):
-		if AudioServer.get_bus_effect(bus, slot) is AudioEffectEQ6:
-			count += 1
-			enabled = AudioServer.is_bus_effect_enabled(bus, slot)
-	assert(count <= 1)
+	var count := AudioServer.get_bus_effect_count(bus)
+	assert(count == 2 or count == 6)
+	assert(AudioServer.get_bus_effect(bus, count - 2) == source.steam_direct)
+	assert(AudioServer.get_bus_effect(bus, count - 1) == source.steam_hrtf)
+	assert(AudioServer.is_bus_effect_enabled(bus, count - 2))
+	assert(AudioServer.is_bus_effect_enabled(bus, count - 1))
+	assert(source.steam_hrtf.get("spatial_blend") == 1.0)
+	if count == 2:
+		return false
+	assert(AudioServer.get_bus_effect(bus, 0) is AudioEffectEQ6)
+	assert(AudioServer.get_bus_effect(bus, 1) is AudioEffectDistortion)
+	assert(AudioServer.get_bus_effect(bus, 2) is AudioEffectHighPassFilter)
+	assert(AudioServer.get_bus_effect(bus, 3) is AudioEffectLowPassFilter)
+	var enabled := AudioServer.is_bus_effect_enabled(bus, 0)
+	var slider := root.get_node("Main/Intercom/%SpeakerTone") as HSlider
+	for slot in range(1, 4):
+		assert(AudioServer.is_bus_effect_enabled(bus, slot) == (enabled and slider.value > 25))
 	return enabled
 
 func _run() -> void:

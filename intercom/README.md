@@ -49,11 +49,12 @@ the VR simulator to release its mouse before switching windows.
   **Jump to** on the enlarged remote tile or its Plan inset
   moves your avatar next to that player using the existing jump action.
 - **Speakerphone tone** changes what you hear locally as you drag it.
-  0% is flat, 25% is the original setting on every launch, and 100% cuts
-  more bass and treble for a small-speaker sound. This applies to Call,
+  0% is flat and 25% is the original setting on every launch. Above 25%
+  the speaker overdrives and the band narrows to 500–2,500 Hz at 100%.
+  Steam Audio spatializes the result. This applies to Call,
   the Plan inset and maximized desktop Plan. The sound comes from the
   lower bezel on a physical tablet. Stowing it or approaching the speaker
-  returns the voice to the avatar with no EQ.
+  returns the voice to the avatar with all speaker effects bypassed.
 - The grid and side thumbnails target 10 updates per second per picture.
   Each client renders at most one thumbnail per frame, so rates drop if
   too many are visible. The selected picture runs at full frame rate.

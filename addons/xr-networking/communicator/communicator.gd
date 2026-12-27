@@ -30,6 +30,11 @@ var _inset_fraction := Vector2(1, 0)
 const _TILE := preload("res://addons/xr-networking/communicator/CallTile.tscn")
 const _VOICE_MARGIN := 0.15
 var _speaker_eq := AudioEffectEQ6.new()
+var _overdrive := AudioEffectDistortion.new()
+var _high_pass := AudioEffectHighPassFilter.new()
+var _low_pass := AudioEffectLowPassFilter.new()
+var _speaker_effects: Array[AudioEffect] = [_speaker_eq, _overdrive, _high_pass, _low_pass]
+var _radio := false
 var _mouth_transforms: Dictionary[Node3D, Transform3D] = {}
 var _tiles := {}
 var _promoted: Node3D
@@ -44,6 +49,8 @@ var _body: Node3D
 var _scroll_positions := {}
 
 func _ready() -> void:
+	_overdrive.mode = AudioEffectDistortion.MODE_OVERDRIVE
+	_overdrive.keep_hf_hz = 20500.0
 	_set_speaker_tone(%SpeakerTone.value)
 	%SpeakerTone.value_changed.connect(_set_speaker_tone)
 	process_priority = 80
@@ -303,32 +310,48 @@ func _set_speaker_tone(percent: float) -> void:
 	# EQ6 bands are 32, 100, 320, 1000, 3200 and 10000 Hz.
 	const NORMAL := [-9.0, -7.0, -2.0, 0.0, 1.0, -3.5]
 	const STRONG := [-36.0, -30.0, -17.0, 0.0, 3.0, -24.0]
+	var strength := maxf(0.0, (percent - 25.0) / 75.0)
 	var gains := PackedFloat32Array()
 	for i in NORMAL.size():
 		gains.append(NORMAL[i] * (percent / 25.0) if percent <= 25.0 else
-				lerpf(NORMAL[i], STRONG[i], (percent - 25.0) / 75.0))
-	# All routed speakers share this resource. Apply one curve between mixes.
+				lerpf(NORMAL[i], STRONG[i], strength))
+	# Drive the speaker harder, then filter its harmonics and DC offset.
+	var pre_gain := 24.0 * strength
+	var post_gain := -18.0 * strength
+	var low_cut := lerpf(160.0, 500.0, strength)
+	var high_cut := 10000.0 * pow(0.25, strength)
+	# All routed speakers share the settings. Publish them between mixes.
 	AudioServer.lock()
 	for i in gains.size():
 		_speaker_eq.set_band_gain_db(i, gains[i])
+	_overdrive.pre_gain = pre_gain
+	_overdrive.post_gain = post_gain
+	_high_pass.cutoff_hz = low_cut
+	_low_pass.cutoff_hz = high_cut
+	if _radio != (strength > 0.0):
+		_radio = strength > 0.0
+		for source in _mouth_transforms:
+			_set_speaker_effects(source, true)
 	AudioServer.unlock()
 	%ToneValue.text = "%d%%" % int(percent)
 
-func _set_speaker_eq(source: Node3D, enabled: bool) -> void:
+# Called under the audio lock. Always leave Steam Audio last so the speaker
+# colours the signal before the direct path and binaural processing.
+func _set_speaker_effects(source: Node3D, enabled: bool) -> void:
 	var player := source as AudioStreamQPlayer3D
 	if not player or not player.owns_effect_bus:
 		return
-	# Other peers leaving can shift bus indices. Bypass on handoff so that
-	# switching back and forth doesn't rebuild the spatial effects chain.
 	var bus := AudioServer.get_bus_index(player.effect_bus_name)
 	if bus <= 0:
 		return
-	for slot in AudioServer.get_bus_effect_count(bus):
-		if AudioServer.get_bus_effect(bus, slot) == _speaker_eq:
-			AudioServer.set_bus_effect_enabled(bus, slot, enabled)
+	# Install once per dedicated bus. Bypass the chain on return to the mouth.
+	if AudioServer.get_bus_effect_count(bus) == 0 or AudioServer.get_bus_effect(bus, 0) != _speaker_eq:
+		if not enabled:
 			return
-	if enabled:
-		AudioServer.add_bus_effect(bus, _speaker_eq)
+		for i in _speaker_effects.size():
+			AudioServer.add_bus_effect(bus, _speaker_effects[i], i)
+	for i in _speaker_effects.size():
+		AudioServer.set_bus_effect_enabled(bus, i, enabled and (i == 0 or _radio))
 
 func _update_voices() -> void:
 	for player in _pc.RemotePlayers:
@@ -361,12 +384,16 @@ func _route_voice(source: Node3D, on_screen: bool) -> void:
 			_mouth_transforms[source] = mouth
 			source.tree_exiting.connect(_restore_voice.bind(source))
 			source.top_level = true
-			_set_speaker_eq(source, true)
+			AudioServer.lock()
+			_set_speaker_effects(source, true)
+			AudioServer.unlock()
 		source.global_position = target
 
 func _restore_voice(source: Node3D) -> void:
 	source.tree_exiting.disconnect(_restore_voice.bind(source))
-	_set_speaker_eq(source, false)
+	AudioServer.lock()
+	_set_speaker_effects(source, false)
+	AudioServer.unlock()
 	source.top_level = false
 	source.transform = _mouth_transforms[source]
 	_mouth_transforms.erase(source)
