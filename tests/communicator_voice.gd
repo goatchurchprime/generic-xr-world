@@ -108,6 +108,22 @@ func _run() -> void:
 	await create_timer(0.2).timeout
 	assert(rim.visible)
 	print("PASS speaking on Call")
+	var tone := session.get_node("%SpeakerTone") as HSlider
+	var eq: AudioEffectEQ6 = session._speaker_eq
+	assert(tone.value == 25 and eq.get_band_gain_db(2) == -2.0)
+	assert(tone.is_visible_in_tree() and tone.size.x >= 130)
+	assert(tone.get_global_rect().end.x <= session._display.size.x)
+	tone.value = 0
+	for i in eq.get_band_count():
+		assert(eq.get_band_gain_db(i) == 0.0)
+	for percent in range(5, 101, 5):
+		tone.value = percent
+		await process_frame
+		assert(_filtered(source) and source.stream == stream and voice.inopusstream)
+		assert(eq.get_band_gain_db(3) == 0.0)
+	assert(eq.get_band_gain_db(2) == -17.0 and eq.get_band_gain_db(5) == -24.0)
+	assert(session.get_node("%ToneValue").text == "100%")
+	print("PASS live speakerphone tone, flat through strong on the same stream")
 	var bezel := Vector3(0, -0.231, 0)
 	assert(_filtered(source) and tablet.to_local(effect.source_position).distance_to(bezel) < 0.001)
 	tile.get_node("Hide").button_pressed = true

@@ -44,12 +44,8 @@ var _body: Node3D
 var _scroll_positions := {}
 
 func _ready() -> void:
-	# Small speaker colour, with the speech midrange close to unity.
-	_speaker_eq.set_band_gain_db(0, -9.0)
-	_speaker_eq.set_band_gain_db(1, -7.0)
-	_speaker_eq.set_band_gain_db(2, -2.0)
-	_speaker_eq.set_band_gain_db(4, 1.0)
-	_speaker_eq.set_band_gain_db(5, -3.5)
+	_set_speaker_tone(%SpeakerTone.value)
+	%SpeakerTone.value_changed.connect(_set_speaker_tone)
 	process_priority = 80
 	$"../XRMultiplayerSystem".set_process_input(false)
 	# The original component viewports stay in their owners. Their wrist
@@ -305,6 +301,22 @@ func _voice_position() -> Vector3:
 		return _listener.to_global(Vector3(0, 0, -0.76))
 	# Centre of the bottom bezel, between the 450 mm screen and 475 mm case.
 	return _tablet.to_global(Vector3(0, -0.231, 0))
+
+func _set_speaker_tone(percent: float) -> void:
+	# Keep the original 25% sound and narrow the passband towards 100%.
+	# EQ6 bands are 32, 100, 320, 1000, 3200 and 10000 Hz.
+	const NORMAL := [-9.0, -7.0, -2.0, 0.0, 1.0, -3.5]
+	const STRONG := [-36.0, -30.0, -17.0, 0.0, 3.0, -24.0]
+	var gains := PackedFloat32Array()
+	for i in NORMAL.size():
+		gains.append(NORMAL[i] * (percent / 25.0) if percent <= 25.0 else
+				lerpf(NORMAL[i], STRONG[i], (percent - 25.0) / 75.0))
+	# All routed speakers share this resource. Apply one curve between mixes.
+	AudioServer.lock()
+	for i in gains.size():
+		_speaker_eq.set_band_gain_db(i, gains[i])
+	AudioServer.unlock()
+	%ToneValue.text = "%d%%" % int(percent)
 
 func _set_speaker_eq(source: Node3D, enabled: bool) -> void:
 	var player := source as AudioStreamQPlayer3D

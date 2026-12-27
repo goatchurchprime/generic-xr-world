@@ -336,13 +336,32 @@ visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="ShareCamera" type="Button" parent="Tablet/Viewport/Communicator/Layout/Body/Page/CallPage"]
+[node name="CallControls" type="HBoxContainer" parent="Tablet/Viewport/Communicator/Layout/Body/Page/CallPage"]
+theme_override_constants/separation = 14
+
+[node name="ShareCamera" type="Button" parent="Tablet/Viewport/Communicator/Layout/Body/Page/CallPage/CallControls"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(210, 38)
 size_flags_horizontal = 0
 toggle_mode = true
 theme_override_styles/pressed = SubResource("active")
 text = "Camera off"
+
+[node name="ToneLabel" type="Label" parent="Tablet/Viewport/Communicator/Layout/Body/Page/CallPage/CallControls"]
+text = "Speakerphone tone"
+
+[node name="SpeakerTone" type="HSlider" parent="Tablet/Viewport/Communicator/Layout/Body/Page/CallPage/CallControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 40)
+size_flags_horizontal = 3
+focus_mode = 0
+value = 25.0
+tooltip_text = "Local speakerphone only. Move right for a thinner voice. Avatar voices stay natural."
+
+[node name="ToneValue" type="Label" parent="Tablet/Viewport/Communicator/Layout/Body/Page/CallPage/CallControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 0)
+text = "25%"
 
 [node name="Tiles" type="Control" parent="Tablet/Viewport/Communicator/Layout/Body/Page/CallPage"]
 unique_name_in_owner = true
