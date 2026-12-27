@@ -122,3 +122,28 @@ wearer's cache, verifies live WebRTC fallback, progress, skeleton, cache hash
 and acknowledgement, then switches away and back. It restarts without issuer
 access to check the cache and tries a fresh viewer with invalid authorisation.
 The test selects the wearer's model directly without distributing a PIN.
+
+### Personal Quest wearer
+
+Use the same GenericXR version on both sides. The personal Quest export
+includes the installed Freakhound scene, its PIN entry and a
+`desktop_avatars.json` containing just the reviewed Freakhound entry.
+Its SHA-256 identifies the **desktop** runtime pack the viewer will fetch.
+Leave the public server field empty in this private-only catalogue.
+
+On Android, if the process has no issuer environment variable, the wearer
+reads `user://freakhound-issuer` only when requesting a grant for that
+catalogue entry. Provision the existing issuer separately over authorised USB
+into the app's internal files directory with mode 0600. Keep backups disabled.
+Never include the secret in the APK, profile, command line or project.
+An authorised debugging computer can access this file on a debug build.
+Any matching WebRTC viewer in a room you join can request the pack while
+you wear it. Use a dedicated room and check who joined.
+
+Remove the file to stop future grants from this installation. Existing
+tickets remain usable until expiry and recipients can retain cached copies.
+For the debug installation on a single connected Quest, run
+
+```sh
+adb shell run-as org.goatchurchprime.genericxrworld rm files/freakhound-issuer
+```

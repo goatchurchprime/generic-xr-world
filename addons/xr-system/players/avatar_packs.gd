@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Only reviewed desktop catalogues can enable these paths. No peer-supplied URLs.
+# Only reviewed local catalogues can enable these paths. No peer-supplied URLs.
 const _PRIVATE := "https://genericxr-private.julian-586.workers.dev"
 const _PRIVATE_PREFIX := "res://avatars/private/"
 const _CACHE := "user://avatar_packs/"
@@ -46,6 +46,12 @@ func _progress(scene: String) -> String:
 
 func _issue(parent: Node, digest: String) -> String:
 	var issuer := OS.get_environment("GENERICXR_AVATAR_ISSUER")
+	# USB-provisioned on the personal Quest. Read per grant so removing the
+	# app-private file also disables sharing during a running session.
+	if issuer.is_empty() and OS.has_feature("android"):
+		var pack: Dictionary = _packs.get("res://avatars/private/freakhound/avatar.tscn", {})
+		if pack.get("sha256") == digest and FileAccess.file_exists("user://freakhound-issuer"):
+			issuer = FileAccess.get_file_as_string("user://freakhound-issuer").strip_edges()
 	if issuer.is_empty():
 		return ""
 	var request := HTTPRequest.new()
