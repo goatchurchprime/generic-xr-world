@@ -22,6 +22,7 @@ const _PINS := "res://avatars/private/pins.tres"
 var _downloads := preload("res://addons/xr-system/players/avatar_packs.gd").new()
 var _remote_pending := {}
 var _startup_scene := _saved_scene()
+var _waiting_for_test_kun := false
 @onready var _selectable := local_player != null and local_player.name == &"TunnelVR"
 
 
@@ -77,7 +78,7 @@ static func _saved_scene() -> String:
 	var id := str(profile.get_value("player", "avatar", "tunnelvr"))
 	match id:
 		"tunnelvr": return ""
-		"test_kun": return _TEST_KUN if ResourceLoader.exists(_TEST_KUN) else ""
+		"test_kun": return _TEST_KUN
 		"talivali": return _TALIVALI if ResourceLoader.exists(_TALIVALI) else ""
 		_: return _private_scene(id)
 
@@ -110,11 +111,18 @@ static func _pin_choice(pin: String) -> Dictionary:
 
 
 func _switch(choice: Dictionary, pc: Node) -> String:
+	# An explicit choice wins even if the startup transfer finishes later.
+	_waiting_for_test_kun = false
 	var path: String = choice.scene
 	if path.is_empty() or not await _downloads._ensure(path, get_parent()):
 		return "Avatar unavailable. Select again to retry."
 	if pc.LocalPlayerFrame.bawaitingspawninfofromserver:
 		return "Joining room. Try again after spawning."
+	return _wear(choice, pc, true)
+
+
+func _wear(choice: Dictionary, pc: Node, save: bool) -> String:
+	var path: String = choice.scene
 	if _xr:
 		_xr.begin_stall_section(&"avatar.load")
 	var scene := load(path) as PackedScene
@@ -122,7 +130,7 @@ func _switch(choice: Dictionary, pc: Node) -> String:
 		_xr.end_stall_section()
 	if not scene or not scene.can_instantiate():
 		return "Cannot load avatar"
-	if not _save_setting("avatar", choice.id):
+	if save and not _save_setting("avatar", choice.id):
 		return "Could not save avatar"
 	if local_player.scene_file_path != path:
 		var current_name: String = local_player.playername()
@@ -176,17 +184,47 @@ func _select_at_startup() -> void:
 		# A world may already have selected a role-specific avatar before ready.
 		if _startup_scene.is_empty():
 			_startup_scene = _saved_scene()
-	if not _startup_scene.is_empty() and ResourceLoader.exists(_startup_scene):
-		var scene := load(_startup_scene) as PackedScene
-		if scene and scene.can_instantiate():
-			var selected := scene.instantiate()
-			if selected:
-				local_player.free()
-				local_player = selected
-				add_child(selected)
-				move_child(selected, 0)
-
+	if _startup_scene == _TEST_KUN and not ResourceLoader.exists(_TEST_KUN) and _downloads._packs.has(_TEST_KUN):
+		_waiting_for_test_kun = true
+		_fetch_startup.call_deferred()
+	elif not _startup_scene.is_empty() and ResourceLoader.exists(_startup_scene):
+		_install_startup()
 	_set_local_visibility()
+
+
+func _install_startup() -> void:
+	var scene := load(_startup_scene) as PackedScene
+	if scene and scene.can_instantiate():
+		var selected := scene.instantiate()
+		if selected:
+			local_player.free()
+			local_player = selected
+			add_child(selected)
+			move_child(selected, 0)
+
+
+func _fetch_startup() -> void:
+	if not _waiting_for_test_kun:
+		return
+	var available := await _downloads._ensure(_TEST_KUN, get_parent())
+	if not is_inside_tree() or not _waiting_for_test_kun:
+		return
+	if not available:
+		_waiting_for_test_kun = false
+		return
+	var frame := local_player.get_node_or_null("PlayerFrame")
+	if frame:
+		# A join can finish after HTTP. Preserve the initial spawn pose.
+		while _waiting_for_test_kun and is_instance_valid(frame) and frame.bawaitingspawninfofromserver:
+			await get_tree().process_frame
+		if _waiting_for_test_kun and is_instance_valid(frame) and frame.PlayerConnections:
+			_wear(_pin_choice("0001"), frame.PlayerConnections, false)
+	else:
+		# Solo worlds have no PlayerConnections or network frame.
+		_install_startup()
+		_set_local_visibility()
+		local_player.PF_initlocalplayer()
+	_waiting_for_test_kun = false
 
 
 func _set_local_visibility() -> void:

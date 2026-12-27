@@ -21,8 +21,8 @@ install matching 4.8 templates and check any custom template paths in your
 local export presets. On NixOS, select `godot_4_8` and
 `godot_4_8-export-templates-bin` explicitly if `godot_4` still selects 4.7.
 
-GenericXR 0.2.4 keeps the 0.1.2 add-on pins and network protocol 1. The
-desktop download build uses the same published avatar packs as 0.1.2.
+GenericXR 0.2.4 uses network protocol 1. The reduced Test-Kun pack works with
+the existing avatar scene path and network pose.
 
 ```sh
 git clone https://github.com/goatchurchprime/generic-xr-world.git
@@ -46,10 +46,11 @@ The pinned RenIK addon supplies the calculation skeleton and solver. Both
 On the easy networking panel, enter a display name and press **Save name**.
 Use **ABC** for the controller keyboard. Other players see the change immediately.
 Choose TunnelVR, Test-Kun or TaliVali by button or PIN to switch while playing.
-The [desktop download build](tools/avatar_worker/README.md) fetches missing
-public avatars on selection or when another player wears one. You can join
-with an empty cache. TunnelVR shows the other player during the download. Editor runs
-and regular exports continue to use installed models.
+The [download builds](tools/avatar_worker/README.md) fetch Test-Kun on selection,
+on startup if previously selected, or when another player wears it. You can
+join with an empty cache. TunnelVR stands in until the pack is ready.
+Editor runs retain the master. The Frame and Quest presets bundle TaliVali,
+while the desktop download build fetches it on demand.
 Both settings are saved locally for this app.
 
 The [private WebRTC test](tools/avatar_worker/README.md#private-webrtc-test)
@@ -187,7 +188,7 @@ uninteresting. The reusable assembly points live above it:
 
 ## Deployment
 
-The project defaults to `MainSolo.tscn`. Install the dependencies before
+The project defaults to `MainNetworking.tscn`. Install the dependencies before
 opening the editor or exporting. Steam Frame exports target Linux ARM64. Device addresses, signing material, SDK locations,
 and SSH keys are local deployment configuration and are not stored here.
 

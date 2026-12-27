@@ -12,6 +12,7 @@ const _Players = preload("res://addons/xr-system/players/xr_player_avatars.gd")
 var _players: _Players
 var _busy := false
 var _local_scene := ""
+var _show_startup := false
 var _client_labels := {}
 # A peer can replace its own avatar without changing what it sees of ours.
 var _seen_by := {}
@@ -57,6 +58,7 @@ func _setup_profile(players: Node) -> void:
 	choices.get_node("TunnelVR").pressed.connect(_on_pin_changed.bind("0000"))
 	choices.get_node("TestKun").pressed.connect(_on_pin_changed.bind("0001"))
 	choices.get_node("TaliVali").pressed.connect(_on_pin_changed.bind("0002"))
+	_show_startup = players._startup_scene == _Players._TEST_KUN and not ResourceLoader.exists(_Players._TEST_KUN)
 	match players._startup_scene:
 		"": _status.text = "Avatar • TunnelVR"
 		_Players._TEST_KUN: _status.text = "Avatar • Test-Kun"
@@ -117,6 +119,7 @@ func _on_pin_changed(code: String) -> void:
 	if choice.is_empty():
 		_status.text = "Unknown PIN"
 		return
+	_show_startup = false
 	_local_scene = choice.scene
 	_busy = true
 	_status.text = await _players._switch(choice, NetworkGateway.PlayerConnections)
@@ -260,6 +263,16 @@ func _peer_view(player: Node) -> String:
 
 
 func _process(_delta: float) -> void:
+	if _show_startup:
+		var progress := _players._downloads._progress(_Players._TEST_KUN)
+		if not progress.is_empty():
+			_status.text = progress
+		elif _players.local_player.scene_file_path == _Players._TEST_KUN:
+			_status.text = "Avatar • Test-Kun"
+			_show_startup = false
+		elif not _players._waiting_for_test_kun:
+			_status.text = "TunnelVR • Select Test-Kun to retry"
+			_show_startup = false
 	if _busy:
 		var progress := _players._downloads._progress(_local_scene)
 		if not progress.is_empty():

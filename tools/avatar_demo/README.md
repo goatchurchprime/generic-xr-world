@@ -3,7 +3,7 @@
 Run these commands from the GenericXRWorld root. This opt-in Linux x86-64
 demo uses the normal installed add-ons, Python 3.11+, Godot 4.8 stable and its Linux
 export template. Set GODOT to the editor executable if it isn't named godot4.
-Normal F5 and platform exports continue to bundle their avatars.
+F5 uses installed models. Standard headset exports fetch reduced Test-Kun.
 
 ```sh
 python3 tools/avatar_demo/build.py

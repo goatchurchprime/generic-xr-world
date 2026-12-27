@@ -1,4 +1,4 @@
-# GenericXR desktop avatar downloads
+# GenericXR avatar downloads
 
 The Linux x86-64 download build opens MainNetworking with TunnelVR included.
 Select a public avatar on the network panel to download and wear it. Selecting
@@ -12,7 +12,10 @@ Simultaneous requests for one avatar share a single transfer.
 
 The build shares the normal Generic XR World profile. It verifies cached packs
 against the embedded SHA-256 catalogue on launch and uses TunnelVR if the saved
-pack is missing or corrupt. Reselect the avatar to repair it. Cache files live
+pack is missing or corrupt. Saved Test-Kun and a world-selected Test-Kun
+download automatically in the background. An explicit selection wins over
+a pending startup request. This automatic replacement leaves the profile
+unchanged. On failure, select Test-Kun again to retry. Cache files live
 in `user://avatar_packs/`. Close the game before clearing that directory.
 Packages stay mounted for the process lifetime. There is no automatic eviction.
 
@@ -41,10 +44,32 @@ Keep both avatar credit files alongside the client. To exercise multiplayer
 in the editor, run `tests/avatar_join.gd` in two isolated profiles with
 `-- host 34497 --talivali --switch` and `-- join 34497 --talivali --switch`.
 
+## Reduced Test-Kun
+
+After importing the project in Godot 4.8, run
+`python3 tools/avatar_worker/build_test_kun.py` from the project root.
+The script stages the textures separately, keeps the face colour map at 1024
+and caps the rest at 512. The PCK contains both S3TC and ETC2 variants.
+It preserves the source skeleton and the jaw, five vowels, two blinks, joy
+and sorrow targets. It checks their decoded arrays against the master.
+These targets are available to the rig but are not animated by the pack.
+
+The generated PCK goes in `exports/avatar_demo/http/` and its candidate
+catalogue entry in `exports/avatar_demo/test_kun.json`. Review and publish
+the exact file before updating `packs.json` and each consumer's
+`desktop_avatars.json`. The builder does not deploy anything. Rebuilds can
+produce new hashes. The Frame and Quest presets exclude
+`addons/xr-system/players/assets/test_kun/*` while keeping the shared scripts.
+
+Use `test_kun.gd` with the same isolated launch setup as `test.py`, outside
+the checkout. Run `select` followed by `cached` in one profile. Run `saved`,
+`cancel`, and `offline` in separate empty profiles. The `intercom` case uses
+the exported TunnelXR pack and its own application data directory.
+
 ## Publishing
 
-Deploy worker.mjs with the R2 binding in wrangler.toml. Only the two exact
-object keys in its allowlist are public. The bucket stays private. Never put
+Deploy worker.mjs with the R2 binding in wrangler.toml. Only exact reviewed keys are
+public, including the original desktop Test-Kun for older releases. The bucket stays private. Never put
 a token, private PIN manifest or private avatar in the public build.
 Use the reviewed catalogue from the same pack build as the published objects.
 Reimporting may change IDs and hashes. Review new assets, their redistribution

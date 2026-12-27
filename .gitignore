@@ -1,6 +1,5 @@
 .godot/
 .addons/
-export_presets.cfg
 
 # Recreated from the pinned sources in addons.jsonc.
 /addons/*

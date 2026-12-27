@@ -2,8 +2,8 @@
   {
     "name": "Test-Kun",
     "scene": "res://addons/xr-system/players/assets/test_kun/test_kun_avatar.tscn",
-    "sha256": "08a9a8c139bd35b9e347451b704f0857977508dff80b7ccbd321b270f5594e1c",
-    "size": 93963148,
+    "sha256": "31fc8681db88634693d1b895bf534871efb28b97dd0f72d1ed774643ba7c943d",
+    "size": 13946188,
     "uids": {
       "uid://08xpmn5s7gyf": "res://addons/xr-system/players/assets/test_kun/Tex/Eyebrows.png",
       "uid://18u26xojnkdf": "res://addons/xr-system/players/assets/test_kun/Tex/HairBack.tres",
