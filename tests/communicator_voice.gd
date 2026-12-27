@@ -83,6 +83,10 @@ func _run() -> void:
 		while session._feeds.is_empty():
 			await process_frame
 		share.button_pressed = true
+		# Let the host see a live picture and then let that feed expire
+		# while the microphone continues to send the same stream.
+		await create_timer(3.0).timeout
+		share.button_pressed = false
 		# Stop the tone during the stowed distance check, before tablet recall.
 		while ear.global_position.distance_to(mouth.global_position) < 15.0:
 			await process_frame
@@ -98,10 +102,12 @@ func _run() -> void:
 	session._open(&"Call")
 	await create_timer(0.2).timeout
 	var tile: Button = session._tiles[peer]
-	assert(not tile.get_node("Picture").visible and not source.top_level)
+	assert(not tile.get_node("Picture").visible and source.top_level and _filtered(source))
 	var rim := tile.get_node("Speaking") as Panel
-	assert(voice.inopusstream and voice.outputsumsquares > 0.1 and not rim.visible)
-	print("PASS audio with camera off, no border")
+	assert(voice.inopusstream and voice.outputsumsquares > 0.1 and rim.visible)
+	var bezel := Vector3(0, -0.231, 0)
+	assert(tablet.to_local(effect.source_position).distance_to(bezel) < 0.001)
+	print("PASS camera-off Call routes speech to bezel and flashes name tile")
 	share.button_pressed = true
 	while not tile.get_node("Picture").visible:
 		await process_frame
@@ -124,25 +130,25 @@ func _run() -> void:
 	assert(eq.get_band_gain_db(2) == -17.0 and eq.get_band_gain_db(5) == -24.0)
 	assert(session.get_node("%ToneValue").text == "100%")
 	print("PASS live speakerphone tone, flat through strong on the same stream")
-	var bezel := Vector3(0, -0.231, 0)
 	assert(_filtered(source) and tablet.to_local(effect.source_position).distance_to(bezel) < 0.001)
 	tile.get_node("Hide").button_pressed = true
 	await create_timer(0.2).timeout
-	assert(not source.top_level and not _filtered(source) and source.transform.is_equal_approx(mouth_transform))
-	assert(not rim.visible and voice.inopusstream)
-	print("PASS hidden picture sends voice to mouth and clears border")
+	assert(not tile.get_node("Picture").visible and source.top_level and _filtered(source))
+	assert(rim.visible and voice.inopusstream and voice.audiostreamopus == stream)
+	assert(tablet.to_local(effect.source_position).distance_to(bezel) < 0.001)
+	print("PASS Hide view keeps speech and border on Call")
 	tile.get_node("Hide").button_pressed = false
 	session._promote(peer)
 	await create_timer(0.2).timeout
 	assert(rim.visible and tablet.to_local(effect.source_position).distance_to(bezel) < 0.001)
 	session._open(&"Plan")
 	await create_timer(0.2).timeout
-	var picture: Rect2 = session._voice_picture(peer)
+	var initial_rect := tile.get_global_rect()
 	var fixed: Vector3 = effect.source_position
 	session._inset_fraction = Vector2(0, 1)
 	session._place_inset()
 	await create_timer(0.2).timeout
-	assert(picture.get_center().distance_to(session._voice_picture(peer).get_center()) > 100)
+	assert(initial_rect.get_center().distance_to(tile.get_global_rect().get_center()) > 100)
 	assert(rim.visible and fixed.distance_to(effect.source_position) < 0.001)
 	var pose: Transform3D = tablet._pose
 	tablet._pose = pose.translated(Vector3(0.2, 0, 0)).rotated_local(Vector3.FORWARD, 0.3)
@@ -151,7 +157,14 @@ func _run() -> void:
 	assert(tablet.to_local(effect.source_position).distance_to(bezel) < 0.001)
 	tablet._pose = pose
 	print("PASS bezel follows tablet translation and rotation, independent of picture layout")
-	print("PASS speaking on Plan inset")
+	assert(tile.get_node("Picture").visible)
+	print("PASS speaking on live Plan inset")
+	while tile.get_node("Picture").visible:
+		await process_frame
+		assert(source.top_level and rim.visible and _filtered(source))
+	assert(voice.inopusstream and voice.audiostreamopus == stream)
+	assert(tablet.to_local(effect.source_position).distance_to(bezel) < 0.001)
+	print("PASS camera expires on Plan inset without interrupting speech")
 	session._clear_focus()
 	await create_timer(0.2).timeout
 	assert(not source.top_level and effect.source_position.distance_to(head.to_global(mouth_transform.origin)) < 0.01)

@@ -45,7 +45,8 @@ the VR simulator to release its mouse before switching windows.
 - **Call** shows one tile per player, including your own preview. Select
   a tile to enlarge it. Choose another thumbnail to switch speakers, or
   select the enlarged tile again for the grid. The green border pulses
-  when speech plays through that picture on the communicator. **Jump to** on the enlarged remote tile or its Plan inset
+  when speech plays through the communicator, even on a name-only tile.
+  **Jump to** on the enlarged remote tile or its Plan inset
   moves your avatar next to that player using the existing jump action.
 - **Speakerphone tone** changes what you hear locally as you drag it.
   0% is flat, 25% is the original setting on every launch, and 100% cuts
@@ -59,7 +60,8 @@ the VR simulator to release its mouse before switching windows.
   Plan reuses that picture and suspends the rest.
 - **Hide view** stops rendering that picture for you alone. **Show view**
   restores it. This also works for your self-preview. Outgoing camera sharing and
-  poses continue. Hiding a picture on Call returns that voice to the avatar.
+  poses continue. Hiding a picture, switching off the camera or losing
+  camera updates leaves voice routing unchanged on Call and the Plan inset.
 - In solo and pair modes the desktop camera starts off and the VR host camera starts on. Hiding
   the tablet or changing pages leaves the camera setting alone. Use the
   camera button in Call to stop sharing the camera pose. After 1.5 seconds

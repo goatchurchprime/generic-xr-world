@@ -284,16 +284,13 @@ func _set_voice_range(player: Node) -> void:
 		if source:
 			source.unit_size = 20.0
 
-func _voice_picture(player: Node3D) -> Rect2:
+func _voice_tile_visible(player: Node3D) -> bool:
 	if _app != &"Call" and not (_app == &"Plan" and player == _promoted):
-		return Rect2()
+		return false
+	# A camera-off participant still has a name and a voice on the call.
 	var tile: Button = _tiles.get(player)
-	if not tile:
-		return Rect2()
-	var picture := tile.get_node("Picture") as TextureRect
-	if not picture.is_visible_in_tree():
-		return Rect2()
-	return picture.get_global_rect().intersection(Rect2(Vector2.ZERO, Vector2(_display.size)))
+	return tile != null and tile.is_visible_in_tree() and tile.get_global_rect().intersects(
+			Rect2(Vector2.ZERO, Vector2(_display.size)))
 
 func _voice_position() -> Vector3:
 	if _maximized:
@@ -339,15 +336,15 @@ func _update_voices() -> void:
 		var source := speaker.audioplayeropus as Node3D
 		if not source:
 			continue
-		var picture := _voice_picture(player)
-		_route_voice(source, picture)
+		var on_screen := _voice_tile_visible(player)
+		_route_voice(source, on_screen)
 		if _tiles.has(player):
-			_speech(_tiles[player], speaker, picture.has_area() and _mouth_transforms.has(source))
+			_speech(_tiles[player], speaker, on_screen and _mouth_transforms.has(source))
 
-func _route_voice(source: Node3D, picture: Rect2) -> void:
+func _route_voice(source: Node3D, on_screen: bool) -> void:
 	var routed := _mouth_transforms.has(source)
 	# Only a maximized desktop plan substitutes for the whole 3D view.
-	if not picture.has_area() and not (_maximized and _app == &"Plan"):
+	if not on_screen and not (_maximized and _app == &"Plan"):
 		if routed:
 			_restore_voice(source)
 		return
@@ -516,8 +513,8 @@ func _update_call(pose: Transform3D) -> void:
 		caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if live else VERTICAL_ALIGNMENT_CENTER
 	_schedule_thumbnails(thumbnails)
 
-func _speech(tile: Button, speaker: Node, routed_picture: bool) -> void:
-	# The border identifies a speaking picture. Silence never changes routing.
+func _speech(tile: Button, speaker: Node, routed_tile: bool) -> void:
+	# The border identifies the speaking participant. Silence never changes routing.
 	var rim := tile.get_node("Speaking") as Panel
 	var now := Time.get_ticks_msec()
 	# TwoVoIP finalises outputrms only at the end of a talk burst.
@@ -527,7 +524,7 @@ func _speech(tile: Button, speaker: Node, routed_picture: bool) -> void:
 	var audible := energy - float(tile.get_meta("energy", 0.0)) > samples * 0.0001
 	tile.set_meta("frames", frames)
 	tile.set_meta("energy", energy)
-	if not routed_picture:
+	if not routed_tile:
 		tile.set_meta("until", 0)
 	elif speaker.inopusstream and samples > 0 and audible:
 		tile.set_meta("until", now + 240)
