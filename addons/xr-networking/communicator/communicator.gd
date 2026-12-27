@@ -214,7 +214,6 @@ func _update_rendering() -> void:
 		_restore_voices()
 	var mode := SubViewport.UPDATE_WHEN_VISIBLE if active else SubViewport.UPDATE_DISABLED
 	_display.render_target_update_mode = mode
-	%MouseTools.visible = _tablet.visible and not _maximized and _app == &"Plan"
 	%Plan.visible = active and _app == &"Plan"
 	if _panel:
 		_panel.render_target_update_mode = mode
