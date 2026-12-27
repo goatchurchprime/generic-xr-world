@@ -56,7 +56,7 @@ position = Vector3(0, 0.163, 0)
 max_polyphony = 1
 spatial_effect_bus = &"Construct Runtime"
 
-[node name="MouthSign" type="MeshInstance3D" parent="HeadCam/AudioStreamPlayer" unique_id=1504543437]
+[node name="MouthSign" type="MeshInstance3D" parent="HeadCam" unique_id=1504543437]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.102821, -0.057813)
 mesh = SubResource("BoxMesh_c7mpy")
 surface_material_override/0 = SubResource("StandardMaterial3D_qiaoq")

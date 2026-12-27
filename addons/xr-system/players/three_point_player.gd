@@ -85,9 +85,9 @@ func PF_processlocalavatarposition(_delta: float) -> void:
 
 func _process(_delta):
 		# since we cannot animate fading of the mouth sign
-	var v = $HeadCam/AudioStreamPlayer/MouthSign.scale.z
-	$HeadCam/AudioStreamPlayer/MouthSign.visible = (v != 0.0)
-	$HeadCam/AudioStreamPlayer/MouthSign.get_surface_override_material(0).albedo_color.a = v
+	var v = $HeadCam/MouthSign.scale.z
+	$HeadCam/MouthSign.visible = (v != 0.0)
+	$HeadCam/MouthSign.get_surface_override_material(0).albedo_color.a = v
 
 
 func PF_capturepose() -> Dictionary:
@@ -96,7 +96,7 @@ func PF_capturepose() -> Dictionary:
 		"head": $HeadCam.transform * $HeadCam/EyeCentre.transform,
 		"left": handl.transform * _LEFT_OFFSET.affine_inverse(),
 		"right": handr.transform * _RIGHT_OFFSET.affine_inverse(),
-		"mouth": $HeadCam/AudioStreamPlayer/MouthSign.scale.z,
+		"mouth": $HeadCam/MouthSign.scale.z,
 	}
 
 
@@ -118,7 +118,7 @@ func PF_applypose(pose: Dictionary) -> void:
 	$HeadCam.transform = pose.head * $HeadCam/EyeCentre.transform.affine_inverse()
 	handl.transform = pose.left * _LEFT_OFFSET
 	handr.transform = pose.right * _RIGHT_OFFSET
-	$HeadCam/AudioStreamPlayer/MouthSign.scale.z = pose.mouth
+	$HeadCam/MouthSign.scale.z = pose.mouth
 
 
 func PF_doppelgangerpose(pose: Dictionary, initial_pose: Dictionary) -> Dictionary:

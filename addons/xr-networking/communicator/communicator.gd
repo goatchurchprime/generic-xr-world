@@ -28,6 +28,8 @@ var _inset_fraction := Vector2(1, 0)
 	&"World": $"../XRSystem/BaseXRPanel",
 }
 const _TILE := preload("res://addons/xr-networking/communicator/CallTile.tscn")
+const _VOICE_MARGIN := 0.15
+var _mouth_transforms: Dictionary[Node3D, Transform3D] = {}
 var _tiles := {}
 var _promoted: Node3D
 var _follow_self := true
@@ -202,6 +204,8 @@ func _open(app: StringName) -> void:
 
 func _update_rendering() -> void:
 	var active: bool = _maximized or _tablet.visible
+	if not active:
+		_restore_voices()
 	var mode := SubViewport.UPDATE_WHEN_VISIBLE if active else SubViewport.UPDATE_DISABLED
 	_display.render_target_update_mode = mode
 	%MouseTools.visible = _tablet.visible and not _maximized and _app == &"Plan"
@@ -264,7 +268,57 @@ func _process(_delta: float) -> void:
 		%Hint.text = status + "   •   Home to recall tablet"
 	if _app == &"Call" or (_app == &"Plan" and _promoted):
 		_update_call(pose)
+	_update_voices()
 	%Status.text = "%s   •   %s" % [_body.playername(), "%d remote" % _pc.RemotePlayers.size() if _pc.RemotePlayers else "Solo"]
+
+func _voice_position(player: Node3D) -> Vector3:
+	var offset := Vector3.ZERO
+	var tile: Button = _tiles.get(player)
+	if tile and tile.is_visible_in_tree():
+		var screen := Rect2(Vector2.ZERO, Vector2(_display.size))
+		var picture := tile.get_global_rect().intersection(screen)
+		if picture.has_area():
+			var uv := picture.get_center() / screen.size - Vector2(0.5, 0.5)
+			var size: Vector2 = _tablet.get_node("Pointer").screen_size
+			offset = Vector3(uv.x * size.x, -uv.y * size.y, 0)
+	if _maximized:
+		return _listener.to_global(offset + Vector3(0, 0, -0.76))
+	return _tablet.to_global(offset)
+
+func _update_voices() -> void:
+	# Use the existing TwoVoIP stream even without a camera or a visible Call page.
+	for player in _pc.RemotePlayers:
+		var source := player.get_node("PlayerFrame/TwoVoipSpeaker").audioplayeropus as Node3D
+		if not source:
+			continue
+		var routed := _mouth_transforms.has(source)
+		var mouth: Transform3D = _mouth_transforms.get(source, source.transform)
+		var head := source.get_parent() as Node3D
+		var target := _voice_position(player)
+		var ear := _listener.global_position
+		var advantage := ear.distance_to(head.to_global(mouth.origin)) - ear.distance_to(target)
+		if routed and advantage < -_VOICE_MARGIN:
+			_restore_voice(source)
+		elif routed or advantage > _VOICE_MARGIN:
+			if not routed:
+				# Follow the tablet independently of the moving head bone.
+				_mouth_transforms[source] = mouth
+				source.tree_exiting.connect(_restore_voice.bind(source))
+				source.top_level = true
+			source.global_position = target
+
+func _restore_voice(source: Node3D) -> void:
+	source.tree_exiting.disconnect(_restore_voice.bind(source))
+	source.top_level = false
+	source.transform = _mouth_transforms[source]
+	_mouth_transforms.erase(source)
+
+func _restore_voices() -> void:
+	for source in _mouth_transforms.keys():
+		_restore_voice(source)
+
+func _exit_tree() -> void:
+	_restore_voices()
 
 func _camera_changed(enabled: bool) -> void:
 	%ShareCamera.text = "Camera on  ·  Turn off" if enabled else "Camera off  ·  Turn on"
