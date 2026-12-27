@@ -55,6 +55,9 @@ func _ready() -> void:
 	_rig.camera.make_current()
 	_rig.camera.set_cull_mask_value(20, false)
 	_listener.make_current()
+	_pc.PlayersNode.child_entered_tree.connect(_set_voice_range)
+	for player in _pc.RemotePlayers:
+		_set_voice_range(player)
 	for visual in _origin.find_children("*", "GeometryInstance3D", true, false):
 		if visual.layers == 1:
 			visual.layers = 2
@@ -271,41 +274,67 @@ func _process(_delta: float) -> void:
 	_update_voices()
 	%Status.text = "%s   •   %s" % [_body.playername(), "%d remote" % _pc.RemotePlayers.size() if _pc.RemotePlayers else "Solo"]
 
-func _voice_position(player: Node3D) -> Vector3:
-	var offset := Vector3.ZERO
+func _set_voice_range(player: Node) -> void:
+	# Set this once per avatar, even if the tablet is stowed when they join.
+	var frame := player.get_node_or_null("PlayerFrame")
+	if frame and frame.has_method("findaudioplayer"):
+		var source := frame.findaudioplayer() as AudioStreamQPlayer3D
+		if source:
+			source.unit_size = 20.0
+
+func _voice_picture(player: Node3D) -> Rect2:
+	if _app != &"Call" and not (_app == &"Plan" and player == _promoted):
+		return Rect2()
 	var tile: Button = _tiles.get(player)
-	if tile and tile.is_visible_in_tree():
-		var screen := Rect2(Vector2.ZERO, Vector2(_display.size))
-		var picture := tile.get_global_rect().intersection(screen)
-		if picture.has_area():
-			var uv := picture.get_center() / screen.size - Vector2(0.5, 0.5)
-			var size: Vector2 = _tablet.get_node("Pointer").screen_size
-			offset = Vector3(uv.x * size.x, -uv.y * size.y, 0)
+	if not tile:
+		return Rect2()
+	var picture := tile.get_node("Picture") as TextureRect
+	if not picture.is_visible_in_tree():
+		return Rect2()
+	return picture.get_global_rect().intersection(Rect2(Vector2.ZERO, Vector2(_display.size)))
+
+func _voice_position(picture: Rect2) -> Vector3:
+	var offset := Vector3.ZERO
+	if picture.has_area():
+		var uv := picture.get_center() / Vector2(_display.size) - Vector2(0.5, 0.5)
+		var size: Vector2 = _tablet.get_node("Pointer").screen_size
+		offset = Vector3(uv.x * size.x, -uv.y * size.y, 0)
 	if _maximized:
 		return _listener.to_global(offset + Vector3(0, 0, -0.76))
 	return _tablet.to_global(offset)
 
 func _update_voices() -> void:
-	# Use the existing TwoVoIP stream even without a camera or a visible Call page.
 	for player in _pc.RemotePlayers:
-		var source := player.get_node("PlayerFrame/TwoVoipSpeaker").audioplayeropus as Node3D
+		var speaker: Node = player.get_node("PlayerFrame/TwoVoipSpeaker")
+		var source := speaker.audioplayeropus as Node3D
 		if not source:
 			continue
-		var routed := _mouth_transforms.has(source)
-		var mouth: Transform3D = _mouth_transforms.get(source, source.transform)
-		var head := source.get_parent() as Node3D
-		var target := _voice_position(player)
-		var ear := _listener.global_position
-		var advantage := ear.distance_to(head.to_global(mouth.origin)) - ear.distance_to(target)
-		if routed and advantage < -_VOICE_MARGIN:
+		var picture := _voice_picture(player)
+		_route_voice(source, picture)
+		if _tiles.has(player):
+			_speech(_tiles[player], speaker, picture.has_area() and _mouth_transforms.has(source))
+
+func _route_voice(source: Node3D, picture: Rect2) -> void:
+	var routed := _mouth_transforms.has(source)
+	# Only a maximized desktop plan substitutes for the whole 3D view.
+	if not picture.has_area() and not (_maximized and _app == &"Plan"):
+		if routed:
 			_restore_voice(source)
-		elif routed or advantage > _VOICE_MARGIN:
-			if not routed:
-				# Follow the tablet independently of the moving head bone.
-				_mouth_transforms[source] = mouth
-				source.tree_exiting.connect(_restore_voice.bind(source))
-				source.top_level = true
-			source.global_position = target
+		return
+	var mouth: Transform3D = _mouth_transforms.get(source, source.transform)
+	var head := source.get_parent() as Node3D
+	var target := _voice_position(picture)
+	var ear := _listener.global_position
+	var advantage := ear.distance_to(head.to_global(mouth.origin)) - ear.distance_to(target)
+	if routed and advantage < -_VOICE_MARGIN:
+		_restore_voice(source)
+	elif routed or advantage > _VOICE_MARGIN:
+		if not routed:
+			# Follow the tablet independently of the moving head bone.
+			_mouth_transforms[source] = mouth
+			source.tree_exiting.connect(_restore_voice.bind(source))
+			source.top_level = true
+		source.global_position = target
 
 func _restore_voice(source: Node3D) -> void:
 	source.tree_exiting.disconnect(_restore_voice.bind(source))
@@ -453,26 +482,23 @@ func _update_call(pose: Transform3D) -> void:
 			caption.add_theme_font_size_override("font_size", font_size)
 		caption.text = player.playername() + ("  (you)" if local else "")
 		caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if live else VERTICAL_ALIGNMENT_CENTER
-		_speech(tile, player, local, now)
 	_schedule_thumbnails(thumbnails)
 
-func _speech(tile: Button, player: Node3D, local: bool, now: int) -> void:
-	var loud: bool
-	if local:
-		var mic := _pc.get_node("VBox/RecordingFeature/TwoVoipMic")
-		loud = mic.currentlytalking and mic.last_chunkmax > 0.01
-	else:
-		# TwoVoIP finalises outputrms only at the end of a talk burst.
-		var speaker := player.get_node("PlayerFrame/TwoVoipSpeaker")
-		var energy: float = speaker.outputsumsquares
-		var frames: int = speaker.tailframenumber
-		var samples := frames - int(tile.get_meta("frames", 0))
-		loud = speaker.inopusstream and samples > 0 and energy - float(tile.get_meta("energy", 0.0)) > samples * 0.0001
-		tile.set_meta("frames", frames)
-		tile.set_meta("energy", energy)
-	if loud:
-		tile.set_meta("until", now + 240)
+func _speech(tile: Button, speaker: Node, routed_picture: bool) -> void:
+	# The border identifies a speaking picture. Silence never changes routing.
 	var rim := tile.get_node("Speaking") as Panel
+	var now := Time.get_ticks_msec()
+	# TwoVoIP finalises outputrms only at the end of a talk burst.
+	var energy: float = speaker.outputsumsquares
+	var frames: int = speaker.tailframenumber
+	var samples := frames - int(tile.get_meta("frames", 0))
+	var audible := energy - float(tile.get_meta("energy", 0.0)) > samples * 0.0001
+	tile.set_meta("frames", frames)
+	tile.set_meta("energy", energy)
+	if not routed_picture:
+		tile.set_meta("until", 0)
+	elif speaker.inopusstream and samples > 0 and audible:
+		tile.set_meta("until", now + 240)
 	rim.visible = now < int(tile.get_meta("until", 0))
 	if rim.visible:
 		rim.modulate.a = 0.75 + 0.25 * sin(now * 0.014)
