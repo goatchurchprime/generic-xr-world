@@ -3,8 +3,12 @@ extends Node3D
 const _Version = preload("res://addons/xr-system/players/xr_player_avatars.gd")
 const _Rotations = preload("res://addons/xr-system/players/pose_rotations.gd")
 
-@onready var arvrorigin = XRHelpers.get_xr_origin(get_node("/root/Main/XRSystem/XROrigin3D"))
+@onready var arvrorigin = get_node_or_null("/root/Main/XRSystem/XROrigin3D") as XROrigin3D
 
+@onready var _mouth_sign := get_node_or_null("HeadCam/MouthSign") as MeshInstance3D
+var _mouth := 0.0
+
+var _spawn_slot := 0
 var nextframeisfirst = false
 var _last_sent_name: Variant = null
 
@@ -56,6 +60,10 @@ func PF_applyavatarconfiguration(configuration: Dictionary) -> void:
 
 func PF_spawninfo_fornewplayer():
 	var spawnpos = transform.origin + Vector3(1,0,-1.5)
+	if is_in_group(&"three_spawn_spots"):
+		# Joins can arrive before any remote avatar has finished spawning.
+		spawnpos.x += [0.0, -2.0, 2.0][_spawn_slot]
+		_spawn_slot = (_spawn_slot + 1) % 3
 	var spawnrot = transform.basis.get_rotation_quaternion()*Quaternion(Vector3(0,1,0), deg_to_rad(45))
 	return { "spawnpointtransform":Transform3D(spawnrot, spawnpos) }
 
@@ -83,20 +91,13 @@ func PF_processlocalavatarposition(_delta: float) -> void:
 			visible, mic.last_chunkmax if mic else 0.0))
 
 
-func _process(_delta):
-		# since we cannot animate fading of the mouth sign
-	var v = $HeadCam/MouthSign.scale.z
-	$HeadCam/MouthSign.visible = (v != 0.0)
-	$HeadCam/MouthSign.get_surface_override_material(0).albedo_color.a = v
-
-
 func PF_capturepose() -> Dictionary:
 	return {
 		"playspace": transform, "visible": visible,
 		"head": $HeadCam.transform * $HeadCam/EyeCentre.transform,
 		"left": handl.transform * _LEFT_OFFSET.affine_inverse(),
 		"right": handr.transform * _RIGHT_OFFSET.affine_inverse(),
-		"mouth": $HeadCam/MouthSign.scale.z,
+		"mouth": _mouth,
 	}
 
 
@@ -118,7 +119,11 @@ func PF_applypose(pose: Dictionary) -> void:
 	$HeadCam.transform = pose.head * $HeadCam/EyeCentre.transform.affine_inverse()
 	handl.transform = pose.left * _LEFT_OFFSET
 	handr.transform = pose.right * _RIGHT_OFFSET
-	$HeadCam/MouthSign.scale.z = pose.mouth
+	_mouth = pose.mouth
+	if _mouth_sign:
+		_mouth_sign.scale.z = _mouth
+		_mouth_sign.visible = _mouth != 0.0
+		_mouth_sign.get_surface_override_material(0).albedo_color.a = _mouth
 
 
 func PF_doppelgangerpose(pose: Dictionary, initial_pose: Dictionary) -> Dictionary:

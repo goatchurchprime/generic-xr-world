@@ -3,7 +3,10 @@
 Run these commands from the GenericXRWorld root. This opt-in Linux x86-64
 demo uses the normal installed add-ons, Python 3.11+, Godot 4.8 stable and its Linux
 export template. Set GODOT to the editor executable if it isn't named godot4.
-F5 uses installed models. Standard headset exports fetch reduced Test-Kun.
+This optional rebuild requires `GENERICXR_AVATAR_MASTERS` set to the separate
+archive root containing the original `addons/xr-system/players/assets/test_kun`
+and `avatars/public/talivali` folders. F5, standard exports and the desktop
+Worker client use the reviewed catalogue and require no model sources.
 
 ```sh
 python3 tools/avatar_demo/build.py

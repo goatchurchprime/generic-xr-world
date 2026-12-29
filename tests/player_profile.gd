@@ -31,8 +31,6 @@ func _run() -> void:
 	if args[0] == "override":
 		assert(players._startup_scene == Players._TALIVALI)
 		players._startup_scene = Players._TEST_KUN
-		# An installed catalogue entry exercises cache mounting without HTTP.
-		players._downloads._packs[Players._TEST_KUN] = {"scene": Players._TEST_KUN}
 	root.add_child(main)
 	for i in 10:
 		await process_frame

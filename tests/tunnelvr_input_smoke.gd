@@ -15,6 +15,14 @@ func _run() -> void:
 
 	var origin := main.get_node("XRSystem/XROrigin3D")
 	var local: Node = players.local_player
+	assert(players._downloads._requests.is_empty())
+	var first: Transform3D = local.PF_spawninfo_fornewplayer().spawnpointtransform
+	assert(first == local.PF_spawninfo_fornewplayer().spawnpointtransform)
+	local.add_to_group(&"three_spawn_spots")
+	for offset in [0.0, -2.0, 2.0, 0.0]:
+		var spawn: Transform3D = local.PF_spawninfo_fornewplayer().spawnpointtransform
+		assert(spawn.is_equal_approx(first.translated(Vector3.RIGHT * offset)))
+	local.remove_from_group(&"three_spawn_spots")
 	for side in ["Left", "Right"]:
 		var hand := origin.get_node("XRController3D_" + side.to_lower() + "/" + side + "Hand")
 		var skin: Skeleton3D = local.handlskel if side == "Left" else local.handrskel
@@ -38,6 +46,29 @@ func _run() -> void:
 					push_error("TunnelVR fingers moved with grip")
 					quit(1)
 					return
+
+	# Each speaker owns its indicator. A missing visual must still relay audio amplitude.
+	var sample: Dictionary = local.PF_capturepose()
+	var peers: Array[Node] = []
+	for level in [0.4, 0.8, 0.6]:
+		var peer := (load(players._TUNNEL) as PackedScene).instantiate()
+		if level == 0.6:
+			peer.get_node("HeadCam/MouthSign").name = "Unused"
+		players.add_child(peer)
+		sample.mouth = level
+		var packet: PackedByteArray = local.PF_encodepose(sample, false)
+		assert(packet.size() == 74)
+		peer.PF_applypose(peer.PF_decodepose(packet))
+		assert(is_equal_approx(peer.PF_capturepose().mouth, level))
+		peers.append(peer)
+	for i in 2:
+		var sign := peers[i].get_node("HeadCam/MouthSign") as MeshInstance3D
+		assert(sign.visible and is_equal_approx(sign.get_surface_override_material(0).albedo_color.a, [0.4, 0.8][i]))
+		sample.mouth = 0.0
+		peers[i].PF_applypose(sample)
+		assert(not sign.visible)
+	for peer in peers:
+		peer.free()
 
 	var xr := main.get_node("XRMultiplayerSystem")
 	var panel := main.get_node("XRSystem/ViewportUIPanels")

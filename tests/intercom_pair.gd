@@ -74,8 +74,8 @@ func _run() -> void:
 	else:
 		while session._feeds.is_empty() and Time.get_ticks_msec() < deadline:
 			await process_frame
-		if session._feeds.is_empty() or peer.scene_file_path != session._AVATAR:
-			return _fail("Missing TaliVali camera")
+		if session._feeds.is_empty() or peer.scene_file_path != "res://addons/xr-system/players/three_point_player.tscn":
+			return _fail("Missing TunnelVR camera")
 		await create_timer(0.8).timeout
 		var initial: Transform3D = session._camera.global_transform
 		main.get_node("%Fork").pressed.emit()

@@ -9,7 +9,7 @@ for (const key of ["", "pins.tres", "private/unlisted.pck", "0".repeat(64)+".pck
   assert.equal((await fetch(key, "GET")).status, 404);
 }
 const standard = JSON.parse(readFileSync(new URL("../../desktop_avatars.json", import.meta.url)));
-assert.deepEqual(standard.packs, packs.filter(p => p.name === "Test-Kun"));
+assert.deepEqual(standard.packs, packs);
 const legacy = { sha256: "08a9a8c139bd35b9e347451b704f0857977508dff80b7ccbd321b270f5594e1c" };
 for (const { sha256 } of [...packs, legacy]) {
   const key = sha256 + ".pck";

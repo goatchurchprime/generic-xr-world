@@ -22,7 +22,8 @@ const _PINS := "res://avatars/private/pins.tres"
 var _downloads := preload("res://addons/xr-system/players/avatar_packs.gd").new()
 var _remote_pending := {}
 var _startup_scene := _saved_scene()
-var _waiting_for_test_kun := false
+var _waiting_for_avatar := false
+var _selection := 0
 @onready var _selectable := local_player != null and local_player.name == &"TunnelVR"
 
 
@@ -79,7 +80,7 @@ static func _saved_scene() -> String:
 	match id:
 		"tunnelvr": return ""
 		"test_kun": return _TEST_KUN
-		"talivali": return _TALIVALI if ResourceLoader.exists(_TALIVALI) else ""
+		"talivali": return _TALIVALI
 		_: return _private_scene(id)
 
 
@@ -112,9 +113,14 @@ static func _pin_choice(pin: String) -> Dictionary:
 
 func _switch(choice: Dictionary, pc: Node) -> String:
 	# An explicit choice wins even if the startup transfer finishes later.
-	_waiting_for_test_kun = false
+	_waiting_for_avatar = false
 	var path: String = choice.scene
-	if path.is_empty() or not await _downloads._ensure(path, get_parent()):
+	_selection += 1
+	var selection := _selection
+	var prepared := await _downloads._ensure(path, get_parent()) if not path.is_empty() else null
+	if selection != _selection:
+		return ""
+	if not prepared or not is_instance_valid(pc) or not is_inside_tree():
 		return "Avatar unavailable. Select again to retry."
 	if pc.LocalPlayerFrame.bawaitingspawninfofromserver:
 		return "Joining room. Try again after spawning."
@@ -136,7 +142,12 @@ func _wear(choice: Dictionary, pc: Node, save: bool) -> String:
 		var current_name: String = local_player.playername()
 		if _xr:
 			_xr.begin_stall_section(&"avatar.replace_local")
+		var spaced := local_player.is_in_group(&"three_spawn_spots")
+		var slot: int = local_player._spawn_slot if spaced else 0
 		local_player = pc.replace_local_avatar(path)
+		if spaced:
+			local_player.add_to_group(&"three_spawn_spots")
+			local_player._spawn_slot = slot
 		if _xr:
 			_xr.end_stall_section()
 		move_child(local_player, 0)
@@ -148,10 +159,10 @@ func _wear(choice: Dictionary, pc: Node, save: bool) -> String:
 
 
 func resolve_remote_avatar_scene(path: String) -> String:
-	if path.begins_with("res://") and ResourceLoader.exists(path, "PackedScene"):
+	if path.begins_with("res://") and not _downloads._requests.has(path) and ResourceLoader.exists(path, "PackedScene"):
 		return path
 	# Only local catalogue entries may trigger HTTP. Finish spawning before retry.
-	if path.begins_with(_downloads._PRIVATE_PREFIX):
+	if path.begins_with(_downloads._PRIVATE_PREFIX) and not _downloads._requests.has(path):
 		return _TUNNEL
 	if _downloads._packs.has(path) and not _remote_pending.has(path):
 		_remote_pending[path] = true
@@ -173,19 +184,19 @@ func _fetch_remote(path: String, ticket := "") -> void:
 
 
 func _select_at_startup() -> void:
-	if not _selectable:
-		return
 	if not _downloads._packs.is_empty():
 		if _xr:
 			_xr.begin_stall_section(&"avatar.mount_cache")
 		_downloads._mount_cached()
 		if _xr:
 			_xr.end_stall_section()
-		# A world may already have selected a role-specific avatar before ready.
-		if _startup_scene.is_empty():
-			_startup_scene = _saved_scene()
-	if _startup_scene == _TEST_KUN and not ResourceLoader.exists(_TEST_KUN) and _downloads._packs.has(_TEST_KUN):
-		_waiting_for_test_kun = true
+	# The desktop camera can resolve peers but never wears a profile avatar.
+	if not _selectable:
+		return
+	if _startup_scene.is_empty() and not _downloads._packs.is_empty():
+		_startup_scene = _saved_scene()
+	if _startup_scene in [_TEST_KUN, _TALIVALI] and _downloads._packs.has(_startup_scene) and not ResourceLoader.exists(_startup_scene):
+		_waiting_for_avatar = true
 		_fetch_startup.call_deferred()
 	elif not _startup_scene.is_empty() and ResourceLoader.exists(_startup_scene):
 		_install_startup()
@@ -204,37 +215,42 @@ func _install_startup() -> void:
 
 
 func _fetch_startup() -> void:
-	if not _waiting_for_test_kun:
+	if not _waiting_for_avatar:
 		return
-	var available := await _downloads._ensure(_TEST_KUN, get_parent())
-	if not is_inside_tree() or not _waiting_for_test_kun:
+	var available := await _downloads._ensure(_startup_scene, get_parent())
+	if not is_inside_tree() or not _waiting_for_avatar:
 		return
 	if not available:
-		_waiting_for_test_kun = false
+		_waiting_for_avatar = false
 		return
 	var frame := local_player.get_node_or_null("PlayerFrame")
 	if frame:
 		# A join can finish after HTTP. Preserve the initial spawn pose.
-		while _waiting_for_test_kun and is_instance_valid(frame) and frame.bawaitingspawninfofromserver:
+		while _waiting_for_avatar and is_instance_valid(frame) and frame.bawaitingspawninfofromserver:
 			await get_tree().process_frame
-		if _waiting_for_test_kun and is_instance_valid(frame) and frame.PlayerConnections:
-			_wear(_pin_choice("0001"), frame.PlayerConnections, false)
+		if _waiting_for_avatar and is_instance_valid(frame) and frame.PlayerConnections:
+			var pack: Dictionary = _downloads._packs[_startup_scene]
+			_wear({"scene": pack.scene, "label": pack.name}, frame.PlayerConnections, false)
 	else:
 		# Solo worlds have no PlayerConnections or network frame.
 		_install_startup()
 		_set_local_visibility()
 		local_player.PF_initlocalplayer()
-	_waiting_for_test_kun = false
+	_waiting_for_avatar = false
 
 
 func _set_local_visibility() -> void:
-	var mirror := get_parent().has_node("LocalPoseMirror")
-	# The local head is only visible to the local mirror. Remote scenes keep
+	var mirror := get_parent().has_node("LocalPoseMirror") or get_parent().has_node("XRSystem/XROrigin3D/Screen")
+	# The local head is visible to the mirror or intercom camera. Remote scenes keep
 	# their original visibility and layers.
 	var head := local_player.get_node_or_null("HeadCam") as VisualInstance3D
 	if not head:
-		var mesh := "Head" if local_player.scene_file_path == _TEST_KUN else "HeadMesh"
-		head = local_player.get_node("Model/Armature/GeneralSkeleton/" + mesh)
+		for part in ["Head", "HeadMesh"]:
+			head = local_player.get_node_or_null("Model/Armature/GeneralSkeleton/" + part) as VisualInstance3D
+			if head:
+				break
+	if not head:
+		return
 	if mirror:
 		head.layers = 1 << 19
 		for visual in head.find_children("*", "VisualInstance3D", true, false):

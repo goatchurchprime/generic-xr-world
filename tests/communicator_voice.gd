@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Run with -- VR, then -- Desktop in a second process. The host approaches
-# Test-Kun while the desktop hears the host's three-point avatar.
+# TunnelVR while the desktop hears the host's three-point avatar.
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -52,7 +52,6 @@ func _run() -> void:
 	if host:
 		main.set_script(null)
 		main.get_node("Intercom").desktop_mode = false
-		main.get_node("PlayerAvatars")._startup_scene = "res://addons/xr-system/players/three_point_player.tscn"
 	root.add_child(main)
 	create_timer(23).timeout.connect(func(): push_error("Voice test timeout"); quit(1))
 	var session = main.get_node("Intercom")

@@ -21,8 +21,13 @@ def godot(project, *args):
 
 
 def build(stage):
+    masters = Path(os.environ["GENERICXR_AVATAR_MASTERS"])
+    source = stage.parent / "source"
+    shutil.copytree(masters / ASSET, source / ASSET)
+    (source / "project.godot").write_text("config_version=5\n")
+    godot(source, "--import")
     folder = stage / ASSET
-    shutil.copytree(ROOT / ASSET / "Tex", folder / "Tex")
+    shutil.copytree(masters / ASSET / "Tex", folder / "Tex")
     for path in (folder / "Tex").glob("*.png.import"):
         limit = 1024 if path.name == "Face.png.import" else 512
         path.write_text(path.read_text().replace("process/size_limit=0", f"process/size_limit={limit}"))
@@ -32,13 +37,13 @@ def build(stage):
     godot(stage, "--import")
     # Give the packer the original virtual paths, with the reduced scene at
     # the FBX remap destination. The master FBX never enters the stage.
-    shutil.copy2(ROOT / SCENE, stage / SCENE)
+    shutil.copy2(masters / SCENE, stage / SCENE)
     fbx = ASSET / "Test-Kun-Avatar.fbx"
     mapping = fbx.with_suffix(".fbx.import")
-    shutil.copy2(ROOT / mapping, stage / mapping)
+    shutil.copy2(masters / mapping, stage / mapping)
     target = next(line.split('"')[1] for line in (stage / mapping).read_text().splitlines()
                   if line.startswith('path="res://.godot/imported/'))
-    godot(ROOT, "--script", HERE / "reduce.gd", "--", "res://" + str(fbx),
+    godot(source, "--script", HERE / "reduce.gd", "--", "res://" + str(fbx),
           stage / target.removeprefix("res://"))
     out = stage.parent / "Test-Kun.pck"
     godot(stage, "--script", ROOT / "tools/avatar_demo/pack.gd", "--", "res://" + str(SCENE), out)

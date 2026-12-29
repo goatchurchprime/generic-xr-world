@@ -1,7 +1,6 @@
 extends "res://addons/xr-networking/communicator/camera_session.gd"
 
 const _PORT := 35493
-const _AVATAR := "res://avatars/public/talivali/avatar.tscn"
 @onready var _screen := get_node_or_null("../XRSystem/XROrigin3D/Screen") as MeshInstance3D
 @onready var _camera := get_node_or_null("%Camera") as Camera3D
 var _selected := 0
@@ -18,12 +17,7 @@ func _ready() -> void:
 		for visual in $"../XRSystem/XROrigin3D".find_children("*", "GeometryInstance3D", true, false):
 			if not _screen.is_ancestor_of(visual) and visual != _screen and visual.layers == 1:
 				visual.layers = 2
-		# Only the screen camera sees the local head. The headset excludes layer 20.
-		var skeleton: Node = _pc.LocalPlayer.get_node("Model/Armature/GeneralSkeleton")
-		for part in ["HeadMesh", "HeadDetail", "BoneAttachment3D/NameplateLabel3D"]:
-			var visual := skeleton.get_node_or_null(part) as VisualInstance3D
-			if visual:
-				visual.layers = 1 << 19
+
 	else:
 		_setup_windows()
 		%Connect.pressed.connect(_local_link)
@@ -105,7 +99,7 @@ func _rebuild_picker() -> void:
 			%Feeds.select(%Feeds.item_count - 1)
 
 func _accept_camera(player: Node3D) -> bool:
-	return not _screen and player.scene_file_path == _AVATAR
+	return not _screen and player.scene_file_path != "res://addons/xr-networking/intercom/DesktopPlayer.tscn"
 
 func _process(delta: float) -> void:
 	if _screen:

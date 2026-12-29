@@ -38,9 +38,12 @@ func _mount_verified(pack: Dictionary, path: String) -> bool:
 
 
 func _progress(scene: String) -> String:
-	var request: HTTPRequest = _requests.get(scene)
-	if not request:
+	var job: Dictionary = _requests.get(scene, {})
+	if job.is_empty():
 		return ""
+	if job.phase != "":
+		return "%s %s" % [job.phase, _packs[scene].name]
+	var request: HTTPRequest = job.http
 	return "Downloading %s  %d%%" % [_packs[scene].name, 100.0 * request.get_downloaded_bytes() / _packs[scene].size]
 
 
@@ -69,26 +72,39 @@ func _issue(parent: Node, digest: String) -> String:
 	return ticket
 
 
-func _ensure(scene: String, parent: Node, ticket := "") -> bool:
-	if ResourceLoader.exists(scene):
-		return true
+# The result keeps the threaded load cached through local or remote replacement.
+func _ensure(scene: String, parent: Node, ticket := "") -> PackedScene:
+	var tree := parent.get_tree()
+	# A mounted scene may still be loading. Join that job before testing exists().
 	if _requests.has(scene):
-		# The initiating waiter verifies and mounts synchronously on completion.
-		await _requests[scene].request_completed
-		return ResourceLoader.exists(scene)
+		var pending: Dictionary = _requests[scene]
+		while not pending.done:
+			await tree.process_frame
+		return pending.result
+	if ResourceLoader.exists(scene):
+		return load(scene) as PackedScene
 	if not _packs.has(scene):
-		return false
+		return null
 	var private_pack := scene.begins_with(_PRIVATE_PREFIX)
 	if private_pack and ticket.is_empty():
-		return false
+		return null
 	if DirAccess.make_dir_recursive_absolute(_CACHE) != OK:
-		return false
+		return null
+	var job := {"http": HTTPRequest.new(), "phase": "", "done": false, "result": null}
+	_requests[scene] = job
+	job.result = await _download(scene, parent, ticket, job)
+	job.done = true
+	_requests.erase(scene)
+	return job.result
+
+
+func _download(scene: String, parent: Node, ticket: String, job: Dictionary) -> PackedScene:
+	var tree := parent.get_tree()
 	var pack: Dictionary = _packs[scene]
 	var filename: String = pack.sha256 + ".pck"
 	var path := _CACHE + filename
 	var temp := path + ".%d.part" % OS.get_process_id()
-	var request := HTTPRequest.new()
-	_requests[scene] = request
+	var request: HTTPRequest = job.http
 	parent.add_child(request)
 	request.use_threads = true
 	request.timeout = 180.0
@@ -99,30 +115,37 @@ func _ensure(scene: String, parent: Node, ticket := "") -> bool:
 	var ok := false
 	var url := _server + "/" + filename
 	var headers := PackedStringArray()
-	if private_pack:
+	if scene.begins_with(_PRIVATE_PREFIX):
 		url = _PRIVATE + "/packs/" + str(pack.sha256)
 		headers.append("Authorization: Bearer " + ticket)
 	if request.request(url, headers) == OK:
 		var response: Array = await request.request_completed
 		ok = response[0] == HTTPRequest.RESULT_SUCCESS and response[1] == 200
 	request.queue_free()
-	_requests.erase(scene)
-	# Time only synchronous work after the download has completed.
+	if ok:
+		job.phase = "Verifying"
+		# This worker only reads the completed file. Consume its result after
+		# joining, with all resource, cache and scene changes on the main thread.
+		var digest := [""]
+		var task := WorkerThreadPool.add_task(func(): digest[0] = FileAccess.get_sha256(temp))
+		while not WorkerThreadPool.is_task_completed(task):
+			await tree.process_frame
+		ok = WorkerThreadPool.wait_for_task_completion(task) == OK and digest[0] == pack.sha256
+	if not ok or not is_instance_valid(parent) or not parent.is_inside_tree() or DirAccess.rename_absolute(temp, path) != OK:
+		DirAccess.remove_absolute(temp)
+		return null
 	var xr := parent.get_node_or_null("XRSystem")
 	if xr and not (xr.has_method(&"begin_stall_section") and xr.has_method(&"end_stall_section")):
 		xr = null
-	if xr:
-		xr.begin_stall_section(&"avatar.verify")
-	# Never replace a cache entry with an incomplete or untrusted response.
-	ok = ok and FileAccess.get_sha256(temp) == pack.sha256 and DirAccess.rename_absolute(temp, path) == OK
-	if xr:
-		xr.end_stall_section()
-	if not ok:
-		DirAccess.remove_absolute(temp)
-		return false
 	if xr:
 		xr.begin_stall_section(&"avatar.mount")
 	var mounted := _mount_verified(pack, path)
 	if xr:
 		xr.end_stall_section()
-	return mounted
+	if not mounted or ResourceLoader.load_threaded_request(scene, "PackedScene") != OK:
+		return null
+	job.phase = "Loading"
+	while ResourceLoader.load_threaded_get_status(scene) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await tree.process_frame
+	# Drain failed loads too. get() only blocks while the request is in progress.
+	return ResourceLoader.load_threaded_get(scene) as PackedScene

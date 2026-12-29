@@ -22,7 +22,7 @@ def _stage(stage, out, cloud=False):
         subprocess.run([GODOT, "--headless", "--xr-mode", "off", "--path", stage, *args],
                        check=True)
 
-    for name in ["World", "addons", "avatars/public"]:
+    for name in ["World", "addons", "credits"]:
         shutil.copytree(ROOT / name, stage / name)
     for name in ["MainNetworking.tscn", "openxr_action_map.tres"]:
         shutil.copy2(ROOT / name, stage)
@@ -31,6 +31,10 @@ def _stage(stage, out, cloud=False):
         "textures/vram_compression/import_etc2_astc=false")
     lines = project.splitlines()
     if not cloud:
+        masters = Path(os.environ["GENERICXR_AVATAR_MASTERS"])
+        for scene in AVATARS.values():
+            folder = Path(scene).parent
+            shutil.copytree(masters / folder, stage / folder)
         lines = ['run/main_scene="res://boot.tscn"' if line.startswith("run/main_scene=")
                  else 'config/name="GenericXR Avatar Demo"' if line.startswith("config/name=")
                  else line for line in lines]
@@ -43,7 +47,7 @@ name="Demo"
 platform="Linux"
 export_filter="all_resources"
 exclude_filter="{excludes}"
-include_filter="{'desktop_avatars.json' if cloud else 'packs.json'}"
+include_filter="credits/*.md,credits/*.txt,{'desktop_avatars.json' if cloud else 'packs.json'}"
 
 [preset.0.options]
 binary_format/architecture="x86_64"

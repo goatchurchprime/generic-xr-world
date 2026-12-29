@@ -4,18 +4,22 @@ The Linux x86-64 download build opens MainNetworking with TunnelVR included.
 Select a public avatar on the network panel to download and wear it. Selecting
 the same button retries a failed download. Joining requires no downloads.
 A remote player appears as TunnelVR while a missing public pack downloads.
-Once verified, the pack is mounted and the networking addon retries each
-player still waiting for that scene with their latest pose. A failed download
+A worker verifies the completed file before the main thread renames and
+mounts it. Godot loads the scene in the background. A mounted file alone
+does not make the avatar ready. The networking addon retries each waiting
+player with their latest pose once the prepared scene is available. A failed download
 or unavailable private avatar leaves TunnelVR in place. Switching away or
 disconnecting cancels the replacement. The download can still fill the cache.
-Simultaneous requests for one avatar share a single transfer.
+Simultaneous requests for one avatar share the download, verification and
+scene load. Already-cached startup still verifies and mounts synchronously
+so saved avatars remain available when the world starts.
 
 The build shares the normal Generic XR World profile. It verifies cached packs
 against the embedded SHA-256 catalogue on launch and uses TunnelVR if the saved
-pack is missing or corrupt. Saved Test-Kun and a world-selected Test-Kun
-download automatically in the background. An explicit selection wins over
+pack is missing or corrupt. Both public avatars load in the background when requested by a profile
+or explicitly selected by a world. An explicit selection wins over
 a pending startup request. This automatic replacement leaves the profile
-unchanged. On failure, select Test-Kun again to retry. Cache files live
+unchanged. On failure, select the avatar again to retry. Cache files live
 in `user://avatar_packs/`. Close the game before clearing that directory.
 Packages stay mounted for the process lifetime. There is no automatic eviction.
 
@@ -34,7 +38,7 @@ python3 tools/avatar_worker/test.py
 
 The test runs two headless players on loopback ENet. It delays the Worker
 response to check movement, a switch during download, rejection of corrupt
-content and shared requests. A second connection uses the cached pack.
+content, disconnects and shared requests for both models. A second connection uses the cached pack.
 
 For the deployed build use `https://genericxr-avatars.julian-586.workers.dev`
 in place of the loopback URL and
@@ -46,7 +50,11 @@ in the editor, run `tests/avatar_join.gd` in two isolated profiles with
 
 ## Reduced Test-Kun
 
-After importing the project in Godot 4.8, run
+Only pack maintainers need the separate archive. Set `GENERICXR_AVATAR_MASTERS`
+to its root, keeping both original source paths as described in the
+[local demo](../avatar_demo/README.md). The archive's `packs/` contains the
+reviewed bytes for the local fixture. Standard builds need only the catalogue
+and files in `credits/`. With Godot 4.8 run
 `python3 tools/avatar_worker/build_test_kun.py` from the project root.
 The script stages the textures separately, keeps the face colour map at 1024
 and caps the rest at 512. The PCK contains both S3TC and ETC2 variants.
@@ -59,7 +67,7 @@ catalogue entry in `exports/avatar_demo/test_kun.json`. Review and publish
 the exact file before updating `packs.json` and each consumer's
 `desktop_avatars.json`. The builder does not deploy anything. Rebuilds can
 produce new hashes. The Frame and Quest presets exclude
-`addons/xr-system/players/assets/test_kun/*` while keeping the shared scripts.
+both public model folders while keeping the shared scripts.
 
 Use `test_kun.gd` with the same isolated launch setup as `test.py`, outside
 the checkout. Run `select` followed by `cached` in one profile. Run `saved`,

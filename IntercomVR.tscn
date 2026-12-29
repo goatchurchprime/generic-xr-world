@@ -4,8 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://d354utuwhx0bo" path="res://addons/xr-networking/xr_multiplayer_system.tscn" id="2_network"]
 [ext_resource type="PackedScene" uid="uid://bfb0i6rif4hr7" path="res://World/WorldFrame.tscn" id="3_world"]
 [ext_resource type="Script" path="res://intercom/session.gd" id="session"]
-[ext_resource type="Script" path="res://addons/xr-system/players/xr_player_avatars.gd" id="players"]
-[ext_resource type="PackedScene" path="res://avatars/public/talivali/avatar.tscn" id="avali"]
+[ext_resource type="PackedScene" path="res://addons/xr-system/players/xr_player_avatars.tscn" id="players"]
 [ext_resource type="PackedScene" path="res://addons/xr-networking/intercom/Screen.tscn" id="screen"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_iswro"]
@@ -31,10 +30,7 @@ shape = SubResource("BoxShape3D_blu4r")
 
 [node name="Screen" parent="XRSystem/XROrigin3D" instance=ExtResource("screen")]
 
-[node name="PlayerAvatars" type="Node3D" parent="."]
-script = ExtResource("players")
-
-[node name="TaliVali" parent="PlayerAvatars" instance=ExtResource("avali")]
+[node name="PlayerAvatars" parent="." instance=ExtResource("players")]
 
 [node name="XRMultiplayerSystem" parent="." unique_id=1915959476 instance=ExtResource("2_network")]
 

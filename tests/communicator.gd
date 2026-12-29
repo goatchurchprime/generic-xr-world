@@ -24,10 +24,8 @@ func _run() -> void:
 	var main := (load("res://intercom/PairedDesktop.tscn") as PackedScene).instantiate()
 	if host:
 		main.add_to_group("communicator_host")
-		# Use the pair host's startup scene choice without launching a third process.
 		main.set_script(null)
 		main.get_node("Intercom").desktop_mode = false
-		main.get_node("PlayerAvatars")._startup_scene = "res://avatars/public/talivali/avatar.tscn"
 	root.add_child(main)
 	var session := main.get_node("Intercom")
 	var pc: Node = session._pc
@@ -47,10 +45,10 @@ func _run() -> void:
 		await create_timer(1.0).timeout
 	assert(share.button_pressed == host)
 	if host:
-		assert(avatar.scene_file_path.ends_with("talivali/avatar.tscn"))
+		assert(avatar.scene_file_path.ends_with("three_point_player.tscn"))
 		assert(session._tiles[avatar].get_node("Picture").visible)
 		var peer: Node3D = pc.RemotePlayers[0]
-		assert(peer.scene_file_path.ends_with("test_kun_avatar.tscn") and peer.visible)
+		assert(peer.scene_file_path.ends_with("three_point_player.tscn") and peer.visible)
 		var tile: Button = session._tiles[peer]
 		assert(not tile.get_node("Picture").visible)
 		var start := peer.position
@@ -119,10 +117,10 @@ func _run() -> void:
 		print("PASS remote heartbeat while hidden, promotion, camera expiry")
 		while peer.position.distance_to(start) < 0.6:
 			await process_frame
-		print("PASS VR sees Test-Kun moving ", start, " to ", peer.position)
+		print("PASS VR sees TunnelVR moving ", start, " to ", peer.position)
 		await create_timer(1.5).timeout
 	else:
-		assert(avatar.scene_file_path.ends_with("test_kun_avatar.tscn"))
+		assert(avatar.scene_file_path.ends_with("three_point_player.tscn"))
 		assert(session.get_node("Maximized").texture == tablet.get_node("Display").material_override.albedo_texture)
 		assert(plan.render_target_update_mode != SubViewport.UPDATE_DISABLED)
 		assert(session._tiles.is_empty())

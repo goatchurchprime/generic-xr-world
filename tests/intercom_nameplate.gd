@@ -18,7 +18,7 @@ func _run() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color.TRANSPARENT
 	camera.environment = environment
-	var avatar := (load("res://avatars/public/talivali/avatar.tscn") as PackedScene).instantiate()
+	var avatar := (load("res://addons/xr-system/players/three_point_player.tscn") as PackedScene).instantiate()
 	main.get_node("PlayerAvatars").add_child(avatar)
 	var label := avatar.find_child("NameplateLabel3D", true, false) as Label3D
 	assert(label.font is FontFile and label.font.generate_mipmaps)
@@ -36,7 +36,7 @@ func _run() -> void:
 		label.offset.y = 96.0 if player_name == "Alexandra" else 36.0
 		var reference := Vector2i.ZERO
 		for factor in [1.0, 0.65, 1.35]:
-			avatar.get_node("Model").scale = Vector3.ONE * factor
+			avatar.get_node("HeadCam").scale = Vector3.ONE * factor
 			for distance in [30, 10, 1, 0.5]:
 				for i in 2:
 					await process_frame

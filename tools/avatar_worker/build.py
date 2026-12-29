@@ -26,7 +26,7 @@ def build(server):
         for pack in packs:
             scene = demo.AVATARS[pack["name"]]
             assert pack["scene"] == "res://" + scene
-            shutil.copyfile(stage / Path(scene).parent / "README.md", client / (pack["name"] + ".md"))
+            shutil.copyfile(stage / "credits" / (pack["name"] + ".md"), client / (pack["name"] + ".md"))
         catalogue = dict(server=server, packs=packs)
         (stage / "desktop_avatars.json").write_text(json.dumps(catalogue))
         godot("--export-debug", "Demo", client / "GenericXR")

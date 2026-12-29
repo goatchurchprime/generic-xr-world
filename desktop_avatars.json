@@ -47,6 +47,15 @@
         "uid://u32h1hoe5llu": "res://addons/xr-system/players/assets/test_kun/Tex/Glasses.tres",
         "uid://xheqgvyibr6g": "res://addons/xr-system/players/assets/test_kun/Tex/EyeIris.tres"
       }
+    },
+    {
+      "name": "TaliVali",
+      "scene": "res://avatars/public/talivali/avatar.tscn",
+      "sha256": "35c434b5fb98d2af6e0e48848a421aaafcf1157f336c59f2b63e709f201f5de1",
+      "size": 1970952,
+      "uids": {
+        "uid://dkeodphjxc6rd": "res://avatars/public/talivali/model.glb"
+      }
     }
   ]
 }

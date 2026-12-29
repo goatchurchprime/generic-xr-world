@@ -46,11 +46,12 @@ The pinned RenIK addon supplies the calculation skeleton and solver. Both
 On the easy networking panel, enter a display name and press **Save name**.
 Use **ABC** for the controller keyboard. Other players see the change immediately.
 Choose TunnelVR, Test-Kun or TaliVali by button or PIN to switch while playing.
-The [download builds](tools/avatar_worker/README.md) fetch Test-Kun on selection,
-on startup if previously selected, or when another player wears it. You can
-join with an empty cache. TunnelVR stands in until the pack is ready.
-Editor runs retain the master. The Frame and Quest presets bundle TaliVali,
-while the desktop download build fetches it on demand.
+TunnelVR is the only bundled wearable avatar. Editor and export builds use the
+[reviewed catalogue](desktop_avatars.json) to fetch either public model on
+selection, when restoring a saved choice or when a peer wears it. New users
+can join offline or online without fetching a model. TunnelVR stands in during
+downloads. Choose another avatar at any time to cancel the pending switch.
+See [pack and cache details](tools/avatar_worker/README.md).
 Both settings are saved locally for this app.
 
 The [private WebRTC test](tools/avatar_worker/README.md#private-webrtc-test)
@@ -95,7 +96,8 @@ with earlier pose recordings, including the previous packed format.
 A peer without the selected model sees TunnelVR with static hands driven by
 the two controller transforms. The remote camera drives the head.
 
-The RenIK tests use Test-Kun when TunnelVR is selected, without saving a new preference.
+For optional full-body tests, first select each model once in the test profile
+or seed its cache as described in the player guide. The RenIK tests use Test-Kun when TunnelVR is selected, without saving a new preference.
 Run the walking checks at 60 Hz. Both move the XR origin and check that the
 player root follows, each foot lifts and the skin follows the solved joints.
 
@@ -201,5 +203,5 @@ required by those dependencies.
 
 [TaliVali by Mero and Talii](https://featherpile.awawi.nexus/talivali/) is
 licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The [adaptation notes](avatars/public/talivali/README.md) cover the
+The [adaptation notes](credits/TaliVali.md) cover the
 reworked skeleton, mesh split, visemes, texture atlas and redistribution credits.

@@ -88,24 +88,31 @@ def setup(profile):
     return profile
 
 
-with tempfile.TemporaryDirectory(dir=OUT) as tmp:
-    profile = setup(Path(tmp))
-    if "--live" in sys.argv:
-        run(profile, "online")
-    else:
-        with fixture(True):
-            run(profile, "reject")
-        with fixture(False):
+for avatar in ("Test-Kun", "TaliVali"):
+    os.environ["GENERICXR_TEST_AVATAR"] = avatar
+    print("Testing", avatar, flush=True)
+    with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+        profile = setup(Path(tmp))
+        if "--live" in sys.argv:
             run(profile, "online")
-    run(profile, "offline")
+        else:
+            with fixture(True):
+                run(profile, "reject")
+            with fixture(False):
+                run(profile, "online")
+        run(profile, "offline")
 
-    if "--live" in sys.argv:
-        guest = setup(profile / "live")
-        pair(profile, guest, "live")
-    else:
-        for mode in ("reject", "switch", "shared"):
-            guest = setup(profile / mode)
-            with fixture(mode == "reject", delay=True) as server:
-                pair(profile, guest, mode)
-            assert len(server.stdout.readlines()) == 1
-    pair(profile, guest, "cached")
+        if "--live" in sys.argv:
+            guest = setup(profile / "live")
+            pair(profile, guest, "live")
+        else:
+            run(setup(profile / "unavailable"), "unavailable")
+            with fixture(False):
+                for mode in ("saved", "cancel", "supersede"):
+                    run(setup(profile / mode), mode)
+            for mode in ("reject", "switch", "disconnect", "shared"):
+                guest = setup(profile / mode)
+                with fixture(mode == "reject", delay=True) as server:
+                    pair(profile, guest, mode)
+                assert len(server.stdout.readlines()) == 1
+        pair(profile, guest, "cached")

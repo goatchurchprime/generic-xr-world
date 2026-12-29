@@ -28,6 +28,9 @@ const _FINGERS := {
 var _spawn_slot := 0
 var _aa_mesh: MeshInstance3D
 var _aa_index := -1
+var _jaw := -1
+# Protocol 1 reserves the extra byte only for the original TaliVali scene.
+@onready var _wire_aa := scene_file_path == _Version._TALIVALI
 var _finger_links: Array[Dictionary] = [{}, {}]
 var _sized_bones: Dictionary = {}
 var _configuration_changed := true
@@ -52,11 +55,20 @@ var _rotations: _Rotations
 @onready var _hips := _skeleton.find_bone("Hips")
 
 
+func _find_speech_target() -> void:
+	_jaw = _skeleton.find_bone("jaw")
+	if _jaw >= 0:
+		return
+	for mesh: MeshInstance3D in _skeleton.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh:
+			_aa_index = mesh.find_blend_shape_by_name(&"aa")
+			if _aa_index >= 0:
+				_aa_mesh = mesh
+				return
+
+
 func _ready() -> void:
-	if scene_file_path == "res://avatars/public/talivali/avatar.tscn":
-		_aa_mesh = _skeleton.get_node("HeadMesh")
-		_aa_index = _aa_mesh.find_blend_shape_by_name(&"aa")
-		assert(_aa_index >= 0)
+	_find_speech_target()
 	_nameplate.text = playername()
 	# Profile order is independent of imported bone indices. Springs stay local.
 	var profile := SkeletonProfileHumanoid.new()
@@ -236,10 +248,8 @@ func PF_processlocalavatarposition(delta: float) -> void:
 	_apply_fingers(_inputs._hands[0], _finger_links[0])
 	_apply_fingers(_inputs._hands[1], _finger_links[1])
 
-	if twovoipmic:
-		var jaw := _skeleton.find_bone("jaw")
-		if jaw >= 0:
-			_skeleton.set_bone_pose_rotation(jaw, Quaternion.from_euler(Vector3(min(twovoipmic.last_chunkmax*2.0, deg_to_rad(30)), 0.0, 0.0)))
+	if twovoipmic and _jaw >= 0:
+		_skeleton.set_bone_pose_rotation(_jaw, Quaternion.from_euler(Vector3(min(twovoipmic.last_chunkmax*2.0, deg_to_rad(30)), 0.0, 0.0)))
 
 
 func _apply_fingers(hand: XRHandTracker, links: Dictionary) -> void:
@@ -336,8 +346,8 @@ func PF_capturepose() -> Dictionary:
 	pose.visible = visible
 	pose.hips = _skeleton.get_bone_pose_position(_hips)
 	pose.rotations = _rotations._capture()
-	if _aa_mesh:
-		pose.aa = _aa_mesh.get_blend_shape_value(_aa_index)
+	if _wire_aa:
+		pose.aa = _aa_mesh.get_blend_shape_value(_aa_index) if _aa_mesh else 0.0
 	return pose
 
 
@@ -347,17 +357,17 @@ const _BONES_OFFSET := _HIPS_OFFSET + _Rotations._VECTOR_BYTES
 
 
 func PF_encodepose(pose: Dictionary, _force_keyframe := false) -> PackedByteArray:
-	var size := _Rotations._VECTOR_BYTES + _rotations._byte_count() + int(_aa_mesh != null)
+	var size := _Rotations._VECTOR_BYTES + _rotations._byte_count() + int(_wire_aa)
 	var packet := _Rotations._encode_core(pose, size)
 	_Rotations._write_vector(packet, _HIPS_OFFSET, pose.hips)
 	_Rotations._pack(packet, _BONES_OFFSET, pose.rotations)
-	if _aa_mesh:
+	if _wire_aa:
 		packet[-1] = roundi(clampf(pose.aa, 0.0, 1.0) * 255.0)
 	return packet
 
 
 func PF_decodepose(packet: Variant) -> Variant:
-	if not packet is PackedByteArray or packet.size() != _BONES_OFFSET + _rotations._byte_count() + int(_aa_mesh != null):
+	if not packet is PackedByteArray or packet.size() != _BONES_OFFSET + _rotations._byte_count() + int(_wire_aa):
 		return null
 	var pose: Variant = _Rotations._decode_core(packet)
 	if pose == null:
@@ -366,7 +376,7 @@ func PF_decodepose(packet: Variant) -> Variant:
 	pose.rotations = _rotations._unpack(packet, _BONES_OFFSET)
 	if not pose.hips.is_finite() or pose.rotations == null:
 		return null
-	if _aa_mesh:
+	if _wire_aa:
 		pose.aa = packet[-1] / 255.0
 	return pose
 
@@ -375,7 +385,7 @@ func PF_interpolatepose(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var pose := _Rotations._interpolate_core(a, b, t)
 	pose.hips = a.hips.lerp(b.hips, t)
 	pose.rotations = _Rotations._interpolate(a.rotations, b.rotations, t)
-	if _aa_mesh:
+	if _wire_aa:
 		pose.aa = lerpf(a.aa, b.aa, t)
 	return pose
 
@@ -387,7 +397,7 @@ func PF_applypose(pose: Dictionary) -> void:
 	_skeleton.set_bone_pose_position(_hips, pose.hips)
 	_rotations._apply(pose.rotations)
 	if _aa_mesh:
-		_aa_mesh.set_blend_shape_value(_aa_index, pose.aa)
+		_aa_mesh.set_blend_shape_value(_aa_index, pose.aa if _wire_aa else clampf(pose.mouth * 2.0, 0.0, 1.0))
 
 
 func PF_doppelgangerpose(pose: Dictionary, initial_pose: Dictionary) -> Dictionary:

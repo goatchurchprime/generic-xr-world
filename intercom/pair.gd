@@ -2,7 +2,6 @@ extends Node3D
 
 func _enter_tree() -> void:
 	$Intercom.desktop_mode = false
-	$PlayerAvatars._startup_scene = $PlayerAvatars._TALIVALI
 
 func _ready() -> void:
 	$XRMultiplayerSystem/GoodUI/Control/VBoxTop/HBox/WebRTCConnect.disabled = true

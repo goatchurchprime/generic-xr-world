@@ -10,6 +10,6 @@ func _set_seat(seat: int) -> void:
 	var player: Node = _pc.LocalPlayer
 	if seat == 1:
 		player.add_to_group(&"three_spawn_spots")
-	player.set_meta(&"avatar_name", "P%d · %s" % [seat, player.playername()])
+	preload("res://addons/xr-system/players/xr_player_avatars.gd")._apply_name(player, "P%d · %s" % [seat, player.playername()])
 	%ShareCamera.button_pressed = seat in [1, 3]
 	_open(&"Call")

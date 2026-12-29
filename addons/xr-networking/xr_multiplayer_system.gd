@@ -58,9 +58,9 @@ func _setup_profile(players: Node) -> void:
 	choices.get_node("TunnelVR").pressed.connect(_on_pin_changed.bind("0000"))
 	choices.get_node("TestKun").pressed.connect(_on_pin_changed.bind("0001"))
 	choices.get_node("TaliVali").pressed.connect(_on_pin_changed.bind("0002"))
-	_show_startup = players._startup_scene == _Players._TEST_KUN and not ResourceLoader.exists(_Players._TEST_KUN)
-	match players._startup_scene:
-		"": _status.text = "Avatar • TunnelVR"
+	_show_startup = players._waiting_for_avatar
+	match players.local_player.scene_file_path:
+		_Players._TUNNEL: _status.text = "Avatar • TunnelVR"
 		_Players._TEST_KUN: _status.text = "Avatar • Test-Kun"
 		_Players._TALIVALI: _status.text = "Avatar • TaliVali"
 		_: _status.text = "Private avatar"
@@ -113,8 +113,6 @@ func _on_pin_changed(code: String) -> void:
 	if code.length() != 4 or not _players:
 		return
 	_pin.clear()
-	if _busy:
-		return
 	var choice := _Players._pin_choice(code)
 	if choice.is_empty():
 		_status.text = "Unknown PIN"
@@ -122,7 +120,10 @@ func _on_pin_changed(code: String) -> void:
 	_show_startup = false
 	_local_scene = choice.scene
 	_busy = true
-	_status.text = await _players._switch(choice, NetworkGateway.PlayerConnections)
+	var result := await _players._switch(choice, NetworkGateway.PlayerConnections)
+	if result.is_empty():
+		return
+	_status.text = result
 	_busy = false
 
 
@@ -264,14 +265,14 @@ func _peer_view(player: Node) -> String:
 
 func _process(_delta: float) -> void:
 	if _show_startup:
-		var progress := _players._downloads._progress(_Players._TEST_KUN)
+		var progress := _players._downloads._progress(_players._startup_scene)
 		if not progress.is_empty():
 			_status.text = progress
-		elif _players.local_player.scene_file_path == _Players._TEST_KUN:
-			_status.text = "Avatar • Test-Kun"
+		elif _players.local_player.scene_file_path == _players._startup_scene:
+			_status.text = "Avatar • " + str(_players._downloads._packs[_players._startup_scene].name)
 			_show_startup = false
-		elif not _players._waiting_for_test_kun:
-			_status.text = "TunnelVR • Select Test-Kun to retry"
+		elif not _players._waiting_for_avatar:
+			_status.text = "TunnelVR • Select %s to retry" % _players._downloads._packs[_players._startup_scene].name
 			_show_startup = false
 	if _busy:
 		var progress := _players._downloads._progress(_local_scene)

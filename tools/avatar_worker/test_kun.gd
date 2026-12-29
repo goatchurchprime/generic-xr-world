@@ -26,14 +26,32 @@ func _run() -> void:
 	var pc: Node = xr.NetworkGateway.PlayerConnections
 	if mode != "cached":
 		assert(pc.LocalPlayer.scene_file_path == players._TUNNEL)
+	var last := Time.get_ticks_usec()
+	var worst := 0
+	var phases := {}
 	if mode == "select":
 		xr._panel.get_node("Avatars/TestKun").pressed.emit()
 	elif mode == "cancel":
 		while players._downloads._requests.is_empty():
 			await process_frame
 		xr._panel.get_node("Avatars/TunnelVR").pressed.emit()
-	while players._waiting_for_test_kun or xr._busy or not players._downloads._requests.is_empty():
+	while players._waiting_for_avatar or xr._busy or not players._downloads._requests.is_empty():
+		var status: String = players._downloads._progress(players._TEST_KUN)
+		if status.begins_with("Verifying"):
+			assert(not ResourceLoader.exists(players._TEST_KUN))
+			phases["verify"] = true
+		if status.begins_with("Loading"):
+			# The pack is mounted but a new peer must still get the fallback.
+			assert(ResourceLoader.exists(players._TEST_KUN))
+			assert(players.resolve_remote_avatar_scene(players._TEST_KUN) == players._TUNNEL)
+			phases["load"] = true
 		await process_frame
+		var now := Time.get_ticks_usec()
+		worst = maxi(worst, now - last)
+		last = now
+	if mode == "select":
+		assert(phases.has("verify") and phases.has("load"))
+		print("Test-Kun longest frame during selection (ms) ", worst / 1000.0)
 	for i in 12:
 		await process_frame
 	if mode in ["cancel", "offline"]:

@@ -5,11 +5,11 @@
 `PF_processlocalavatarposition(delta)` once per frame. Networking delegates
 that call to `PlayerFrameLocal` before sampling a complete pose.
 
-- [Test-Kun](assets/test_kun/README.md) is a full-body option. Its local solver
+- [Test-Kun](../../../credits/Test-Kun.md) is a full-body option. Its local solver
   follows head and hand targets and generates foot placement. RenIK solves
   in world space. The hips carry the result relative to the playspace. Finger offsets are sent
   through the existing avatar configuration.
-- [TaliVali](../../../avatars/public/talivali/README.md) uses the same RenIK player with an extra hock on each leg.
+- [TaliVali](../../../credits/TaliVali.md) uses the same RenIK player with an extra hock on each leg.
 - `three_point_player.tscn` is the default TunnelVR avatar and follows the head camera and two controllers with static fingers.
 
 Each full-body scene has a plain Node3D root, an editable imported Model child
@@ -61,6 +61,12 @@ change or returns null. A full read with `false` leaves changes pending for
 other peers. Use matching addon and avatar versions on both peers. Older
 animation-track peers and recordings are incompatible with pose playback.
 
+The following full-body tests require optional packs. In each isolated test
+profile, select both avatars once or copy the two reviewed hash-named PCKs
+into `user://avatar_packs/`. The default `tests/tunnelvr_input_smoke.gd`
+needs neither. The visible static hands follow controller transforms even
+when the tracking layer separately detects unobstructed hand joints.
+
 To test a late join, run Godot twice from the project directory with
 `--headless --xr-mode off --audio-driver Dummy --max-fps 60 --script res://tests/avatar_join.gd`.
 Append `-- host 34001` to the first command and `-- join 34001` to the second
@@ -83,7 +89,7 @@ In the networking scene, type a name of up to 32 characters and press
 to switch case. A saved name applies immediately to the nameplate and
 existing network configuration. Empty names are rejected.
 
-Choose **TunnelVR**, **Test-Kun** or **TaliVali** to switch immediately
+Choose **TunnelVR**, **Test-Kun** or **TaliVali** to switch after loading
 and save the selection for the next launch. Only available choices appear. The keypad still accepts
 `0000`, `0001` or `0002` respectively and any installed private PIN.
 An unknown PIN leaves the previous choice intact. Fixed-role scenes keep
@@ -101,7 +107,9 @@ To check legacy settings and relaunch on Linux, run from the project root.
 ```sh
 export XDG_DATA_HOME="$(mktemp -d)"
 export GENERICXR_TEST_PROFILE="$XDG_DATA_HOME/godot/app_userdata/Generic XR World"
-for step in save reload; do
+mkdir -p "$GENERICXR_TEST_PROFILE/avatar_packs"
+cp "$GENERICXR_AVATAR_MASTERS"/packs/*.pck "$GENERICXR_TEST_PROFILE/avatar_packs/"
+for step in save reload override; do
     godot4 --headless --xr-mode off --audio-driver Dummy --script res://tests/player_profile.gd -- "$step" || break
 done
 ```

@@ -1,7 +1,7 @@
 # GenericXR intercom experiment
 
 Open **IntercomPair.tscn** and press **F6** once. Leave Godot set to run
-one instance. The editor runs the VR host with TaliVali. The scene starts
+one instance. The VR host and desktop use TunnelVR unless a profile selects another avatar. The scene starts
 a separate desktop Godot process with XR disabled and automatically joins
 the host on 127.0.0.1, UDP 35493. No H or Join click is needed. The editor
 debugger controls the host. F8 stops it and the paired desktop exits when
@@ -12,8 +12,8 @@ it detects the host has gone. F5 still runs the regular project.
 Run **IntercomFour.tscn** with **F6** and one editor instance. Close the
 pair first because the launchers use the same loopback port. All four
 players open Call. P1 is the VR host and P2–P4 are desktop windows.
-P1 and P3 use TaliVali with cameras on. P2 and P4 use Test-Kun with
-cameras off. Seat names and startup choices apply only to this run.
+P1 and P3 start with cameras on. P2 and P4 start with cameras off.
+Seat names apply only to this run. No seat requires a model download.
 The host assigns three starting positions in join order, 2 m either side
 of the usual first spot. The sequence repeats after three joins and does
 not track vacated positions. F8 stops the host and closes the desktops.
@@ -21,7 +21,7 @@ not track vacated positions. F8 stops the host and closes the desktops.
 ## Shared first-person communicator
 
 For a solo session run **intercom/PairedDesktop.tscn** with F6. It opens
-offline. In solo and pair modes the desktop starts as Test-Kun. The player stays
+offline. The player stays
 in the world while the communicator fills the window. Press **Esc** in
 the VR simulator to release its mouse before switching windows.
 
@@ -115,7 +115,7 @@ IntercomDesktop.tscn.
 
 No public broker or automatic microphone activation is involved. These
 scenes require each other. They leave the selected avatar and F5 unchanged.
-The public TaliVali model and the desktop head use the regular player scene
+The selected VR avatar and the desktop head use the regular player scene
 and pose transport. The desktop pose carries a transform and flying flag.
 During Follow the VR host positions the hidden desktop voice source at its
 local intercom camera each frame. This assumes one VR intercom. During flight
