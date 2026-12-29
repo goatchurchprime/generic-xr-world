@@ -139,6 +139,28 @@ text = "ABC"
 layout_mode = 2
 text = "Save name"
 
+[node name="Unlock" type="HBoxContainer" parent="GoodUI/Control/VBoxTop"]
+visible = false
+layout_mode = 2
+
+[node name="Code" type="LineEdit" parent="GoodUI/Control/VBoxTop/Unlock"]
+custom_minimum_size = Vector2(200, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "16-character code"
+secret = true
+max_length = 16
+clear_button_enabled = true
+context_menu_enabled = false
+
+[node name="Submit" type="Button" parent="GoodUI/Control/VBoxTop/Unlock"]
+layout_mode = 2
+text = "Unlock"
+
+[node name="Cancel" type="Button" parent="GoodUI/Control/VBoxTop/Unlock"]
+layout_mode = 2
+text = "Cancel"
+
 [node name="Keyboard" type="GridContainer" parent="GoodUI/Control/VBoxTop"]
 visible = false
 layout_mode = 2
@@ -162,6 +184,11 @@ text = "Test-Kun"
 layout_mode = 2
 size_flags_horizontal = 3
 text = "TaliVali"
+
+[node name="Unlock" type="Button" parent="GoodUI/Control/VBoxTop/Avatars"]
+visible = false
+layout_mode = 2
+text = "Unlock…"
 
 [node name="AvatarPIN" type="HBoxContainer" parent="GoodUI/Control/VBoxTop"]
 layout_mode = 2

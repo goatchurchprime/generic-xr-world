@@ -29,23 +29,34 @@ func _run() -> void:
 		var mesh: Node3D = skin.get_parent().get_parent()
 		var controller: Node3D = hand.get_parent()
 		var offset := Vector3(-0.01 if side == "Left" else 0.01, 0, 0.05)
-		var fingers := []
-		for bone in skin.get_bone_count():
-			fingers.append(skin.get_bone_pose(bone))
+		var index := 0 if side == "Left" else 1
+		var sample_hand: XRHandTracker = players.body_pipeline._tracking._hands[index]
+		var tip := skin.find_bone("Index_Tip_" + side.left(1))
+		var open_tip := Vector3.ZERO
 		for amount in [0.0, 1.0]:
 			hand.force_grip_trigger(amount, amount)
 			controller.position.x += 0.03
-			await process_frame
-			await process_frame
-			if not mesh.global_transform.is_equal_approx(controller.global_transform.translated_local(offset)):
-				push_error("Static hand did not follow " + side + " controller")
-				quit(1)
-				return
-			for bone in skin.get_bone_count():
-				if not skin.get_bone_pose(bone).is_equal_approx(fingers[bone]):
-					push_error("TunnelVR fingers moved with grip")
-					quit(1)
-					return
+			for frame in 12:
+				await process_frame
+			assert(mesh.global_transform.is_equal_approx(controller.global_transform.translated_local(offset)))
+			assert(local.PF_capturepose()[side.to_lower()].is_equal_approx(controller.transform))
+			for joint in range(XRHandTracker.HAND_JOINT_WRIST, XRHandTracker.HAND_JOINT_MAX):
+				var bone: int = local._hand_bones[index][joint]
+				var shown := skin.global_transform * skin.get_bone_global_pose(bone)
+				var expected: Transform3D = origin.global_transform * sample_hand.get_hand_joint_transform(joint)
+				assert(shown.origin.distance_to(expected.origin) < 0.001)
+			if amount == 0.0:
+				open_tip = skin.get_bone_global_pose(tip).origin
+		var closed_tip := skin.get_bone_global_pose(tip)
+		assert(closed_tip.origin.distance_to(open_tip) > 0.02)
+		var packet: PackedByteArray = local.PF_encodepose(local.PF_capturepose(), false)
+		sample_hand.set_has_tracking_data(false)
+		local.PF_processlocalavatarposition(0.0)
+		assert(skin.get_bone_global_pose(tip).is_equal_approx(skin.get_bone_global_rest(tip)))
+		sample_hand.set_has_tracking_data(true)
+		local.PF_processlocalavatarposition(0.0)
+		assert(skin.get_bone_global_pose(tip).is_equal_approx(closed_tip))
+		assert(packet.size() == 74 and packet == local.PF_encodepose(local.PF_capturepose(), false))
 
 	# Each speaker owns its indicator. A missing visual must still relay audio amplitude.
 	var sample: Dictionary = local.PF_capturepose()
@@ -59,6 +70,9 @@ func _run() -> void:
 		var packet: PackedByteArray = local.PF_encodepose(sample, false)
 		assert(packet.size() == 74)
 		peer.PF_applypose(peer.PF_decodepose(packet))
+		for skin: Skeleton3D in [peer.handlskel, peer.handrskel]:
+			for bone in skin.get_bone_count():
+				assert(skin.get_bone_pose(bone).is_equal_approx(skin.get_bone_rest(bone)))
 		assert(is_equal_approx(peer.PF_capturepose().mouth, level))
 		peers.append(peer)
 	for i in 2:

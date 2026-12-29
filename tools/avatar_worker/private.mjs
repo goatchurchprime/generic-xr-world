@@ -14,9 +14,13 @@ export default {
     const now = Math.floor(Date.now() / 1000);
     const key = () => crypto.subtle.importKey("raw", bytes(env.SIGNING_KEY),
       {name: "HMAC", hash: "SHA-256"}, false, ["sign", "verify"]);
-    if (path === "/grant" && request.method === "POST") {
-      if (auth !== "Bearer " + env.ISSUER || request.headers.get("Content-Length") !== "64"
-          || await request.text() !== hash) return deny();
+    if ((path === "/grant" || path === "/unlock") && request.method === "POST") {
+      if (request.headers.get("Content-Length") !== "64" || await request.text() !== hash) return deny();
+      if (path === "/unlock") {
+        if (!env.UNLOCK_SHA256 || !/^Bearer [A-Z2-9]{16}$/.test(auth)) return deny();
+        const digest = await crypto.subtle.digest("SHA-256", bytes(auth.slice(7)));
+        if (hex(digest) !== env.UNLOCK_SHA256) return deny();
+      } else if (auth !== "Bearer " + env.ISSUER) return deny();
       const grant = (now + 300) + "." + hex(crypto.getRandomValues(new Uint8Array(16)));
       const mac = await crypto.subtle.sign("HMAC", await key(), bytes(hash + "." + grant));
       return new Response(grant + "." + hex(mac), {headers});

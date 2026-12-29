@@ -54,6 +54,8 @@ downloads. Choose another avatar at any time to cancel the pending switch.
 See [pack and cache details](tools/avatar_worker/README.md).
 Both settings are saved locally for this app.
 
+Use [Unlock…](tools/avatar_worker/README.md#unlocking-freakhound) for a private Freakhound code. After unlocking, select it again with `0003`.
+
 The [private WebRTC test](tools/avatar_worker/README.md#private-webrtc-test)
 uses an isolated desktop catalogue and short-lived Cloudflare grants for Freakhound.
 

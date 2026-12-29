@@ -56,6 +56,16 @@
       "uids": {
         "uid://dkeodphjxc6rd": "res://avatars/public/talivali/model.glb"
       }
+    },
+    {
+      "name": "Freakhound",
+      "scene": "res://avatars/private/freakhound/avatar.tscn",
+      "sha256": "a823491a81b3a9d537b40c745680238e4df73cf87d2625a5308e4e57a99fa5ea",
+      "size": 1501712,
+      "uids": {
+        "uid://boap0fmkwuodi": "res://avatars/private/freakhound/avatar.tscn",
+        "uid://drpfstb4slb7p": "res://avatars/private/freakhound/model.glb"
+      }
     }
   ]
 }

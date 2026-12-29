@@ -1,6 +1,7 @@
 extends Node3D
 
 const _Version = preload("res://addons/xr-system/players/xr_player_avatars.gd")
+const _Tracking = preload("res://addons/xr-system/tracking/tracking_inputs.gd")
 const _Rotations = preload("res://addons/xr-system/players/pose_rotations.gd")
 
 @onready var arvrorigin = get_node_or_null("/root/Main/XRSystem/XROrigin3D") as XROrigin3D
@@ -8,6 +9,7 @@ const _Rotations = preload("res://addons/xr-system/players/pose_rotations.gd")
 @onready var _mouth_sign := get_node_or_null("HeadCam/MouthSign") as MeshInstance3D
 var _mouth := 0.0
 
+var _hand_bones: Array[PackedInt32Array] = []
 var _spawn_slot := 0
 var nextframeisfirst = false
 var _last_sent_name: Variant = null
@@ -31,6 +33,14 @@ var possibleusernames = ["Alice", "Beth", "Cath", "Dan", "Earl", "Fred", "George
 
 
 func PF_initlocalplayer():
+	_hand_bones.clear()
+	for side in 2:
+		var skin := handlskel if side == 0 else handrskel
+		var names := _Tracking._LEFT_HAND_BONES if side == 0 else _Tracking._RIGHT_HAND_BONES
+		var bones := PackedInt32Array()
+		for bone_name in names:
+			bones.append(skin.find_bone(bone_name))
+		_hand_bones.append(bones)
 	var saved := preload("res://addons/xr-system/players/xr_player_avatars.gd")._saved_name()
 	$HeadCam/NameplateLabel3D.text = saved if saved else possibleusernames.pick_random()
 	PF_processlocalavatarposition(0.0)
@@ -89,6 +99,33 @@ func PF_processlocalavatarposition(_delta: float) -> void:
 	var mic := get_node_or_null("/root/Main/XRMultiplayerSystem/Viewport/NetworkGateway/VBox/PlayerConnections/VBox/RecordingFeature/TwoVoipMic")
 	PF_applypose(_Rotations._sample_core(pipeline._tracking, shrinkavatartransform * space,
 			visible, mic.last_chunkmax if mic else 0.0))
+
+	# Keep the roots at the core controller poses for capture and remote playback.
+	_pose_skin(handlskel, pipeline._tracking._hands[0], 0)
+	_pose_skin(handrskel, pipeline._tracking._hands[1], 1)
+
+
+func _pose_skin(skin: Skeleton3D, hand: XRHandTracker, side: int) -> void:
+	const WRIST := XRHandTracker.HAND_JOINT_WRIST
+	if not hand.get_has_tracking_data() or not _Tracking._valid_joint(hand, WRIST):
+		skin.reset_bone_poses()
+		return
+	var bones := _hand_bones[side]
+	var axes := _Tracking._XR_TOOLS_LEFT_HAND_TO_BODY if side == 0 else _Tracking._XR_TOOLS_RIGHT_HAND_TO_BODY
+	var to_skin := skin.global_transform.affine_inverse() * global_transform
+	# Undo the axis conversion used by the diagnostic skeleton. The wrist
+	# is the root of the XR Tools mesh, with the palm and fingers below it.
+	var basis_fix := Basis(axes.inverse())
+	for joint in range(WRIST, XRHandTracker.HAND_JOINT_MAX):
+		var bone := bones[joint]
+		if bone < 0:
+			continue
+		if not _Tracking._valid_joint(hand, joint):
+			skin.reset_bone_pose(bone)
+			continue
+		var target := hand.get_hand_joint_transform(joint)
+		target.basis *= basis_fix
+		skin.set_bone_global_pose(bone, to_skin * target)
 
 
 func PF_capturepose() -> Dictionary:

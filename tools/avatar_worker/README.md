@@ -93,13 +93,37 @@ The test runs the private host and public guest from separate temporary
 profiles on loopback port 34536. It checks the join snapshot, movement,
 voice attachment and names through live changes and a second guest connection.
 
+## Unlocking Freakhound
+
+In the network panel choose **Unlock…**. Enter the 16-character code on
+the masked keyboard and press **Unlock**. Letters are case insensitive.
+Successful verification selects Freakhound. Use PIN `0003` to return to it
+on the same installation. It can also start from the saved profile offline.
+If the cache is cleared, enter the unlock code again to download the model.
+
+The normal client includes the reviewed metadata in `desktop_avatars.json`.
+The model, code, issuer credential and private PIN manifest stay out of
+the public package. The private Worker accepts `POST /unlock` with the
+upper-case code as a bearer credential and the reviewed pack SHA-256 as
+the request body. It compares the digest of the code with its secret
+`UNLOCK_SHA256` binding and returns the same five-minute ticket as
+`/grant`. No issuer privileges are granted. Keep codes out of logs and
+URLs. A code is reusable until the operator rotates its digest.
+
+After a successful load the client writes only the pack digest to
+`user://freakhound-unlocked`. Receiving the model from a peer does not
+create this marker. It controls the local picker and is editable by the
+owner of the device. Anyone with the model can retain or extract it.
+Deleting the marker removes the shortcut in a public build. Removing
+the cached pack as well removes the model from that installation.
+
 ## Private WebRTC test
 
 The private test uses matching GenericXR 0.2.4 desktop clients. Only the
 wearer starts with the reviewed Freakhound runtime pack. Both clients need
 its trusted catalogue entry. The public catalogue and Worker remain separate.
-The normal editor, public download build and headset builds do not include
-the test catalogue.
+The normal editor, desktop and Frame builds include the trusted entry.
+Only the private Worker can issue tickets for that pack.
 
 The wearer's process opts in with `GENERICXR_AVATAR_ISSUER`. This authorises
 automatic grants to **all connected matching WebRTC viewers** reporting
@@ -132,12 +156,10 @@ the bucket, PACK_HASH set to the reviewed digest and two independent random
 secrets named ISSUER and SIGNING_KEY. Keep both outside the project. The
 wearer needs only ISSUER. The public Worker has no access route for this key.
 
-For the isolated test export use the desktop staging procedure in `build.py`.
-Before export, append one entry to the staging copy of `desktop_avatars.json`
-using the existing pack fields. Use name `Freakhound`, scene
-`res://avatars/private/freakhound/avatar.tscn`, sha256 and size from the exact
-uploaded bytes and uids from the packer's JSON sidecar. Leave the model and
-PIN file out of the client. Keep the private catalogue out of `packs.json`.
+Use `build.py` for an isolated desktop export. Keep the reviewed private
+entry in the client catalogue only. Verify its size, SHA-256 and UIDs
+against the exact pack and its JSON sidecar. Never add it to the public
+Worker allowlist in `packs.json`.
 Reimporting assets may require a new review and a new digest.
 
 Run the local Worker tests and the live two-process test with Godot 4.8,

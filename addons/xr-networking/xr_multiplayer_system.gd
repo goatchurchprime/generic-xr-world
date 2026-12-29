@@ -19,6 +19,7 @@ var _seen_by := {}
 var _shift: Button
 @onready var _panel := $GoodUI/Control/VBoxTop
 @onready var _name_field: LineEdit = _panel.get_node("Identity/Name")
+@onready var _code: LineEdit = _panel.get_node("Unlock/Code")
 @onready var _keyboard: GridContainer = _panel.get_node("Keyboard")
 
 
@@ -44,15 +45,22 @@ func _setup_profile(players: Node) -> void:
 				key.text = key.text.to_upper() if upper else key.text.to_lower())
 	_key("Space").pressed.connect(_type_character.bind(" "))
 	_key("Del").pressed.connect(func():
-		if _name_field.has_selection():
-			_name_field.delete_text(_name_field.get_selection_from_column(), _name_field.get_selection_to_column())
-		elif _name_field.caret_column > 0:
-			_name_field.delete_char_at_caret())
+		var field := _code if _code.get_parent().visible else _name_field
+		if field.has_selection():
+			field.delete_text(field.get_selection_from_column(), field.get_selection_to_column())
+		elif field.caret_column > 0:
+			field.delete_char_at_caret())
 	if not selectable:
 		_status.text = ""
 		return
 	_players = players
 	var choices := _panel.get_node("Avatars")
+	var unlock := choices.get_node("Unlock") as Button
+	unlock.visible = _players._downloads._packs.get(_Players._FREAKHOUND, {}).get("sha256") == _Players._FREAKHOUND_HASH
+	unlock.pressed.connect(_show_unlock.bind(true))
+	_panel.get_node("Unlock/Cancel").pressed.connect(_show_unlock.bind(false))
+	_panel.get_node("Unlock/Submit").pressed.connect(_submit_unlock)
+	_code.text_submitted.connect(func(_text: String): _submit_unlock())
 	choices.get_node("TestKun").visible = ResourceLoader.exists(_Players._TEST_KUN) or _players._downloads._packs.has(_Players._TEST_KUN)
 	choices.get_node("TaliVali").visible = ResourceLoader.exists(_Players._TALIVALI) or _players._downloads._packs.has(_Players._TALIVALI)
 	choices.get_node("TunnelVR").pressed.connect(_on_pin_changed.bind("0000"))
@@ -77,12 +85,35 @@ func _key(caption: String) -> Button:
 	return key
 
 
+func _show_unlock(enabled: bool) -> void:
+	_code.clear()
+	_panel.get_node("Identity").visible = not enabled
+	_panel.get_node("Avatars").visible = not enabled
+	_pin.get_parent().visible = not enabled
+	_code.get_parent().visible = enabled
+	_panel.get_node("Identity/Keys").button_pressed = enabled
+	_keyboard.visible = enabled
+	if enabled:
+		_code.grab_focus()
+
+
+func _submit_unlock() -> void:
+	var code := _code.text.strip_edges().to_upper()
+	if code.length() != 16:
+		_status.text = "Enter all 16 characters"
+		return
+	_show_unlock(false)
+	_status.text = "Checking code…"
+	_choose({"id": "freakhound", "label": "Freakhound", "scene": _Players._FREAKHOUND}, code)
+
+
 func _type_character(character: String) -> void:
+	var field := _code if _code.get_parent().visible else _name_field
 	if _shift.button_pressed:
 		character = character.to_upper()
-	if _name_field.has_selection():
-		_name_field.delete_text(_name_field.get_selection_from_column(), _name_field.get_selection_to_column())
-	_name_field.insert_text_at_caret(character)
+	if field.has_selection():
+		field.delete_text(field.get_selection_from_column(), field.get_selection_to_column())
+	field.insert_text_at_caret(character)
 
 
 func _save_name(value: String) -> void:
@@ -117,10 +148,14 @@ func _on_pin_changed(code: String) -> void:
 	if choice.is_empty():
 		_status.text = "Unknown PIN"
 		return
+	_choose(choice)
+
+
+func _choose(choice: Dictionary, code := "") -> void:
 	_show_startup = false
 	_local_scene = choice.scene
 	_busy = true
-	var result := await _players._switch(choice, NetworkGateway.PlayerConnections)
+	var result := await _players._switch(choice, NetworkGateway.PlayerConnections, code)
 	if result.is_empty():
 		return
 	_status.text = result

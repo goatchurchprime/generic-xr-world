@@ -15,6 +15,9 @@ const _PROTOCOL := 1
 const _TUNNEL := "res://addons/xr-system/players/three_point_player.tscn"
 const _TEST_KUN := "res://addons/xr-system/players/assets/test_kun/test_kun_avatar.tscn"
 const _TALIVALI := "res://avatars/public/talivali/avatar.tscn"
+const _FREAKHOUND := "res://avatars/private/freakhound/avatar.tscn"
+const _FREAKHOUND_HASH := "a823491a81b3a9d537b40c745680238e4df73cf87d2625a5308e4e57a99fa5ea"
+const _UNLOCK_FILE := "user://freakhound-unlocked"
 const _PROFILE := "user://avatar.cfg"
 const _PINS := "res://avatars/private/pins.tres"
 
@@ -85,6 +88,8 @@ static func _saved_scene() -> String:
 
 
 static func _private_scene(id: String) -> String:
+	if id == "freakhound" and _unlocked():
+		return _FREAKHOUND
 	if not id.is_valid_identifier() or not ResourceLoader.exists(_PINS):
 		return ""
 	var pins := load(_PINS) as Resource
@@ -94,6 +99,11 @@ static func _private_scene(id: String) -> String:
 	return path if ResourceLoader.exists(path) else ""
 
 
+static func _unlocked() -> bool:
+	return ResourceLoader.exists(_FREAKHOUND) and FileAccess.file_exists(_UNLOCK_FILE) \
+			and FileAccess.get_file_as_string(_UNLOCK_FILE) == _FREAKHOUND_HASH
+
+
 static func _pin_choice(pin: String) -> Dictionary:
 	if pin == "0000":
 		return {"id": "tunnelvr", "label": "TunnelVR", "scene": _TUNNEL}
@@ -101,6 +111,8 @@ static func _pin_choice(pin: String) -> Dictionary:
 		return {"id": "test_kun", "label": "Test-Kun", "scene": _TEST_KUN}
 	if pin == "0002":
 		return {"id": "talivali", "label": "TaliVali", "scene": _TALIVALI}
+	if pin == "0003" and _unlocked():
+		return {"id": "freakhound", "label": "Freakhound", "scene": _FREAKHOUND}
 	if pin.length() == 4 and pin.is_valid_int() and ResourceLoader.exists(_PINS):
 		var pins := load(_PINS) as Resource
 		if pins:
@@ -111,17 +123,31 @@ static func _pin_choice(pin: String) -> Dictionary:
 	return {}
 
 
-func _switch(choice: Dictionary, pc: Node) -> String:
+func _switch(choice: Dictionary, pc: Node, code := "") -> String:
 	# An explicit choice wins even if the startup transfer finishes later.
 	_waiting_for_avatar = false
 	var path: String = choice.scene
 	_selection += 1
 	var selection := _selection
-	var prepared := await _downloads._ensure(path, get_parent()) if not path.is_empty() else null
+	var ticket := ""
+	if not code.is_empty():
+		if path != _FREAKHOUND or _downloads._packs.get(path, {}).get("sha256") != _FREAKHOUND_HASH:
+			return "Pack unavailable"
+		ticket = await _downloads._ticket(get_parent(), _FREAKHOUND_HASH, "/unlock", code)
+		if selection != _selection or not is_inside_tree():
+			return ""
+		if ticket.is_empty():
+			return "Unlock failed. Check code or connection."
+	var prepared := await _downloads._ensure(path, get_parent(), ticket) if not path.is_empty() else null
 	if selection != _selection:
 		return ""
 	if not prepared or not is_instance_valid(pc) or not is_inside_tree():
 		return "Avatar unavailable. Select again to retry."
+	if not code.is_empty():
+		var marker := FileAccess.open(_UNLOCK_FILE, FileAccess.WRITE)
+		if not marker or not marker.store_string(_FREAKHOUND_HASH):
+			return "Cannot save unlock"
+		marker.close()
 	if pc.LocalPlayerFrame.bawaitingspawninfofromserver:
 		return "Joining room. Try again after spawning."
 	return _wear(choice, pc, true)

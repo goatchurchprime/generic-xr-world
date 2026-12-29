@@ -10,7 +10,7 @@ that call to `PlayerFrameLocal` before sampling a complete pose.
   in world space. The hips carry the result relative to the playspace. Finger offsets are sent
   through the existing avatar configuration.
 - [TaliVali](../../../credits/TaliVali.md) uses the same RenIK player with an extra hock on each leg.
-- `three_point_player.tscn` is the default TunnelVR avatar and follows the head camera and two controllers with static fingers.
+- `three_point_player.tscn` is the default TunnelVR avatar and follows the head camera and controllers. Local hands use the sampled wrist and finger joints.
 
 Each full-body scene has a plain Node3D root, an editable imported Model child
 and a head audio attachment. TunnelVR keeps its own camera and hand hierarchy.
@@ -64,8 +64,9 @@ animation-track peers and recordings are incompatible with pose playback.
 The following full-body tests require optional packs. In each isolated test
 profile, select both avatars once or copy the two reviewed hash-named PCKs
 into `user://avatar_packs/`. The default `tests/tunnelvr_input_smoke.gd`
-needs neither. The visible static hands follow controller transforms even
-when the tracking layer separately detects unobstructed hand joints.
+needs neither. The local skin and its mirror image use the same joints as the diagnostic
+skeleton. Tracking loss restores the static controller pose. The 74-byte
+core still carries controller transforms, so remote fingers remain static.
 
 To test a late join, run Godot twice from the project directory with
 `--headless --xr-mode off --audio-driver Dummy --max-fps 60 --script res://tests/avatar_join.gd`.

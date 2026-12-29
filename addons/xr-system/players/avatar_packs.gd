@@ -57,14 +57,18 @@ func _issue(parent: Node, digest: String) -> String:
 			issuer = FileAccess.get_file_as_string("user://freakhound-issuer").strip_edges()
 	if issuer.is_empty():
 		return ""
+	return await _ticket(parent, digest, "/grant", issuer)
+
+
+func _ticket(parent: Node, digest: String, route: String, credential: String) -> String:
 	var request := HTTPRequest.new()
 	parent.add_child(request)
 	request.max_redirects = 0
 	request.timeout = 15.0
 	request.body_size_limit = 128
 	var ticket := ""
-	var headers := PackedStringArray(["Authorization: Bearer " + issuer, "Content-Type: text/plain"])
-	if request.request(_PRIVATE + "/grant", headers, HTTPClient.METHOD_POST, digest) == OK:
+	var headers := PackedStringArray(["Authorization: Bearer " + credential, "Content-Type: text/plain"])
+	if request.request(_PRIVATE + route, headers, HTTPClient.METHOD_POST, digest) == OK:
 		var result: Array = await request.request_completed
 		if result[0] == HTTPRequest.RESULT_SUCCESS and result[1] == 200:
 			ticket = result[3].get_string_from_ascii()
